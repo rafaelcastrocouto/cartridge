@@ -28,7 +28,7 @@ interface AtlasSpriteCollectionProps {
     h: number;
   }) => { ok: boolean; error?: string };
   onDeleteSprites: (keys: string[]) => void;
-  onCopyGameSpritesToMap?: (keys: string[]) => void;
+  onCopySpritesToGame?: (keys: string[]) => void;
 }
 
 export const AtlasSpriteCollection: React.FC<AtlasSpriteCollectionProps> = ({
@@ -47,7 +47,7 @@ export const AtlasSpriteCollection: React.FC<AtlasSpriteCollectionProps> = ({
   onSetSelectedSpriteKeys,
   onCreateSprite,
   onDeleteSprites,
-  onCopyGameSpritesToMap,
+  onCopySpritesToGame,
 }) => {
   const [creating, setCreating] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -315,10 +315,10 @@ export const AtlasSpriteCollection: React.FC<AtlasSpriteCollectionProps> = ({
           </div>
         </div>
 
-        {activeCollection === 'game' && onCopyGameSpritesToMap && effectiveSelectedKeys.length > 0 && (
+        {activeCollection === 'game' && onCopySpritesToGame && effectiveSelectedKeys.length > 0 && (
           <button
             type="button"
-            onClick={() => onCopyGameSpritesToMap(effectiveSelectedKeys)}
+            onClick={() => onCopySpritesToGame(effectiveSelectedKeys)}
             className="rpg-btn px-1.5 py-1 text-[8px] inline-flex items-center justify-center gap-1 text-[#7dd3fc]"
           >
             <Copy size={10} />

@@ -47,7 +47,7 @@ export interface EngineInternals {
   particleEmitterStates: Record<string, boolean>;
   particleEmitterAccumulators: Record<string, { accumulator: number }>;
   scriptState: Record<string, unknown>;
-  mapOptions: Record<string, string | number | boolean>;
+  gameOptions: Record<string, string | number | boolean>;
   scriptRuntime: ScriptRuntime;
   fogGrid: Uint8Array;
   fogCols: number;

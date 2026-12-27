@@ -10,7 +10,7 @@ import {
   JUNGLE_CAMPS,
   LANE_END,
   LANE_START,
-  MAP_DATA,
+  GAME_DATA,
   RECALL_DURATION,
   RED_FORGE_POS,
   RED_FOUNTAIN,
@@ -18,7 +18,7 @@ import {
   WORLD_TILES_Y,
 } from '../constants';
 import type { Engine } from '../engine';
-import type { MapFrameAnimation } from '../constants';
+import type { FrameAnimation } from '../constants';
 import { evaluateFrameAnimationPose } from '../frameAnimations';
 import { getCachedOptionsPrefs } from '../keybindings';
 import { dist, pointToSegmentDist } from '../pathfinding';
@@ -34,11 +34,11 @@ import {
   worldToScreen,
 } from './helpers';
 
-function findMapUnitFrameAnimation(
+function findUnitFrameAnimation(
   unitIds: string[],
   kind: 'idle' | 'move' | 'attack'
-): MapFrameAnimation | null {
-  const anims = MAP_DATA.frameAnimations?.animations;
+): FrameAnimation | null {
+  const anims = GAME_DATA.frameAnimations?.animations;
   if (!anims || anims.length === 0) return null;
   for (const uid of unitIds) {
     const match = anims.find((a) => {
@@ -54,18 +54,18 @@ function findMapUnitFrameAnimation(
 }
 
 let cachedLegendSig = '';
-let cachedTerrainByChar = new Map<string, (typeof MAP_DATA.terrainLegend)[number]>();
+let cachedTerrainByChar = new Map<string, (typeof GAME_DATA.terrainLegend)[number]>();
 
 function getTerrainTypesByChar() {
   const sig =
-    `${MAP_DATA.id}:` +
-    MAP_DATA.terrainLegend
+    `${GAME_DATA.id}:` +
+    GAME_DATA.terrainLegend
       .map((t) => `${t.character}=${t.id}:${t.pattern ?? ''}`)
       .join('|');
   if (sig !== cachedLegendSig) {
     cachedLegendSig = sig;
     cachedTerrainByChar = new Map(
-      MAP_DATA.terrainLegend.map((terrain) => [terrain.character, terrain] as const)
+      GAME_DATA.terrainLegend.map((terrain) => [terrain.character, terrain] as const)
     );
   }
   return cachedTerrainByChar;
@@ -86,8 +86,8 @@ export function renderGame(
   viewW /= mapScale;
   viewH /= mapScale;
   const backdropColor =
-    typeof MAP_DATA.data?.backdropColor === 'string' && MAP_DATA.data.backdropColor
-      ? MAP_DATA.data.backdropColor
+    typeof GAME_DATA.data?.backdropColor === 'string' && GAME_DATA.data.backdropColor
+      ? GAME_DATA.data.backdropColor
       : '#4f7328';
   ctx.fillStyle = fogEnabled ? '#07050b' : backdropColor;
   ctx.fillRect(0, 0, viewW, viewH);
@@ -100,8 +100,8 @@ export function renderGame(
   const r1 = Math.min(WORLD_TILES_Y - 1, Math.ceil((top + viewH) / CELL_SIZE));
   const terrainTypesByCharacter = getTerrainTypesByChar();
 
-  const autotileSets = MAP_DATA.atlasLayout?.autotileSets;
-  const laneDeleted = Boolean(MAP_DATA.editorLayers?.tiles?.laneDeleted);
+  const autotileSets = GAME_DATA.atlasLayout?.autotileSets;
+  const laneDeleted = Boolean(GAME_DATA.editorLayers?.tiles?.laneDeleted);
 
   for (let r = r0; r <= r1; r++) {
     for (let c = c0; c <= c1; c++) {
@@ -115,7 +115,7 @@ export function renderGame(
         viewH
       );
       if (sp.x < -CELL_SIZE || sp.x > viewW + CELL_SIZE || sp.y < -CELL_SIZE || sp.y > viewH + CELL_SIZE) continue;
-      const rawCharacter = MAP_DATA.terrain[r][c];
+      const rawCharacter = GAME_DATA.terrain[r][c];
       const character = laneDeleted && rawCharacter === 'l' ? 'g' : rawCharacter;
       const terrainType = terrainTypesByCharacter.get(character);
       if (!terrainType) throw new Error(`Unknown terrain character "${character}" at (${c}, ${r})`);
@@ -127,10 +127,10 @@ export function renderGame(
         );
         if (autoSet) {
           const mask = computeAutotileMask((nc, nr) => {
-            if (nc < 0 || nr < 0 || nr >= MAP_DATA.terrain.length || nc >= (MAP_DATA.terrain[nr]?.length ?? 0)) {
+            if (nc < 0 || nr < 0 || nr >= GAME_DATA.terrain.length || nc >= (GAME_DATA.terrain[nr]?.length ?? 0)) {
               return true;
             }
-            const ncRaw = MAP_DATA.terrain[nr][nc];
+            const ncRaw = GAME_DATA.terrain[nr][nc];
             const ncChar = laneDeleted && ncRaw === 'l' ? 'g' : ncRaw;
             return ncChar === character;
           }, c, r);
@@ -149,9 +149,9 @@ export function renderGame(
       }
       const layerCfg =
         character === 'l'
-          ? MAP_DATA.editorLayers?.tiles?.lane
+          ? GAME_DATA.editorLayers?.tiles?.lane
           : character === 'g'
-            ? MAP_DATA.editorLayers?.tiles?.grass
+            ? GAME_DATA.editorLayers?.tiles?.grass
             : undefined;
       const variants =
         layerCfg && layerCfg.sprites.length > 0
@@ -173,7 +173,7 @@ export function renderGame(
     }
   }
 
-  const customTileLayers = MAP_DATA.editorLayers?.tiles?.customLayers;
+  const customTileLayers = GAME_DATA.editorLayers?.tiles?.customLayers;
   if (customTileLayers && customTileLayers.length > 0) {
     for (const layer of customTileLayers) {
       if (layer.visible === false || layer.tiles.length === 0) continue;
@@ -221,7 +221,7 @@ export function renderGame(
     }
   }
 
-  const pathLayer = MAP_DATA.editorLayers?.path;
+  const pathLayer = GAME_DATA.editorLayers?.path;
   if (pathLayer && pathLayer.sprites.length > 0) {
     const isPathCell = (nc: number, nr: number) => {
       const nx = (nc + 0.5) * CELL_SIZE;
@@ -230,10 +230,10 @@ export function renderGame(
         pointToSegmentDist(
           nx,
           ny,
-          MAP_DATA.lane.start.x,
-          MAP_DATA.lane.start.y,
-          MAP_DATA.lane.end.x,
-          MAP_DATA.lane.end.y
+          GAME_DATA.lane.start.x,
+          GAME_DATA.lane.start.y,
+          GAME_DATA.lane.end.x,
+          GAME_DATA.lane.end.y
         ) <=
         pathLayer.width / 2
       );
@@ -275,7 +275,7 @@ export function renderGame(
 
   for (const fd of engine.floorDebris) {
     if (fogEnabled && !engine.isWorldPosExploredByPlayer(fd.x, fd.y)) continue;
-    const enabledTileSprites = MAP_DATA.editorLayers?.tiles.sprites;
+    const enabledTileSprites = GAME_DATA.editorLayers?.tiles.sprites;
     if (enabledTileSprites && !enabledTileSprites.includes(fd.kind)) continue;
     const sp = worldToScreen(fd.x, fd.y, engine.camX, engine.camY, viewW, viewH);
     if (sp.x < -40 || sp.x > viewW + 40 || sp.y < -40 || sp.y > viewH + 40) continue;
@@ -418,8 +418,8 @@ export function renderGame(
   }
 
   const hasVisibleLane =
-    !MAP_DATA.editorLayers?.tiles?.laneDeleted ||
-    (Array.isArray(MAP_DATA.paths) && MAP_DATA.paths.length > 0);
+    !GAME_DATA.editorLayers?.tiles?.laneDeleted ||
+    (Array.isArray(GAME_DATA.paths) && GAME_DATA.paths.length > 0);
   if (hasVisibleLane && (!pathLayer || pathLayer.sprites.length > 0)) {
     ctx.save();
     ctx.strokeStyle = 'rgba(72, 75, 72, 0.35)';
@@ -660,9 +660,9 @@ export function renderGame(
         let extraOffsetY = 0;
         const customCreepAnim =
           c.attackAnimTimer > 0
-            ? findMapUnitFrameAnimation([`creep_${c.kind}`], 'attack')
+            ? findUnitFrameAnimation([`creep_${c.kind}`], 'attack')
             : !c.aggroTargetId && dist(c.x, c.y, c.homeX, c.homeY) <= 10
-              ? findMapUnitFrameAnimation([`creep_${c.kind}`], 'idle')
+              ? findUnitFrameAnimation([`creep_${c.kind}`], 'idle')
               : null;
 
         if (customCreepAnim) {
@@ -812,9 +812,9 @@ export function renderGame(
         let mExtraY = 0;
         const customMinionAnim =
           m.attackAnimTimer > 0
-            ? findMapUnitFrameAnimation([baseMinionKey, `minion_${m.kind}_blue`], 'attack')
+            ? findUnitFrameAnimation([baseMinionKey, `minion_${m.kind}_blue`], 'attack')
             : m.path.length === 0
-              ? findMapUnitFrameAnimation([baseMinionKey, `minion_${m.kind}_blue`], 'idle')
+              ? findUnitFrameAnimation([baseMinionKey, `minion_${m.kind}_blue`], 'idle')
               : null;
 
         if (customMinionAnim) {
@@ -940,16 +940,16 @@ export function renderGame(
 
         const customHeroAnim =
           h.attackAnimTimer > 0
-            ? findMapUnitFrameAnimation(
+            ? findUnitFrameAnimation(
                 [`hero_${h.heroId}_${h.team}_1`, `hero_${h.heroId}_blue_1`, h.heroId],
                 'attack'
               )
             : isMoving
-              ? findMapUnitFrameAnimation(
+              ? findUnitFrameAnimation(
                   [`hero_${h.heroId}_${h.team}_1`, `hero_${h.heroId}_blue_1`, h.heroId],
                   'move'
                 )
-              : findMapUnitFrameAnimation(
+              : findUnitFrameAnimation(
                   [`hero_${h.heroId}_${h.team}_1`, `hero_${h.heroId}_blue_1`, h.heroId],
                   'idle'
                 );

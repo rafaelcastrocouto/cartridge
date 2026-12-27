@@ -1,10 +1,10 @@
 import React from 'react';
-import type { MapAudioSample } from '../../../app/constants';
+import type { AudioSample } from '../../../app/constants';
 import { formatBytesCompact } from './audioEngine';
 
 interface SamplePropertiesSectionProps {
-  selectedSample: MapAudioSample | null;
-  onUpdateSampleMeta: (sampleId: string, patch: Partial<Pick<MapAudioSample, 'id' | 'name'>>) => void;
+  selectedSample: AudioSample | null;
+  onUpdateSampleMeta: (sampleId: string, patch: Partial<Pick<AudioSample, 'id' | 'name'>>) => void;
 }
 
 export const SamplePropertiesSection: React.FC<SamplePropertiesSectionProps> = ({

@@ -9,7 +9,7 @@ import {
 interface TilesMapsBoxProps {
   maps: GameTileMap[];
   activeMapId: string;
-  onSelectMap: (mapId: string) => void;
+  onSelectGame: (mapId: string) => void;
   onCreateMap: (spec: {
     name: string;
     projection: TileMapProjection;
@@ -23,7 +23,7 @@ interface TilesMapsBoxProps {
 export const TilesMapsBox: React.FC<TilesMapsBoxProps> = ({
   maps,
   activeMapId,
-  onSelectMap,
+  onSelectGame,
   onCreateMap,
   onRenameMap,
   onDeleteMap,
@@ -183,7 +183,7 @@ export const TilesMapsBox: React.FC<TilesMapsBoxProps> = ({
               ) : (
                 <button
                   type="button"
-                  onClick={() => onSelectMap(tileMap.id)}
+                  onClick={() => onSelectGame(tileMap.id)}
                   onDoubleClick={() => {
                     setEditingId(tileMap.id);
                     setEditDraft(tileMap.name);

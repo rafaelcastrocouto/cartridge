@@ -15,7 +15,7 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
-import type { MapControlBindings } from '../../../app/constants/types';
+import type { ControlBindings } from '../../../app/constants/types';
 import { getSpriteDataUrl } from '../../../app/sprites';
 import {
   deleteDomElementById,
@@ -31,15 +31,15 @@ import { CATEGORY_THEME } from './UiFlowViewport';
 import {
   countMissingDefaultDomElements,
   getEffectiveScreenDomElements,
-  type MapHudContext,
+  type HudContext,
   mergeMissingDefaultDomElements,
 } from './uiDefaultDom';
 
 interface UiScreenWysiwygEditorProps {
   screen: UiScreenNodeDef;
   editGame?: boolean;
-  controlBindings?: MapControlBindings;
-  mapHudContext?: MapHudContext;
+  controlBindings?: ControlBindings;
+  hudContext?: HudContext;
   customSprites?: Record<string, string>;
   zoom?: number;
   canZoomOut?: boolean;
@@ -148,7 +148,7 @@ export const UiScreenWysiwygEditor: React.FC<UiScreenWysiwygEditorProps> = ({
   screen,
   editGame = false,
   controlBindings,
-  mapHudContext,
+  hudContext,
   customSprites,
   zoom = 1,
   canZoomOut = true,
@@ -173,7 +173,7 @@ export const UiScreenWysiwygEditor: React.FC<UiScreenWysiwygEditorProps> = ({
   const [inlineDraft, setInlineDraft] = useState('');
 
   const theme = CATEGORY_THEME[screen.category] ?? CATEGORY_THEME.panel;
-  const elements = getEffectiveScreenDomElements(screen, controlBindings, mapHudContext);
+  const elements = getEffectiveScreenDomElements(screen, controlBindings, hudContext);
   const safeZoom = Math.max(0.25, Math.min(5, zoom || 1));
 
   useEffect(() => {
@@ -791,7 +791,7 @@ export const UiScreenWysiwygEditor: React.FC<UiScreenWysiwygEditorProps> = ({
               const missingCount = countMissingDefaultDomElements(
                 screen,
                 controlBindings,
-                mapHudContext
+                hudContext
               );
               if (missingCount <= 0) return null;
               return (
@@ -801,7 +801,7 @@ export const UiScreenWysiwygEditor: React.FC<UiScreenWysiwygEditorProps> = ({
                     const { elements: merged, addedCount } = mergeMissingDefaultDomElements(
                       screen,
                       controlBindings,
-                      mapHudContext
+                      hudContext
                     );
                     if (addedCount > 0) {
                       onUpdateScreenElements(
@@ -925,9 +925,9 @@ export const UiScreenWysiwygEditor: React.FC<UiScreenWysiwygEditorProps> = ({
                   : screen.category === 'gameplay' ||
                       screen.id === 'shop_drawer' ||
                       screen.id === 'buyback_banner'
-                    ? mapHudContext?.backdropColor
+                    ? hudContext?.backdropColor
                       ? 'radial-gradient(circle at center, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0.35) 100%)'
-                      : mapHudContext?.layout === 'hero' || mapHudContext?.layout === 'command'
+                      : hudContext?.layout === 'hero' || hudContext?.layout === 'command'
                         ? 'radial-gradient(circle at center, #3b5e22 0%, #243b16 70%, #15210e 100%)'
                         : undefined
                     : undefined,
@@ -937,8 +937,8 @@ export const UiScreenWysiwygEditor: React.FC<UiScreenWysiwygEditorProps> = ({
                 (screen.category === 'gameplay' ||
                   screen.id === 'shop_drawer' ||
                   screen.id === 'buyback_banner') &&
-                mapHudContext?.backdropColor
-                  ? mapHudContext.backdropColor
+                hudContext?.backdropColor
+                  ? hudContext.backdropColor
                   : '#13171d',
             }}
           >

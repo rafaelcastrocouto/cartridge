@@ -1,13 +1,13 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
-import { ImportedMapCandidate } from '../app/gameStorage';
+import { ImportedGameCandidate } from '../app/gameStorage';
 import { GamePreview } from './GamePreview';
 
 interface GameImportPickerModalProps {
-  candidates: ImportedMapCandidate[];
+  candidates: ImportedGameCandidate[];
   fileName: string;
   allowImportAll?: boolean;
-  onPickCandidate: (candidate: ImportedMapCandidate) => void;
+  onPickCandidate: (candidate: ImportedGameCandidate) => void;
   onImportAll?: () => void;
   onCancel: () => void;
 }
@@ -70,7 +70,7 @@ export const GameImportPickerModal: React.FC<GameImportPickerModalProps> = ({
               className="rpg-btn p-2.5 text-left flex items-center gap-3 w-full"
             >
               <GamePreview
-                mapData={candidate.mapData}
+                gameData={candidate.mapData}
                 className="rpg-well w-24 h-16 shrink-0 bg-[#4f7328]"
               />
               <div className="min-w-0 flex-1">

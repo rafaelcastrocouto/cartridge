@@ -6,7 +6,7 @@ import {
   SpriteCollectionManifest,
   SpriteSheetEntry,
 } from '../../../app/atlas';
-import { MapMirrorAxis } from '../../../app/constants';
+import { MirrorAxis } from '../../../app/constants';
 import { getSpriteDataUrl } from '../../../app/sprites';
 import {
   exportSpriteCollectionSheet,
@@ -28,7 +28,7 @@ interface UseImageEditorActionsParams {
   activeTool: EditorToolId;
   imageColor: string;
   mirrorSymmetry: boolean;
-  mirrorAxis: MapMirrorAxis;
+  mirrorAxis: MirrorAxis;
   imageReady: boolean;
   selectedImageSprite: SpriteSheetEntry | undefined;
   selectedImageSpriteKeys: string[];

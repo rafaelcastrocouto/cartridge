@@ -1,6 +1,6 @@
 import React from 'react';
 import { Code2, RotateCcw, X } from 'lucide-react';
-import { MAP_SCRIPTS_FOLDER_PREFIX, ProjectZipStore } from './projectZipStore';
+import { SCRIPTS_FOLDER_PREFIX, ProjectZipStore } from './projectZipStore';
 
 interface ScriptOpenTabsPanelProps {
   store: ProjectZipStore;
@@ -26,10 +26,10 @@ export const ScriptOpenTabsPanel: React.FC<ScriptOpenTabsPanelProps> = ({
   void scriptRevision;
   const modifiedPaths = editGame
     ? store.getModifiedPaths()
-    : store.getModifiedPaths().filter((p) => p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX));
+    : store.getModifiedPaths().filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX));
   const totalEditable = editGame
     ? store.getEditablePaths().length
-    : store.getEditablePaths().filter((p) => p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)).length;
+    : store.getEditablePaths().filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX)).length;
   const totalAssets = store.getBinaryAssetPaths().length;
 
   return (

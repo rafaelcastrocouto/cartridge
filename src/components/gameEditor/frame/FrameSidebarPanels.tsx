@@ -15,8 +15,8 @@ import type {
   FrameAnimationTrack,
   FrameKeyframe,
   FrameLoopMode,
-  MapAudioSample,
-  MapFrameAnimation,
+  AudioSample,
+  FrameAnimation,
 } from '../../../app/constants';
 import {
   BUILTIN_FRAME_AUDIO_KEYS,
@@ -40,7 +40,7 @@ const LINKED_UNIT_OPTIONS: Array<{ value: string; label: string }> = [
 ];
 
 export interface FrameAnimationsBoxProps {
-  animations: MapFrameAnimation[];
+  animations: FrameAnimation[];
   activeAnimationId: string;
   customSprites: Record<string, string>;
   onSelectAnimation: (animId: string) => void;
@@ -158,11 +158,11 @@ export const FrameAnimationsBox: React.FC<FrameAnimationsBoxProps> = ({
 };
 
 export interface FramePropertiesSectionProps {
-  animation: MapFrameAnimation | null;
+  animation: FrameAnimation | null;
   onUpdateAnimationMeta: (
     animId: string,
     patch: Partial<
-      Pick<MapFrameAnimation, 'name' | 'unitId' | 'duration' | 'step' | 'fps' | 'loopMode' | 'autoplay'>
+      Pick<FrameAnimation, 'name' | 'unitId' | 'duration' | 'step' | 'fps' | 'loopMode' | 'autoplay'>
     >
   ) => void;
 }
@@ -463,13 +463,13 @@ export const FrameEasingPanel: React.FC<FrameEasingPanelProps> = ({
 };
 
 export interface FrameKeyframeInspectorProps {
-  animation: MapFrameAnimation | null;
+  animation: FrameAnimation | null;
   selectedTrack: FrameAnimationTrack | null;
   selectedKeyframe: FrameKeyframe | null;
   atlasManifest: SpriteCollectionManifest;
   combinedSprites?: SpriteSheetEntry[];
   customSprites: Record<string, string>;
-  audioSamples: MapAudioSample[];
+  audioSamples: AudioSample[];
   onUpdateKeyframe: (
     trackId: string,
     keyframeId: string,

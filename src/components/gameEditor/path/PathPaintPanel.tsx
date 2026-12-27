@@ -1,15 +1,15 @@
 import React from 'react';
 import { Paintbrush } from 'lucide-react';
-import { MapEditorLayerSettings } from '../../../app/constants';
+import { EditorLayerSettings } from '../../../app/constants';
 import { PaletteItem } from '../types';
 
 interface PathPaintPanelProps {
-  layerSettings: MapEditorLayerSettings;
+  layerSettings: EditorLayerSettings;
   grassTerrainItems: PaletteItem[];
   stoneTerrainItems: PaletteItem[];
   renderPaletteButton: (item: PaletteItem) => React.ReactNode;
   onUpdatePathSettings: (
-    updater: (current: MapEditorLayerSettings['path']) => MapEditorLayerSettings['path']
+    updater: (current: EditorLayerSettings['path']) => EditorLayerSettings['path']
   ) => void;
   onPaint: () => void;
 }

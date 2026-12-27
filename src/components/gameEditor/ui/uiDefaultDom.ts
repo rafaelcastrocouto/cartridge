@@ -1,4 +1,4 @@
-import type { MapControlBindings, GameData } from '../../../app/constants/types';
+import type { ControlBindings, GameData } from '../../../app/constants/types';
 import {
   formatGamepadButton,
   formatKeyLabel,
@@ -10,7 +10,7 @@ import {
   UiScreenNodeDef,
 } from '../../../app/uiFlow';
 
-export interface MapHudBoxDef {
+export interface HudBoxDef {
   id: string;
   label: string;
   region:
@@ -24,7 +24,7 @@ export interface MapHudBoxDef {
   buttons?: string[];
 }
 
-export interface MapHudContext {
+export interface HudContext {
   gameId?: string;
   gameName?: string;
   modeTitle?: string;
@@ -40,10 +40,10 @@ export interface MapHudContext {
     third?: string;
   };
   topActions?: string[];
-  customBoxes?: MapHudBoxDef[];
+  customBoxes?: HudBoxDef[];
 }
 
-function isValidHudBoxDef(raw: unknown): raw is MapHudBoxDef {
+function isValidHudBoxDef(raw: unknown): raw is HudBoxDef {
   if (!raw || typeof raw !== 'object') return false;
   const obj = raw as Record<string, unknown>;
   const validRegions = new Set([
@@ -65,7 +65,7 @@ function isValidHudBoxDef(raw: unknown): raw is MapHudBoxDef {
 export function resolveGameHudContext(
   mapData?: GameData | null,
   inGameScreen?: UiScreenNodeDef | null
-): MapHudContext {
+): HudContext {
   const params = inGameScreen?.params ?? {};
   const dataObj = (mapData?.data ?? {}) as Record<string, unknown>;
   const screenIds = new Set(
@@ -92,7 +92,7 @@ export function resolveGameHudContext(
       coreBuildings.towers?.red?.deleted
   );
 
-  let layout: MapHudContext['layout'] = 'hero';
+  let layout: HudContext['layout'] = 'hero';
   if (
     explicitLayout === 'minimal' ||
     explicitLayout === 'command' ||
@@ -207,8 +207,8 @@ function el(
   };
 }
 
-function buildCustomHudBoxNodes(boxes: MapHudBoxDef[]): UiDomElementDef[] {
-  const regions: Record<MapHudBoxDef['region'], MapHudBoxDef[]> = {
+function buildCustomHudBoxNodes(boxes: HudBoxDef[]): UiDomElementDef[] {
+  const regions: Record<HudBoxDef['region'], HudBoxDef[]> = {
     'top-left': [],
     'top-center': [],
     'top-right': [],
@@ -219,7 +219,7 @@ function buildCustomHudBoxNodes(boxes: MapHudBoxDef[]): UiDomElementDef[] {
   for (const box of boxes) {
     regions[box.region].push(box);
   }
-  const regionClassMap: Record<MapHudBoxDef['region'], string> = {
+  const regionClassMap: Record<HudBoxDef['region'], string> = {
     'top-left': 'absolute top-2.5 left-2.5 flex flex-col gap-2 pointer-events-auto',
     'top-center': 'absolute top-12 left-1/2 -translate-x-1/2 flex items-center gap-2 pointer-events-auto',
     'top-right': 'absolute top-2.5 right-2.5 flex flex-col gap-2 items-end pointer-events-auto',
@@ -230,7 +230,7 @@ function buildCustomHudBoxNodes(boxes: MapHudBoxDef[]): UiDomElementDef[] {
 
   const out: UiDomElementDef[] = [];
   for (const [region, list] of Object.entries(regions) as Array<
-    [MapHudBoxDef['region'], MapHudBoxDef[]]
+    [HudBoxDef['region'], HudBoxDef[]]
   >) {
     if (list.length === 0) continue;
     out.push(
@@ -278,7 +278,7 @@ function buildCustomHudBoxNodes(boxes: MapHudBoxDef[]): UiDomElementDef[] {
   return out;
 }
 
-function createCommandHudDomElements(ctx: MapHudContext): UiDomElementDef[] {
+function createCommandHudDomElements(ctx: HudContext): UiDomElementDef[] {
   const goldLbl = ctx.resourceLabels?.gold || 'Gold';
   const secondLbl = ctx.resourceLabels?.second || 'Lumber';
   const thirdLbl = ctx.resourceLabels?.third || 'Supply';
@@ -405,7 +405,7 @@ function createCommandHudDomElements(ctx: MapHudContext): UiDomElementDef[] {
   ];
 }
 
-function createMinimalHudDomElements(ctx: MapHudContext): UiDomElementDef[] {
+function createMinimalHudDomElements(ctx: HudContext): UiDomElementDef[] {
   const topBarChildren: UiDomElementDef[] = [
     el('el_hud_btn_pause', 'button', 'rpg-btn inline-flex items-center gap-1 px-2 py-1 text-[10px] whitespace-nowrap shrink-0', {
       label: 'Pause Button',
@@ -482,8 +482,8 @@ function createMinimalHudDomElements(ctx: MapHudContext): UiDomElementDef[] {
 
 export function createDefaultScreenDomElements(
   screen: UiScreenNodeDef,
-  controlBindings?: MapControlBindings,
-  mapHudContext?: MapHudContext
+  controlBindings?: ControlBindings,
+  hudContext?: HudContext
 ): UiDomElementDef[] {
   switch (screen.id) {
     case 'start_menu':
@@ -571,7 +571,7 @@ export function createDefaultScreenDomElements(
                       }
                     ),
                     el(
-                      'el_start_btn_map_editor',
+                      'el_start_btn_editor',
                       'button',
                       'start-menu-action rpg-btn w-full px-5 py-3 text-[12px] whitespace-nowrap',
                       {
@@ -642,12 +642,12 @@ export function createDefaultScreenDomElements(
                 el('el_map_card_1', 'button', 'rpg-btn rpg-btn-active flex flex-col gap-2 p-3 text-left', {
                   label: 'Default Game Card',
                   text: 'Mythic Arena MOBA · Built-in',
-                  onClickSignal: 'map_selected',
+                  onClickSignal: 'game_selected',
                 }),
                 el('el_map_card_2', 'button', 'rpg-btn flex flex-col gap-2 p-3 text-left', {
                   label: 'RTS Game Card',
                   text: 'Crown & Crypt RTS · Built-in',
-                  onClickSignal: 'map_selected',
+                  onClickSignal: 'game_selected',
                 }),
               ],
             }),
@@ -657,7 +657,7 @@ export function createDefaultScreenDomElements(
                 el('el_map_btn_continue', 'button', 'rpg-btn rpg-btn-gold px-6 py-2.5 text-[12px] disabled:opacity-50', {
                   label: 'Play Game Button',
                   text: 'Play Game',
-                  onClickSignal: 'map_load',
+                  onClickSignal: 'game_load',
                 }),
               ],
             }),
@@ -1248,11 +1248,11 @@ export function createDefaultScreenDomElements(
       ];
 
     case 'in_game': {
-      if (mapHudContext?.layout === 'minimal') {
-        return createMinimalHudDomElements(mapHudContext);
+      if (hudContext?.layout === 'minimal') {
+        return createMinimalHudDomElements(hudContext);
       }
-      if (mapHudContext?.layout === 'command') {
-        return createCommandHudDomElements(mapHudContext);
+      if (hudContext?.layout === 'command') {
+        return createCommandHudDomElements(hudContext);
       }
       return [
         el('el_hud_root', 'div', 'relative w-full h-full pointer-events-none', {
@@ -2008,10 +2008,10 @@ function appendChildById(
 
 export function mergeMissingDefaultDomElements(
   screen: UiScreenNodeDef,
-  controlBindings?: MapControlBindings,
-  mapHudContext?: MapHudContext
+  controlBindings?: ControlBindings,
+  hudContext?: HudContext
 ): { elements: UiDomElementDef[]; addedCount: number } {
-  const defaults = createDefaultScreenDomElements(screen, controlBindings, mapHudContext);
+  const defaults = createDefaultScreenDomElements(screen, controlBindings, hudContext);
   if (!screen.elements || screen.elements.length === 0) {
     return { elements: defaults, addedCount: 0 };
   }
@@ -2037,20 +2037,20 @@ export function mergeMissingDefaultDomElements(
 
 export function countMissingDefaultDomElements(
   screen: UiScreenNodeDef,
-  controlBindings?: MapControlBindings,
-  mapHudContext?: MapHudContext
+  controlBindings?: ControlBindings,
+  hudContext?: HudContext
 ): number {
   if (!screen.elements || screen.elements.length === 0) return 0;
-  return mergeMissingDefaultDomElements(screen, controlBindings, mapHudContext).addedCount;
+  return mergeMissingDefaultDomElements(screen, controlBindings, hudContext).addedCount;
 }
 
 export function getEffectiveScreenDomElements(
   screen: UiScreenNodeDef,
-  controlBindings?: MapControlBindings,
-  mapHudContext?: MapHudContext
+  controlBindings?: ControlBindings,
+  hudContext?: HudContext
 ): UiDomElementDef[] {
   if (screen.elements && screen.elements.length > 0) {
     return cloneDomElements(screen.elements) ?? [];
   }
-  return createDefaultScreenDomElements(screen, controlBindings, mapHudContext);
+  return createDefaultScreenDomElements(screen, controlBindings, hudContext);
 }

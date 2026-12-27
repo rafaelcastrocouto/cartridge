@@ -1,9 +1,9 @@
 import type { CustomOptionDef } from './uiFlow';
 
-const OPTIONS_STORAGE_PREFIX = '2dmoba_map_options_v1:';
+const OPTIONS_STORAGE_PREFIX = 'game_options_v1:';
 
 export type OptionValue = string | number | boolean;
-export type MapOptionValues = Record<string, OptionValue>;
+export type GameOptionValues = Record<string, OptionValue>;
 
 export function coerceGameOptionValue(
   def: CustomOptionDef,
@@ -36,8 +36,8 @@ export function coerceGameOptionValue(
 
 export function getDefaultGameOptionValues(
   defs: CustomOptionDef[] = []
-): MapOptionValues {
-  const values: MapOptionValues = {};
+): GameOptionValues {
+  const values: GameOptionValues = {};
   for (const def of defs) {
     if (!def.id) continue;
     values[def.id] = coerceGameOptionValue(def, def.defaultValue);
@@ -48,7 +48,7 @@ export function getDefaultGameOptionValues(
 export function loadGameOptionValues(
   gameId: string,
   defs: CustomOptionDef[] = []
-): MapOptionValues {
+): GameOptionValues {
   const defaults = getDefaultGameOptionValues(defs);
   if (defs.length === 0 || !gameId) return defaults;
   try {
@@ -56,7 +56,7 @@ export function loadGameOptionValues(
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaults;
-    const result: MapOptionValues = { ...defaults };
+    const result: GameOptionValues = { ...defaults };
     for (const def of defs) {
       if (!def.id) continue;
       if (Object.prototype.hasOwnProperty.call(parsed, def.id)) {
@@ -71,7 +71,7 @@ export function loadGameOptionValues(
 
 export function saveGameOptionValues(
   gameId: string,
-  values: MapOptionValues
+  values: GameOptionValues
 ): void {
   if (!gameId) return;
   try {

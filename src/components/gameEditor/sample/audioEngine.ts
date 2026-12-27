@@ -1,7 +1,7 @@
 import type {
-  MapAudioSample,
-  MapAudioSampleOscillator,
-  MapAudioSampleSynthParams,
+  AudioSample,
+  AudioSampleOscillator,
+  AudioSampleSynthParams,
 } from '../../../app/constants';
 
 import { dataUrlToArrayBuffer } from '../../../app/sound';
@@ -25,8 +25,8 @@ export function createSampleId(prefix = 'sample'): string {
 }
 
 export function createDefaultOscillator(
-  overrides: Partial<MapAudioSampleOscillator> = {}
-): MapAudioSampleOscillator {
+  overrides: Partial<AudioSampleOscillator> = {}
+): AudioSampleOscillator {
   return {
     id: createOscillatorId(),
     enabled: true,
@@ -40,8 +40,8 @@ export function createDefaultOscillator(
 }
 
 export function createDefaultSynthParams(
-  overrides: Partial<MapAudioSampleSynthParams> = {}
-): MapAudioSampleSynthParams {
+  overrides: Partial<AudioSampleSynthParams> = {}
+): AudioSampleSynthParams {
   return {
     duration: 0.55,
     masterGain: 0.85,
@@ -94,7 +94,7 @@ export function createDefaultSynthParams(
 export const SAMPLE_SYNTH_PRESETS: Array<{
   id: string;
   label: string;
-  synth: MapAudioSampleSynthParams;
+  synth: AudioSampleSynthParams;
 }> = [
   {
     id: 'laser',
@@ -269,7 +269,7 @@ export const SAMPLE_SYNTH_PRESETS: Array<{
   },
 ];
 
-export function createDefaultAudioSample(index = 1): MapAudioSample {
+export function createDefaultAudioSample(index = 1): AudioSample {
   return {
     id: createSampleId('sfx'),
     name: `Synth Sample ${index}`,
@@ -279,9 +279,9 @@ export function createDefaultAudioSample(index = 1): MapAudioSample {
   };
 }
 
-export function cloneAudioSamples(samples?: MapAudioSample[]): MapAudioSample[] {
+export function cloneAudioSamples(samples?: AudioSample[]): AudioSample[] {
   if (!samples || samples.length === 0) return [];
-  return JSON.parse(JSON.stringify(samples)) as MapAudioSample[];
+  return JSON.parse(JSON.stringify(samples)) as AudioSample[];
 }
 
 export function pickPreferredWebmMimeType(): string | undefined {
@@ -346,7 +346,7 @@ export async function decodeAudioDataUrl(dataUrl: string): Promise<AudioBuffer |
 }
 
 export async function renderSynthToAudioBuffer(
-  rawSynth: MapAudioSampleSynthParams,
+  rawSynth: AudioSampleSynthParams,
   sampleRate = 44100
 ): Promise<AudioBuffer> {
   const duration = Math.max(0.08, Math.min(8, rawSynth.duration || 0.55));
@@ -432,7 +432,7 @@ export async function renderSynthToAudioBuffer(
 export async function applyAudioEditParams(
   source: AudioBuffer,
   edits: Pick<
-    MapAudioSampleSynthParams,
+    AudioSampleSynthParams,
     | 'trimStart'
     | 'trimEnd'
     | 'playbackRate'

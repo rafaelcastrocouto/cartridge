@@ -12,7 +12,7 @@ import {
   HAS_CLOSED_REGIONS,
   HERO_RADIUS,
   JUNGLE_CAMPS,
-  MAP_DATA,
+  GAME_DATA,
   type Path,
   MINION_RADIUS,
   RECALL_DURATION,
@@ -161,7 +161,7 @@ export class Engine implements EngineInternals {
   fogCols = 0;
   fogRows = 0;
 
-  gameId: string = MAP_DATA.id;
+  gameId: string = GAME_DATA.id;
   playerHeroId: HeroId = 'heracles';
   phase: GamePhase = 'START_MENU';
   difficulty: Difficulty = 'champion';
@@ -211,7 +211,7 @@ export class Engine implements EngineInternals {
   gamepadAim: { dx: number; dy: number } | null = null;
   scriptClaimedGamepadMove = false;
   heroGrounded = new Set<string>();
-  mapOptions: Record<string, string | number | boolean> = {};
+  gameOptions: Record<string, string | number | boolean> = {};
   lastViewW = 1280;
   lastViewH = 720;
 
@@ -239,7 +239,7 @@ export class Engine implements EngineInternals {
           this.jps.setBlocked(col, row, mode === 'blocked');
         }
       }
-      this.laneFlowFields = buildLaneFlowFields(this.jps, getGamePaths(MAP_DATA));
+      this.laneFlowFields = buildLaneFlowFields(this.jps, getGamePaths(GAME_DATA));
     } else {
       this.laneFlowFields = built.laneFlowFields;
     }
@@ -290,7 +290,7 @@ export class Engine implements EngineInternals {
     const key = `${col},${row}`;
     this.liveTileWalkability[key] = walkable ? 'walkable' : 'blocked';
     this.jps.setBlocked(col, row, !walkable);
-    const paths = getGamePaths(MAP_DATA);
+    const paths = getGamePaths(GAME_DATA);
     if (paths.length > 0) {
       this.laneFlowFields = buildLaneFlowFields(this.jps, paths);
     }
@@ -313,7 +313,7 @@ export class Engine implements EngineInternals {
   }
 
   compileScripts(): void {
-    this.scriptRuntime.compileScripts(resolveGameScripts(MAP_DATA));
+    this.scriptRuntime.compileScripts(resolveGameScripts(GAME_DATA));
   }
 
   renderScriptWorld(ctx: CanvasRenderingContext2D, viewW: number, viewH: number): void {
@@ -455,7 +455,7 @@ export class Engine implements EngineInternals {
     playerHeroId: HeroId,
     difficulty: Difficulty,
     phase: GamePhase = 'PLAYING',
-    gameId: string = MAP_DATA.id,
+    gameId: string = GAME_DATA.id,
     initialScriptState?: Record<string, unknown>
   ) {
     this.liveTileWalkability = {};
@@ -468,8 +468,8 @@ export class Engine implements EngineInternals {
     this.heroGrounded.clear();
     this.rebuildGame();
     this.compileScripts();
-    const settings = getGameSettings(MAP_DATA);
-    this.gameId = gameId || MAP_DATA.id;
+    const settings = getGameSettings(GAME_DATA);
+    this.gameId = gameId || GAME_DATA.id;
     this.playerHeroId = playerHeroId;
     this.difficulty = difficulty;
     this.phase = phase;
@@ -520,8 +520,8 @@ export class Engine implements EngineInternals {
     this.minePresence = this.goldMines.map(() => ({ blue: false, red: false }));
     this.mineProximityTimer = 0.1;
 
-    const blueTowerOv = MAP_DATA.unitOverrides?.towerblue;
-    const redTowerOv = MAP_DATA.unitOverrides?.towerred;
+    const blueTowerOv = GAME_DATA.unitOverrides?.towerblue;
+    const redTowerOv = GAME_DATA.unitOverrides?.towerred;
     const blueTowerHp = blueTowerOv?.hp ?? BLUE_TOWER_POS.hp ?? 2200;
     const redTowerHp = redTowerOv?.hp ?? RED_TOWER_POS.hp ?? 2200;
     this.towers = [];
@@ -573,7 +573,7 @@ export class Engine implements EngineInternals {
     initializeActionTimers(this);
     this.dispatchActionTrigger('game_start', {});
     this.spawnJungleCreeps();
-    this.initFogGrid(MAP_DATA.fog);
+    this.initFogGrid(GAME_DATA.fog);
     const p = this.getPlayer();
     const fallbackCam = !BLUE_FOUNTAIN.deleted
       ? { x: BLUE_FOUNTAIN.x + 250, y: BLUE_FOUNTAIN.y - 180 }
@@ -592,7 +592,7 @@ export class Engine implements EngineInternals {
   }
 
   spawnJungleCreeps() {
-    const proceduralObjects = MAP_DATA.proceduralObjects ?? [];
+    const proceduralObjects = GAME_DATA.proceduralObjects ?? [];
     const proceduralCamps = proceduralObjects.flatMap((object) => {
       const match = /^creep_(wolf|snake|lion)$/.exec(object.itemId);
       if (!match) return [];
@@ -661,8 +661,8 @@ export class Engine implements EngineInternals {
 
     for (const [index, object] of proceduralObjects.entries()) {
       const heroMatch = /^hero_(heracles|artemis|hades|dionysus)_(blue|red)_1$/.exec(object.itemId);
-      const customDef = MAP_DATA.customUnits?.find((unit) => unit.id === object.itemId);
-      const unitOv = MAP_DATA.unitOverrides?.[object.itemId];
+      const customDef = GAME_DATA.customUnits?.find((unit) => unit.id === object.itemId);
+      const unitOv = GAME_DATA.unitOverrides?.[object.itemId];
 
       if (heroMatch || customDef?.paletteKind === 'hero') {
         const heroId = (heroMatch ? heroMatch[1] : 'heracles') as HeroId;
@@ -703,8 +703,8 @@ export class Engine implements EngineInternals {
         : unitOv?.rangeType === 'Ranged'
           ? 'ranged'
           : 'melee';
-      const mBase = getMinionBaseTemplate(kind, MAP_DATA);
-      const mOv = unitOv ?? MAP_DATA.unitOverrides?.[`minion_${kind}_${team}`];
+      const mBase = getMinionBaseTemplate(kind, GAME_DATA);
+      const mOv = unitOv ?? GAME_DATA.unitOverrides?.[`minion_${kind}_${team}`];
       const mHp = mOv?.hp ?? mBase.hp;
       const minion: MinionEntity = {
         id: `minion_procedural_${index}`,
@@ -862,7 +862,7 @@ export class Engine implements EngineInternals {
       return;
     }
 
-    if (!getGameSettings(MAP_DATA).allowMouseMove) {
+    if (!getGameSettings(GAME_DATA).allowMouseMove) {
       this.attackMovePending = false;
       return;
     }
@@ -886,7 +886,7 @@ export class Engine implements EngineInternals {
 
   followCursor(wx: number, wy: number) {
     if (this.phase !== 'PLAYING') return;
-    if (!getGameSettings(MAP_DATA).allowMouseMove) return;
+    if (!getGameSettings(GAME_DATA).allowMouseMove) return;
     const p = this.getPlayer();
     if (!p || p.respawnTimer > 0 || p.dash) return;
     this.cancelRecall(p);
@@ -1132,7 +1132,7 @@ export class Engine implements EngineInternals {
     this.lastViewH = viewH;
     this.scriptClaimedGamepadMove = false;
 
-    const settings = getGameSettings(MAP_DATA);
+    const settings = getGameSettings(GAME_DATA);
     dt *= settings.gameSpeedMultiplier;
     this.matchTime += dt;
 
@@ -1154,7 +1154,7 @@ export class Engine implements EngineInternals {
         updateCreep(this, c, dt);
         if (trackRegions) trackEntityInActionRegions(c);
       }
-      if (getGameSettings(MAP_DATA).physicsEnabled) {
+      if (getGameSettings(GAME_DATA).physicsEnabled) {
         resolveUnitCollisions(this);
       }
       for (const t of this.towers) {
@@ -1184,7 +1184,7 @@ export class Engine implements EngineInternals {
     this.updateTargetHighlights(viewW, viewH);
   }
 
-  spawnWaveFromAction(action?: import('../gameActions').MapActionDef) {
+  spawnWaveFromAction(action?: import('../gameActions').ActionDef) {
     spawnWaveFromAction(this, action);
   }
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Grid, Maximize2 } from 'lucide-react';
-import { MapMirrorAxis } from '../../../app/constants';
+import { MirrorAxis } from '../../../app/constants';
 import { getSpriteDataUrl } from '../../../app/sprites';
 import {
   EditorToolId,
@@ -22,7 +22,7 @@ interface PaintViewportProps {
   imageCanvasRef: React.RefObject<HTMLCanvasElement | null>;
   showGrid: boolean;
   mirrorSymmetry?: boolean;
-  mirrorAxis?: MapMirrorAxis;
+  mirrorAxis?: MirrorAxis;
   selectedPixelArea: ImageBox | null;
   imageSelectionBox: ImageBox | null;
   hoverImagePixel: { x: number; y: number } | null;

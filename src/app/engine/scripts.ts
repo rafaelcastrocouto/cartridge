@@ -6,7 +6,7 @@ import {
   CELL_SIZE,
   getGameSettings,
   PLAYER_CONFIGS,
-  MAP_DATA,
+  GAME_DATA,
   RED_FORGE_POS,
   RED_FOUNTAIN,
   RED_TOWER_POS,
@@ -120,7 +120,7 @@ export interface ScriptScreenContext {
   ) => ScriptVNode;
   screenId: string;
   screenNode?: unknown;
-  mapData: typeof MAP_DATA;
+  mapData: typeof GAME_DATA;
   data: Record<string, unknown>;
   isEditorTest: boolean;
   isBuiltInMap: boolean;
@@ -163,32 +163,32 @@ export interface ScriptScreenContext {
 
 export interface CompiledScriptModule {
   name: string;
-  onMapStart?: (api: MapScriptApi) => void;
-  onRestoreMatch?: (api: MapScriptApi) => void;
-  onUpdate?: (api: MapScriptApi, dt: number) => { skipDefaultUpdate?: boolean } | boolean | void;
-  onAfterUpdate?: (api: MapScriptApi, dt: number) => void;
-  onHeroUpdate?: (api: MapScriptApi, hero: HeroEntity, dt: number, stats: EffectiveStats) => void;
-  onCreepAttack?: (api: MapScriptApi, creep: CombatEntity, target: CombatEntity) => void;
-  onTowerSelectTarget?: (api: MapScriptApi, tower: CombatEntity) => CombatEntity | null | undefined;
-  onTickAI?: (api: MapScriptApi, dt: number) => boolean | void;
-  onPointUnsafeForAi?: (api: MapScriptApi, hero: HeroEntity, x: number, y: number) => boolean | void;
-  onGetEffectiveStats?: (api: MapScriptApi, hero: HeroEntity, stats: EffectiveStats) => void;
+  onMapStart?: (api: GameScriptApi) => void;
+  onRestoreMatch?: (api: GameScriptApi) => void;
+  onUpdate?: (api: GameScriptApi, dt: number) => { skipDefaultUpdate?: boolean } | boolean | void;
+  onAfterUpdate?: (api: GameScriptApi, dt: number) => void;
+  onHeroUpdate?: (api: GameScriptApi, hero: HeroEntity, dt: number, stats: EffectiveStats) => void;
+  onCreepAttack?: (api: GameScriptApi, creep: CombatEntity, target: CombatEntity) => void;
+  onTowerSelectTarget?: (api: GameScriptApi, tower: CombatEntity) => CombatEntity | null | undefined;
+  onTickAI?: (api: GameScriptApi, dt: number) => boolean | void;
+  onPointUnsafeForAi?: (api: GameScriptApi, hero: HeroEntity, x: number, y: number) => boolean | void;
+  onGetEffectiveStats?: (api: GameScriptApi, hero: HeroEntity, stats: EffectiveStats) => void;
   onAutoAttack?: (
-    api: MapScriptApi,
+    api: GameScriptApi,
     src: HeroEntity,
     tgt: CombatEntity | null,
     stats: EffectiveStats,
     isAttackInPlace: boolean
   ) => boolean | void;
   onProjectileHit?: (
-    api: MapScriptApi,
+    api: GameScriptApi,
     proj: Projectile,
     tgt: CombatEntity | null,
     srcEntity: CombatEntity | { team: Team },
     impactPoint?: Point
   ) => boolean | void;
   onCastAbility?: (
-    api: MapScriptApi,
+    api: GameScriptApi,
     hero: HeroEntity,
     key: AbilityKey,
     wx: number,
@@ -196,14 +196,14 @@ export interface CompiledScriptModule {
     stats: EffectiveStats
   ) => boolean | void;
   onFinishDash?: (
-    api: MapScriptApi,
+    api: GameScriptApi,
     hero: HeroEntity,
     dash: HeroDash,
     stats: EffectiveStats
   ) => boolean | void;
-  onTryAutoCast?: (api: MapScriptApi, hero: HeroEntity, stats: EffectiveStats) => boolean | void;
+  onTryAutoCast?: (api: GameScriptApi, hero: HeroEntity, stats: EffectiveStats) => boolean | void;
   onUnitDamaged?: (
-    api: MapScriptApi,
+    api: GameScriptApi,
     src: CombatEntity | { team: Team } | null,
     tgt: CombatEntity,
     amount: number,
@@ -211,51 +211,51 @@ export interface CompiledScriptModule {
     actualDmg: number
   ) => void;
   onModifyArmor?: (
-    api: MapScriptApi,
+    api: GameScriptApi,
     tgt: CombatEntity,
     armor: number,
     damageType: 'physical' | 'magic' | 'true'
   ) => number | void;
   onUnitDeath?: (
-    api: MapScriptApi,
+    api: GameScriptApi,
     unit: CombatEntity,
     killer: CombatEntity | { team: Team } | null
   ) => { handled?: boolean; skipDefault?: boolean } | boolean | void;
-  onGetBuybackCost?: (api: MapScriptApi, hero: HeroEntity) => number | undefined;
-  onBuyback?: (api: MapScriptApi, hero: HeroEntity) => boolean | undefined;
+  onGetBuybackCost?: (api: GameScriptApi, hero: HeroEntity) => number | undefined;
+  onBuyback?: (api: GameScriptApi, hero: HeroEntity) => boolean | undefined;
   onGroundClick?: (
-    api: MapScriptApi,
+    api: GameScriptApi,
     wx: number,
     wy: number,
     button: number,
     isAttackMove: boolean
   ) => boolean | void;
-  onPointerDown?: (api: MapScriptApi, ev: ScriptPointerEvent) => boolean | void;
-  onPointerMove?: (api: MapScriptApi, ev: ScriptPointerEvent) => void;
-  onPointerUp?: (api: MapScriptApi, ev: ScriptPointerEvent) => void;
-  onMinimapClick?: (api: MapScriptApi, wx: number, wy: number, button: number) => boolean | void;
-  onHudAction?: (api: MapScriptApi, actionId: string, payload?: unknown) => boolean | void;
-  onCollectFogVision?: (api: MapScriptApi, circles: ScriptVisionCircle[]) => void;
-  onKeyDown?: (api: MapScriptApi, key: string, event: KeyboardEvent) => boolean | void;
+  onPointerDown?: (api: GameScriptApi, ev: ScriptPointerEvent) => boolean | void;
+  onPointerMove?: (api: GameScriptApi, ev: ScriptPointerEvent) => void;
+  onPointerUp?: (api: GameScriptApi, ev: ScriptPointerEvent) => void;
+  onMinimapClick?: (api: GameScriptApi, wx: number, wy: number, button: number) => boolean | void;
+  onHudAction?: (api: GameScriptApi, actionId: string, payload?: unknown) => boolean | void;
+  onCollectFogVision?: (api: GameScriptApi, circles: ScriptVisionCircle[]) => void;
+  onKeyDown?: (api: GameScriptApi, key: string, event: KeyboardEvent) => boolean | void;
   onGamepadButton?: (
-    api: MapScriptApi,
+    api: GameScriptApi,
     action: string,
     buttonIndex: number
   ) => boolean | void;
   onRenderWorld?: (
-    api: MapScriptApi,
+    api: GameScriptApi,
     ctx: CanvasRenderingContext2D,
     viewW: number,
     viewH: number
   ) => void;
   onRenderScreen?: (
-    api: MapScriptApi,
+    api: GameScriptApi,
     ctx: CanvasRenderingContext2D,
     canvasW: number,
     canvasH: number
   ) => void;
   onRenderMinimap?: (
-    api: MapScriptApi,
+    api: GameScriptApi,
     ctx: CanvasRenderingContext2D,
     width: number,
     height: number,
@@ -277,9 +277,9 @@ export interface CompiledScriptModule {
   ) => boolean | void;
 }
 
-export interface MapScriptApi {
+export interface GameScriptApi {
   engine: EngineInternals;
-  map: typeof MAP_DATA;
+  map: typeof GAME_DATA;
   data: Record<string, unknown>;
   settings: ReturnType<typeof getGameSettings>;
   world: {
@@ -360,7 +360,7 @@ export interface MapScriptApi {
   isMinion: typeof isMinion;
   isCreep: typeof isCreep;
   isTower: typeof isTower;
-  mapOptions: Record<string, string | number | boolean>;
+  gameOptions: Record<string, string | number | boolean>;
   storage: ScriptStorageApi;
   touchMove: { dx: number; dy: number } | null;
   gamepadMove: { dx: number; dy: number } | null;
@@ -373,14 +373,14 @@ export interface MapScriptApi {
   claimGamepadMove: () => void;
 }
 
-function buildScriptApi(engine: EngineInternals): MapScriptApi {
+function buildScriptApi(engine: EngineInternals): GameScriptApi {
   return {
     engine,
-    map: MAP_DATA,
+    map: GAME_DATA,
     get data() {
-      return (MAP_DATA.data ?? {}) as Record<string, unknown>;
+      return (GAME_DATA.data ?? {}) as Record<string, unknown>;
     },
-    settings: getGameSettings(MAP_DATA),
+    settings: getGameSettings(GAME_DATA),
     world: {
       width: WORLD_WIDTH,
       height: WORLD_HEIGHT,
@@ -393,10 +393,10 @@ function buildScriptApi(engine: EngineInternals): MapScriptApi {
       redTower: RED_TOWER_POS,
     },
     state: engine.scriptState,
-    get mapOptions() {
-      return engine.mapOptions;
+    get gameOptions() {
+      return engine.gameOptions;
     },
-    storage: createGameStorage(MAP_DATA.id),
+    storage: createGameStorage(GAME_DATA.id),
     playerConfigs: PLAYER_CONFIGS,
     heroConfigs: PLAYER_CONFIGS,
     heroes: engine.heroes,
@@ -556,7 +556,7 @@ export class ScriptRuntime {
       try {
         const transformed = transpileMapScriptSource(source);
         const moduleObj: { exports: Record<string, unknown> } = { exports: {} };
-        const mapData = (MAP_DATA.data ?? {}) as Record<string, unknown>;
+        const mapData = (GAME_DATA.data ?? {}) as Record<string, unknown>;
         const factory = new Function('module', 'exports', 'mapData', transformed);
         factory(moduleObj, moduleObj.exports, mapData);
 

@@ -1,5 +1,5 @@
 import type { SpriteCollectionManifest } from '../atlas';
-import type { MapActionRule } from '../gameActions';
+import type { ActionRule } from '../gameActions';
 import type { ParticleEmitterConfig } from '../particles';
 import type {
   BindableAction,
@@ -14,31 +14,31 @@ import type {
 } from '../types';
 import type { UiFlowGraph } from '../uiFlow';
 
-export type MapKeyBindingGroup = 'Character Movement' | 'Combat & Abilities' | 'Interface';
-export type MapGamepadBindingGroup =
+export type KeyBindingGroup = 'Character Movement' | 'Combat & Abilities' | 'Interface';
+export type GamepadBindingGroup =
   | 'Combat & Abilities'
   | 'Interface & Utility'
   | 'Navigation & D-Pad';
 
 export type KeyboardControlPresetId = 'arrows_qwer' | 'wasd_mouse';
 
-export interface MapKeyBindingDef {
+export interface KeyBindingDef {
   action: BindableAction;
   label: string;
-  group: MapKeyBindingGroup;
+  group: KeyBindingGroup;
   defaultKey: string;
 }
 
-export interface MapGamepadBindingDef {
+export interface GamepadBindingDef {
   action: GamepadAction;
   label: string;
-  group: MapGamepadBindingGroup;
+  group: GamepadBindingGroup;
   defaultButton: number;
 }
 
-export interface MapControlBindings {
-  keyboard: MapKeyBindingDef[];
-  gamepad: MapGamepadBindingDef[];
+export interface ControlBindings {
+  keyboard: KeyBindingDef[];
+  gamepad: GamepadBindingDef[];
   keyboardPresets?: Partial<Record<KeyboardControlPresetId, Partial<Record<BindableAction, string>>>>;
 }
 
@@ -73,7 +73,7 @@ export interface GameTileMap {
   backgroundColor?: string;
 }
 
-export interface MapTerrainTileLayerSettings {
+export interface TerrainTileLayerSettings {
   procedural: boolean;
   sprites: string[];
   pattern: MapPattern;
@@ -94,15 +94,15 @@ export interface CustomTileLayerDef {
   tiles: string[];
 }
 
-export type MapCameraMode = 'moba' | 'follow' | 'side_scroller';
-export type MapMirrorAxis =
+export type CameraMode = 'moba' | 'follow' | 'side_scroller';
+export type MirrorAxis =
   | 'diagonal_point'
   | 'diagonal_tl_br'
   | 'diagonal_tr_bl'
   | 'horizontal'
   | 'vertical';
 
-export interface MapGameSettings {
+export interface GameSettings {
   gameSpeedMultiplier: number;
   initialMatchTime: number;
   initialWaveTimer: number;
@@ -114,8 +114,8 @@ export interface MapGameSettings {
   goldMineCooldown: number;
   goldMineBonusGold: number;
   goldMineBonusXp: number;
-  cameraMode: MapCameraMode;
-  mirrorAxis: MapMirrorAxis;
+  cameraMode: CameraMode;
+  mirrorAxis: MirrorAxis;
   allowMouseMove: boolean;
   allowWasdMove: boolean;
   physicsEnabled: boolean;
@@ -127,13 +127,13 @@ export interface MapGameSettings {
   editGame?: boolean;
 }
 
-export interface MapEditorLayerSettings {
+export interface EditorLayerSettings {
   tiles: {
     procedural: boolean;
     sprites: string[];
     pattern: MapPattern;
-    grass: MapTerrainTileLayerSettings;
-    lane: MapTerrainTileLayerSettings;
+    grass: TerrainTileLayerSettings;
+    lane: TerrainTileLayerSettings;
     laneDeleted?: boolean;
     customLayers?: CustomTileLayerDef[];
   };
@@ -155,7 +155,7 @@ export interface MapEditorLayerSettings {
   };
 }
 
-export interface MapBuildings {
+export interface GameBuildings {
   fountains: {
     blue: Point & {
       radius: number;
@@ -201,7 +201,7 @@ export interface MapBuildings {
   landmarks: (Obstacle & { blocksPathfinding: boolean })[];
 }
 
-export interface ProceduralMapObject {
+export interface ProceduralObject {
   id: string;
   itemId: string;
   x: number;
@@ -223,7 +223,7 @@ export interface DebrisLegendEntry {
   size: number;
 }
 
-export interface MapPathScatterSettings {
+export interface PathScatterSettings {
   procedural: boolean;
   spreadCount: number;
   unitTypes: string[];
@@ -239,12 +239,12 @@ export interface Path {
   points: Point[];
   closed?: boolean;
   visible?: boolean;
-  scatter?: MapPathScatterSettings;
+  scatter?: PathScatterSettings;
   particleEmitter?: ParticleEmitterConfig;
   pointEmitters?: Record<string, ParticleEmitterConfig>;
 }
 
-export interface MapUnitStats {
+export interface UnitStats {
   hp?: number;
   mana?: number;
   manaPerLevel?: number;
@@ -270,14 +270,14 @@ export interface MapUnitStats {
   blocksPathfinding?: boolean;
 }
 
-export interface MapUnitOverride extends MapUnitStats {
+export interface UnitOverride extends UnitStats {
   label?: string;
   spriteKey?: string;
   drawSize?: number;
   particleEmitter?: ParticleEmitterConfig;
 }
 
-export interface MapCustomUnitDef {
+export interface CustomUnitDef {
   id: string;
   label: string;
   spriteKey: string;
@@ -320,7 +320,7 @@ export interface MinionTemplate {
 export type SampleOscillatorWaveform = 'sine' | 'square' | 'sawtooth' | 'triangle';
 export type SampleFilterType = 'lowpass' | 'highpass' | 'bandpass' | 'notch';
 
-export interface MapAudioSampleOscillator {
+export interface AudioSampleOscillator {
   id: string;
   enabled: boolean;
   waveform: SampleOscillatorWaveform;
@@ -330,7 +330,7 @@ export interface MapAudioSampleOscillator {
   pitchEndRatio: number;
 }
 
-export interface MapAudioSampleSynthParams {
+export interface AudioSampleSynthParams {
   duration: number;
   masterGain: number;
   attack: number;
@@ -348,10 +348,10 @@ export interface MapAudioSampleSynthParams {
   fadeOut: number;
   normalize: boolean;
   reverse: boolean;
-  oscillators: MapAudioSampleOscillator[];
+  oscillators: AudioSampleOscillator[];
 }
 
-export interface MapAudioSample {
+export interface AudioSample {
   id: string;
   name: string;
   source: 'synth' | 'recorded';
@@ -359,12 +359,12 @@ export interface MapAudioSample {
   durationSec?: number;
   iconSpriteKey?: string;
   baseMidiNote?: number;
-  synth?: MapAudioSampleSynthParams;
+  synth?: AudioSampleSynthParams;
 }
 
 export type MidiQuantizeGrid = 'off' | '1/4' | '1/8' | '1/16' | '1/32' | '1/8T' | '1/16T';
 
-export interface MapMidiInstrument {
+export interface MidiInstrument {
   id: string;
   name: string;
   sampleId: string;
@@ -376,7 +376,7 @@ export interface MapMidiInstrument {
   solo?: boolean;
 }
 
-export interface MapMidiNote {
+export interface MidiNote {
   id: string;
   instrumentId: string;
   midi: number;
@@ -385,7 +385,7 @@ export interface MapMidiNote {
   velocity?: number;
 }
 
-export interface MapMidiSong {
+export interface MidiSong {
   id: string;
   name: string;
   bpm: number;
@@ -393,14 +393,14 @@ export interface MapMidiSong {
   totalBars: number;
   quantize: MidiQuantizeGrid;
   loop: boolean;
-  instruments: MapMidiInstrument[];
-  notes: MapMidiNote[];
+  instruments: MidiInstrument[];
+  notes: MidiNote[];
 }
 
-export interface MapSoundtrack {
+export interface GameSoundtrack {
   activeSongId?: string;
   autoPlayInGame?: boolean;
-  songs: MapMidiSong[];
+  songs: MidiSong[];
 }
 
 export type FrameTrackProperty =
@@ -435,7 +435,7 @@ export interface FrameAnimationTrack {
   keyframes: FrameKeyframe[];
 }
 
-export interface MapFrameAnimation {
+export interface FrameAnimation {
   id: string;
   name: string;
   unitId?: string;
@@ -447,9 +447,9 @@ export interface MapFrameAnimation {
   tracks: FrameAnimationTrack[];
 }
 
-export interface MapFrameAnimationLibrary {
+export interface FrameAnimationLibrary {
   activeAnimationId?: string;
-  animations: MapFrameAnimation[];
+  animations: FrameAnimation[];
 }
 
 export interface GameData {
@@ -474,8 +474,8 @@ export interface GameData {
   paths?: Path[];
   closedRegions?: boolean;
   closedRegionsCheck?: boolean;
-  buildings: MapBuildings;
-  structures?: Omit<MapBuildings, 'landmarks'> & { landmarks?: MapBuildings['landmarks'] };
+  buildings: GameBuildings;
+  structures?: Omit<GameBuildings, 'landmarks'> & { landmarks?: GameBuildings['landmarks'] };
   camps: JungleCampDef[];
   terrainLegend: {
     character: string;
@@ -492,23 +492,23 @@ export interface GameData {
   obstacles?: (Obstacle & { blocksPathfinding: boolean })[];
   floorDebris?: FloorDebris[];
   propDrawSizes: Record<string, { width: number; height: number }>;
-  editorLayers?: MapEditorLayerSettings;
-  proceduralObjects?: ProceduralMapObject[];
+  editorLayers?: EditorLayerSettings;
+  proceduralObjects?: ProceduralObject[];
   customSprites?: Record<string, string>;
   atlasLayout?: SpriteCollectionManifest;
   atlasImageDataUrl?: string;
   colorPalette?: string[];
-  unitOverrides?: Record<string, MapUnitOverride>;
-  customUnits?: MapCustomUnitDef[];
+  unitOverrides?: Record<string, UnitOverride>;
+  customUnits?: CustomUnitDef[];
   removedPaletteUnitIds?: string[];
-  actions?: MapActionRule[];
-  audioSamples?: MapAudioSample[];
-  soundtrack?: MapSoundtrack;
-  frameAnimations?: MapFrameAnimationLibrary;
+  actions?: ActionRule[];
+  audioSamples?: AudioSample[];
+  soundtrack?: GameSoundtrack;
+  frameAnimations?: FrameAnimationLibrary;
   scriptsZip?: string;
   scripts?: Record<string, string>;
   uiFlow?: UiFlowGraph;
-  controlBindings?: MapControlBindings;
+  controlBindings?: ControlBindings;
   data?: Record<string, unknown>;
   playerConfigs?: Partial<Record<HeroId, HeroConfig>>;
   /** @deprecated Legacy alias migrated to `playerConfigs`. */
@@ -522,5 +522,5 @@ export interface GameData {
   creepTemplates?: Partial<Record<CreepKind, CreepTemplate>>;
   /** @deprecated Legacy alias migrated to `unitsTemplate.minions`. */
   minionTemplates?: Partial<Record<'melee' | 'ranged', MinionTemplate>>;
-  settings?: Partial<MapGameSettings>;
+  settings?: Partial<GameSettings>;
 }

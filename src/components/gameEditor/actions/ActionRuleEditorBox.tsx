@@ -5,12 +5,12 @@ import {
   createDefaultAction,
   createDefaultCondition,
   createDefaultTrigger,
-  MapActionDef,
-  MapActionRule,
-  MapActionType,
-  MapConditionDef,
+  ActionDef,
+  ActionRule,
+  ActionType,
+  ConditionDef,
   ConditionType,
-  MapTriggerDef,
+  TriggerDef,
   TriggerType,
   RuleUnitKindFilter,
 } from '../../../app/gameActions';
@@ -33,7 +33,7 @@ const PARTICLE_TARGET_KIND_OPTIONS: Array<[ParticleTargetKind, string]> = [
 ];
 
 interface ActionRuleEditorBoxProps {
-  rule: MapActionRule | null;
+  rule: ActionRule | null;
   mapPaths: Path[];
   availableTileIds: string[];
   placedObjectIds?: Array<{ id: string; label: string }>;
@@ -41,7 +41,7 @@ interface ActionRuleEditorBoxProps {
   pickTarget: ActionPickTarget;
   onStartPick: (target: NonNullable<ActionPickTarget>) => void;
   onCancelPick: () => void;
-  onUpdateRule: (ruleId: string, updater: (rule: MapActionRule) => MapActionRule) => void;
+  onUpdateRule: (ruleId: string, updater: (rule: ActionRule) => ActionRule) => void;
 }
 
 export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
@@ -100,21 +100,21 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
     );
   };
 
-  const updateTrigger = (trigId: string, updater: (t: MapTriggerDef) => MapTriggerDef) => {
+  const updateTrigger = (trigId: string, updater: (t: TriggerDef) => TriggerDef) => {
     onUpdateRule(rule.id, (r) => ({
       ...r,
       triggers: r.triggers.map((t) => (t.id === trigId ? updater(t) : t)),
     }));
   };
 
-  const updateCondition = (condId: string, updater: (c: MapConditionDef) => MapConditionDef) => {
+  const updateCondition = (condId: string, updater: (c: ConditionDef) => ConditionDef) => {
     onUpdateRule(rule.id, (r) => ({
       ...r,
       conditions: r.conditions.map((c) => (c.id === condId ? updater(c) : c)),
     }));
   };
 
-  const updateAction = (actId: string, updater: (a: MapActionDef) => MapActionDef) => {
+  const updateAction = (actId: string, updater: (a: ActionDef) => ActionDef) => {
     onUpdateRule(rule.id, (r) => ({
       ...r,
       actions: r.actions.map((a) => (a.id === actId ? updater(a) : a)),
@@ -301,7 +301,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                       onChange={(e) =>
                         updateTrigger(trig.id, (t) => ({
                           ...t,
-                          team: e.target.value as MapTriggerDef['team'],
+                          team: e.target.value as TriggerDef['team'],
                         }))
                       }
                       className="rpg-well px-1 py-0.5 text-[8px] text-[#ffe9b3]"
@@ -507,7 +507,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                   onChange={(e) =>
                     updateCondition(cond.id, (c) => ({
                       ...c,
-                      team: e.target.value as MapConditionDef['team'],
+                      team: e.target.value as ConditionDef['team'],
                     }))
                   }
                   className="rpg-well px-1 py-0.5 text-[#ffe9b3]"
@@ -559,7 +559,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                     onChange={(e) =>
                       updateCondition(cond.id, (c) => ({
                         ...c,
-                        team: e.target.value as MapConditionDef['team'],
+                        team: e.target.value as ConditionDef['team'],
                       }))
                     }
                     className="rpg-well px-1 py-0.5 text-[#ffe9b3]"
@@ -803,7 +803,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                 aria-label="Action type"
                 value={act.type}
                 onChange={(event) => {
-                  const nextType = event.target.value as MapActionType;
+                  const nextType = event.target.value as ActionType;
                   const fresh = createDefaultAction(nextType);
                   updateAction(act.id, () => ({ ...fresh, id: act.id }));
                 }}
@@ -841,7 +841,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                       onChange={(e) =>
                         updateAction(act.id, (a) => ({
                           ...a,
-                          team: e.target.value as MapActionDef['team'],
+                          team: e.target.value as ActionDef['team'],
                         }))
                       }
                       className="rpg-well px-1 py-0.5 text-[#ffe9b3]"
@@ -859,7 +859,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                       onChange={(e) =>
                         updateAction(act.id, (a) => ({
                           ...a,
-                          spawnMode: e.target.value as MapActionDef['spawnMode'],
+                          spawnMode: e.target.value as ActionDef['spawnMode'],
                         }))
                       }
                       className="rpg-well px-1 py-0.5 text-[#ffe9b3]"
@@ -895,7 +895,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                       onChange={(e) =>
                         updateAction(act.id, (a) => ({
                           ...a,
-                          team: e.target.value as MapActionDef['team'],
+                          team: e.target.value as ActionDef['team'],
                         }))
                       }
                       className="rpg-well px-1 py-0.5 text-[#ffe9b3]"
@@ -996,7 +996,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                     onChange={(e) =>
                       updateAction(act.id, (a) => ({
                         ...a,
-                        target: e.target.value as MapActionDef['target'],
+                        target: e.target.value as ActionDef['target'],
                       }))
                     }
                     className="rpg-well px-1 py-0.5 text-[#ffe9b3]"
@@ -1149,7 +1149,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                     onChange={(e) =>
                       updateAction(act.id, (a) => ({
                         ...a,
-                        winner: e.target.value as MapActionDef['winner'],
+                        winner: e.target.value as ActionDef['winner'],
                       }))
                     }
                     className="rpg-well px-1 py-0.5 text-[#ffe9b3]"
@@ -1226,7 +1226,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                       onChange={(e) =>
                         updateAction(act.id, (a) => ({
                           ...a,
-                          walkability: e.target.value as MapActionDef['walkability'],
+                          walkability: e.target.value as ActionDef['walkability'],
                         }))
                       }
                       className="rpg-well px-1 py-0.5 text-[#ffe9b3]"
@@ -1266,7 +1266,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                     onChange={(e) =>
                       updateAction(act.id, (a) => ({
                         ...a,
-                        team: e.target.value as MapActionDef['team'],
+                        team: e.target.value as ActionDef['team'],
                       }))
                     }
                     className="rpg-well px-1 py-0.5 text-[#ffe9b3]"
@@ -1372,7 +1372,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                         onChange={(e) =>
                           updateAction(act.id, (a) => ({
                             ...a,
-                            particleState: e.target.value as MapActionDef['particleState'],
+                            particleState: e.target.value as ActionDef['particleState'],
                           }))
                         }
                         className="rpg-well px-1 py-0.5 text-[#ffe9b3]"

@@ -4,7 +4,7 @@ import {
   DEFAULT_RANGE,
   getGameSettings,
   HERO_RADIUS,
-  MAP_DATA,
+  GAME_DATA,
   MELEE_RANGE,
   WORLD_HEIGHT,
   WORLD_WIDTH,
@@ -67,7 +67,7 @@ export function updateCamera(
     return;
   }
 
-  const cameraMode = getGameSettings(MAP_DATA).cameraMode;
+  const cameraMode = getGameSettings(GAME_DATA).cameraMode;
   const allowLookOffset = engine.cameraPanEnabled && cameraMode === 'moba';
   if (!allowLookOffset) {
     engine.camLookOffsetX = 0;
@@ -255,7 +255,7 @@ export function updateCreep(engine: EngineInternals, c: JungleCreepEntity, dt: n
     }
   }
 
-  if (getGameSettings(MAP_DATA).physicsEnabled) {
+  if (getGameSettings(GAME_DATA).physicsEnabled) {
     engine.resolveWorldCollisions(c);
   }
 }
@@ -297,7 +297,7 @@ export function updateHero(engine: EngineInternals, h: HeroEntity, dt: number): 
     return;
   }
 
-  const settings = getGameSettings(MAP_DATA);
+  const settings = getGameSettings(GAME_DATA);
   const physicsEnabled = settings.physicsEnabled;
   const gravityActive = physicsEnabled && settings.gravityEnabled;
   const st = engine.getEffectiveStats(h);
@@ -661,7 +661,7 @@ export function updateMinion(engine: EngineInternals, m: MinionEntity, dt: numbe
     }
   }
 
-  if (getGameSettings(MAP_DATA).physicsEnabled) {
+  if (getGameSettings(GAME_DATA).physicsEnabled) {
     engine.resolveWorldCollisions(m);
   }
 }
@@ -859,9 +859,9 @@ const worldEmitterCaches = new WeakMap<EngineInternals, WorldEmitterCache>();
 
 function getOrCompileWorldEmitters(engine: EngineInternals, dt: number): CompiledWorldEmitter[] {
   let cache = worldEmitterCaches.get(engine);
-  const paths = MAP_DATA.paths ?? [];
-  const objects = MAP_DATA.proceduralObjects ?? [];
-  const overrides = MAP_DATA.unitOverrides;
+  const paths = GAME_DATA.paths ?? [];
+  const objects = GAME_DATA.proceduralObjects ?? [];
+  const overrides = GAME_DATA.unitOverrides;
 
   if (!cache) {
     cache = {

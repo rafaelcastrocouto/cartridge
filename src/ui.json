@@ -38,21 +38,21 @@
       "category": "menu",
       "scope": "game",
       "componentName": "GameSelectMenu.tsx",
-      "phase": "MAP_SELECT",
+      "phase": "GAME_SELECT",
       "visible": true,
       "x": 320,
       "y": 90,
       "width": 196,
       "height": 86,
       "signals": [
-        "map_load",
-        "map_selected",
+        "game_load",
+        "game_selected",
         "import_pressed",
         "back_pressed"
       ],
       "methods": [
         "open_screen",
-        "refresh_maps"
+        "refresh_games"
       ],
       "params": {
         "gamepadScope": "screen",

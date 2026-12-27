@@ -140,7 +140,7 @@ export function buildProjectFileTree(paths: Iterable<string>): ScriptTreeNode[] 
 }
 
 const BINARY_EXT_RE = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|mp3|ogg|wav|bin)$/i;
-export const MAP_SCRIPTS_FOLDER_PREFIX = 'map-scripts/';
+export const SCRIPTS_FOLDER_PREFIX = 'game-scripts/';
 
 export class ProjectZipStore {
   public zip: JSZip;
@@ -261,7 +261,7 @@ export class ProjectZipStore {
 
   public syncMapScripts(scripts?: Record<string, string>): void {
     for (const existing of Array.from(this.textFiles.keys())) {
-      if (existing.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)) {
+      if (existing.startsWith(SCRIPTS_FOLDER_PREFIX)) {
         this.textFiles.delete(existing);
         this.baselineTexts.delete(existing);
         this.zip.remove(existing);
@@ -272,20 +272,20 @@ export class ProjectZipStore {
       if (typeof code !== 'string') continue;
       const cleanName = normalizeProjectPath(rawName);
       if (!cleanName) continue;
-      const fullPath = cleanName.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)
+      const fullPath = cleanName.startsWith(SCRIPTS_FOLDER_PREFIX)
         ? cleanName
-        : `${MAP_SCRIPTS_FOLDER_PREFIX}${cleanName}`;
+        : `${SCRIPTS_FOLDER_PREFIX}${cleanName}`;
       this.textFiles.set(fullPath, code);
       this.baselineTexts.set(fullPath, code);
       this.zip.file(fullPath, code);
     }
   }
 
-  public extractMapScripts(): Record<string, string> {
+  public extractScripts(): Record<string, string> {
     const out: Record<string, string> = {};
     for (const path of this.getEditablePaths()) {
-      if (!path.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)) continue;
-      const key = path.slice(MAP_SCRIPTS_FOLDER_PREFIX.length);
+      if (!path.startsWith(SCRIPTS_FOLDER_PREFIX)) continue;
+      const key = path.slice(SCRIPTS_FOLDER_PREFIX.length);
       if (!key) continue;
       out[key] = this.textFiles.get(path) ?? '';
     }
@@ -365,11 +365,11 @@ export class ProjectZipStore {
 export function getDefaultOpenScriptPaths(store: ProjectZipStore): string[] {
   const mapScriptPaths = store
     .getEditablePaths()
-    .filter((p) => p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX));
+    .filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX));
   if (mapScriptPaths.length === 0) return [];
   const prioritized = [
-    'map-scripts/ui_screens.js',
-    ...mapScriptPaths.filter((p) => p !== 'map-scripts/ui_screens.js'),
+    'game-scripts/ui_screens.js',
+    ...mapScriptPaths.filter((p) => p !== 'game-scripts/ui_screens.js'),
   ];
   return prioritized.filter((p) => store.hasFile(p)).slice(0, 4);
 }

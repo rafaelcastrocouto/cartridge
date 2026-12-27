@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Mic, Play, RefreshCw, Square, Upload } from 'lucide-react';
-import type { MapAudioSample, MapAudioSampleSynthParams } from '../../../app/constants';
+import type { AudioSample, AudioSampleSynthParams } from '../../../app/constants';
 import type { SpectrogramData } from './audioEngine';
 
 export type AudioInputSourceKind = 'mic' | 'system' | 'device';
@@ -11,8 +11,8 @@ export interface AudioInputDeviceOption {
 }
 
 interface SampleSpectrogramViewportProps {
-  sample: MapAudioSample | null;
-  synth: MapAudioSampleSynthParams;
+  sample: AudioSample | null;
+  synth: AudioSampleSynthParams;
   spectrogram: SpectrogramData | null;
   activeBuffer: AudioBuffer | null;
   isPlaying: boolean;

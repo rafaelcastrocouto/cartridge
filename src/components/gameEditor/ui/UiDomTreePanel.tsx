@@ -11,7 +11,7 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
-import type { MapControlBindings } from '../../../app/constants/types';
+import type { ControlBindings } from '../../../app/constants/types';
 import {
   deleteDomElementById,
   isUiDomElementLocked,
@@ -23,15 +23,15 @@ import {
 import {
   countMissingDefaultDomElements,
   getEffectiveScreenDomElements,
-  type MapHudContext,
+  type HudContext,
   mergeMissingDefaultDomElements,
 } from './uiDefaultDom';
 
 interface UiDomTreePanelProps {
   screen: UiScreenNodeDef;
   editGame?: boolean;
-  controlBindings?: MapControlBindings;
-  mapHudContext?: MapHudContext;
+  controlBindings?: ControlBindings;
+  hudContext?: HudContext;
   selectedElementId: string | null;
   onSelectElement: (elementId: string | null) => void;
   onUpdateScreenElements: (nextElements: UiDomElementDef[], logMsg?: string) => void;
@@ -41,12 +41,12 @@ export const UiDomTreePanel: React.FC<UiDomTreePanelProps> = ({
   screen,
   editGame = false,
   controlBindings,
-  mapHudContext,
+  hudContext,
   selectedElementId,
   onSelectElement,
   onUpdateScreenElements,
 }) => {
-  const elements = getEffectiveScreenDomElements(screen, controlBindings, mapHudContext);
+  const elements = getEffectiveScreenDomElements(screen, controlBindings, hudContext);
 
   const renderTree = (list: UiDomElementDef[], depth: number): React.ReactNode =>
     list.map((el) => {
@@ -177,7 +177,7 @@ export const UiDomTreePanel: React.FC<UiDomTreePanelProps> = ({
           const missingCount = countMissingDefaultDomElements(
             screen,
             controlBindings,
-            mapHudContext
+            hudContext
           );
           if (missingCount <= 0) return null;
           return (
@@ -187,7 +187,7 @@ export const UiDomTreePanel: React.FC<UiDomTreePanelProps> = ({
                 const { elements: merged, addedCount } = mergeMissingDefaultDomElements(
                   screen,
                   controlBindings,
-                  mapHudContext
+                  hudContext
                 );
                 if (addedCount > 0) {
                   onUpdateScreenElements(

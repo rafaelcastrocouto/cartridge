@@ -1,13 +1,13 @@
 import React from 'react';
 import { GameData, Path } from '../../../app/constants';
-import { MapActionRule } from '../../../app/gameActions';
+import { ActionRule } from '../../../app/gameActions';
 import { ActionPickTarget, EditorSnapshot } from '../types';
 
 interface ActionsSvgLayerProps {
   baseData: GameData;
   snapshot: EditorSnapshot;
   mapPaths: Path[];
-  selectedRule: MapActionRule | null;
+  selectedRule: ActionRule | null;
   pickTarget: ActionPickTarget;
 }
 

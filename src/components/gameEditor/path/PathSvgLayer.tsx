@@ -1,10 +1,10 @@
 import React from 'react';
-import { GameData, MapEditorLayerSettings, Path } from '../../../app/constants';
+import { GameData, EditorLayerSettings, Path } from '../../../app/constants';
 import {
   EditorLayerMode,
   EditorMode,
   EditorToolId,
-  SelectedMapEntity,
+  SelectedEntity,
 } from '../types';
 import { FlowFieldPreviewData } from './flowFieldPreview';
 import { buildPathEntity, buildPathPointEntity } from './geometry';
@@ -17,19 +17,19 @@ interface PathSvgLayerProps {
   hidePathLines: boolean;
   showFlowArrows: boolean;
   flowFieldPreview: FlowFieldPreviewData | null;
-  layerSettings: MapEditorLayerSettings;
+  layerSettings: EditorLayerSettings;
   pathPreviewId: string | undefined;
   tileSpriteUrls: Record<string, string>;
   selectedPathId: string | null;
   hoveredPathId?: string | null;
   hoveredPathPointId?: string | null;
-  selectedEntity: SelectedMapEntity;
+  selectedEntity: SelectedEntity;
   selectedLayerMode: EditorLayerMode;
   editorMode: EditorMode;
   activeTool: EditorToolId;
   worldUnitsPerScreenPx?: number;
-  isBoxSelected: (source: SelectedMapEntity['source'], id: string | undefined) => boolean;
-  onSelectMapObject: (e: React.MouseEvent, entity: SelectedMapEntity) => void;
+  isBoxSelected: (source: SelectedEntity['source'], id: string | undefined) => boolean;
+  onSelectGameObject: (e: React.MouseEvent, entity: SelectedEntity) => void;
 }
 
 export const PathSvgLayer: React.FC<PathSvgLayerProps> = ({
@@ -51,7 +51,7 @@ export const PathSvgLayer: React.FC<PathSvgLayerProps> = ({
   activeTool,
   worldUnitsPerScreenPx = 1,
   isBoxSelected,
-  onSelectMapObject,
+  onSelectGameObject,
 }) => {
   const pathLineWidthBoost = editorMode === 'paths' ? worldUnitsPerScreenPx : 0;
   return (
@@ -176,7 +176,7 @@ export const PathSvgLayer: React.FC<PathSvgLayerProps> = ({
                       editorMode === 'paths' && activeTool === 'select' ? 'stroke' : 'none'
                     }
                     onClick={(e) =>
-                      onSelectMapObject(e, buildPathEntity(path, layerSettings.path.width))
+                      onSelectGameObject(e, buildPathEntity(path, layerSettings.path.width))
                     }
                   />
                 )}
@@ -201,7 +201,7 @@ export const PathSvgLayer: React.FC<PathSvgLayerProps> = ({
                       pointerEvents={
                         editorMode === 'paths' && activeTool === 'select' ? 'all' : 'none'
                       }
-                      onClick={(e) => onSelectMapObject(e, buildPathPointEntity(path, ptIdx))}
+                      onClick={(e) => onSelectGameObject(e, buildPathPointEntity(path, ptIdx))}
                     >
                       {selected && (
                         <circle

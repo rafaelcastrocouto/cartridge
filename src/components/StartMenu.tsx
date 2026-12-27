@@ -81,7 +81,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({
     signal: 'load_game_pressed',
     defaultAction: onLoadGame,
   });
-  const EditorBtn = resolveUiElementOverride(screenNode, 'el_start_btn_map_editor', {
+  const EditorBtn = resolveUiElementOverride(screenNode, 'el_start_btn_editor', {
     className: 'start-menu-action rpg-btn w-full px-5 py-3 text-[12px] whitespace-nowrap',
     text: 'Editor',
     signal: 'editor_pressed',

@@ -12,10 +12,10 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type {
-  MapAudioSample,
-  MapMidiInstrument,
-  MapMidiNote,
-  MapMidiSong,
+  AudioSample,
+  MidiInstrument,
+  MidiNote,
+  MidiSong,
   MidiQuantizeGrid,
 } from '../../../app/constants';
 import { getSpriteDataUrl } from '../../../app/sprites';
@@ -38,8 +38,8 @@ import {
 import type { ProceduralSongStyle } from './snesPresets';
 
 interface MidiSheetViewportProps {
-  song: MapMidiSong;
-  audioSamples: MapAudioSample[];
+  song: MidiSong;
+  audioSamples: AudioSample[];
   activeInstrumentId: string;
   activeTool: EditorToolId;
   zoom: number;
@@ -227,7 +227,7 @@ export const MidiSheetViewport: React.FC<MidiSheetViewportProps> = ({
   const sheetHeight = STAFF_TOTAL_SEMITONES * rowH;
 
   const instrumentMap = useMemo(() => {
-    const map = new Map<string, { inst: MapMidiInstrument; index: number }>();
+    const map = new Map<string, { inst: MidiInstrument; index: number }>();
     song.instruments.forEach((inst, idx) => map.set(inst.id, { inst, index: idx }));
     return map;
   }, [song.instruments]);
@@ -799,14 +799,14 @@ export const MidiSheetViewport: React.FC<MidiSheetViewportProps> = ({
     sheetX: number,
     sheetY: number,
     isTouch: boolean
-  ): MapMidiNote | null => {
+  ): MidiNote | null => {
     if (sheetX < -10 || sheetY < -10 || sheetX > sheetWidth + 10 || sheetY > sheetHeight + 10) {
       return null;
     }
     const padX = isTouch ? 7 : 2;
     const padY = isTouch ? Math.max(4, Math.round(rowH * 0.28)) : 1;
 
-    let best: MapMidiNote | null = null;
+    let best: MidiNote | null = null;
     let bestScore = Infinity;
 
     for (const note of song.notes) {

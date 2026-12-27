@@ -1,4 +1,4 @@
-import { HERO_CONFIGS, MAP_DATA } from './constants';
+import { HERO_CONFIGS, GAME_DATA } from './constants';
 import type { Engine } from './engine';
 import {
   SaveBundleV1,
@@ -62,7 +62,7 @@ function isRecordObject(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
 }
 
-function isValidMapDataSnapshot(value: unknown): boolean {
+function isValidSnapshot(value: unknown): boolean {
   if (!isRecordObject(value)) return false;
   const isPoint = (point: unknown) =>
     isRecordObject(point) && Number.isFinite(point.x) && Number.isFinite(point.y);
@@ -121,7 +121,7 @@ function validateSavedMatchRecord(raw: unknown): SavedMatchRecord | null {
   const state = raw.state;
   const meta = raw.meta;
   if (!isRecordObject(state) || !isRecordObject(meta)) return null;
-  if (state.mapData !== undefined && !isValidMapDataSnapshot(state.mapData)) return null;
+  if (state.mapData !== undefined && !isValidSnapshot(state.mapData)) return null;
   if (
     state.fog !== undefined &&
     (!Array.isArray(state.fog) || !state.fog.every((row) => typeof row === 'string'))
@@ -210,7 +210,7 @@ export function createSavedMatchRecord(
   const playerHeroId = player?.heroId ?? engine.playerHeroId;
   const enemyHeroId = enemy?.heroId ?? playerHeroId;
   const heroCfg = HERO_CONFIGS[playerHeroId];
-  const baseLabel = player ? heroCfg?.name ?? 'Hero' : MAP_DATA.name || 'Match';
+  const baseLabel = player ? heroCfg?.name ?? 'Hero' : GAME_DATA.name || 'Match';
   const label =
     customName && customName.trim().length > 0
       ? customName.trim()
@@ -223,7 +223,7 @@ export function createSavedMatchRecord(
     updatedAt: nowIso,
     schemaVersion: SAVE_SCHEMA_VERSION,
     meta: {
-      gameId: state.gameId || MAP_DATA.id,
+      gameId: state.gameId || GAME_DATA.id,
       difficulty: state.difficulty,
       playerHeroId,
       enemyHeroId,

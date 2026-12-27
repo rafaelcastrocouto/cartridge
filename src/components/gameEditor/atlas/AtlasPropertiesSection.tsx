@@ -21,7 +21,7 @@ interface AtlasPropertiesSectionProps {
   onChangeCategoriesBatch: (keys: string[], category: SpriteCategory) => void;
   onEditPixels: (keys: string[]) => void;
   onDeleteSprites: (keys: string[]) => void;
-  onCopyGameSpritesToMap?: (keys: string[]) => void;
+  onCopySpritesToGame?: (keys: string[]) => void;
 }
 
 export const AtlasPropertiesSection: React.FC<AtlasPropertiesSectionProps> = ({
@@ -36,7 +36,7 @@ export const AtlasPropertiesSection: React.FC<AtlasPropertiesSectionProps> = ({
   onChangeCategoriesBatch,
   onEditPixels,
   onDeleteSprites,
-  onCopyGameSpritesToMap,
+  onCopySpritesToGame,
 }) => {
   const [nameDraft, setNameDraft] = useState(selectedSprite?.key ?? '');
   const [renameError, setRenameError] = useState('');
@@ -205,10 +205,10 @@ export const AtlasPropertiesSection: React.FC<AtlasPropertiesSectionProps> = ({
         </button>
       </div>
 
-      {activeCollection === 'game' && onCopyGameSpritesToMap && (
+      {activeCollection === 'game' && onCopySpritesToGame && (
         <button
           type="button"
-          onClick={() => onCopyGameSpritesToMap(effectiveKeys)}
+          onClick={() => onCopySpritesToGame(effectiveKeys)}
           className="rpg-btn py-1 px-1.5 text-[8px] inline-flex items-center justify-center gap-1 text-[#7dd3fc]"
         >
           <Copy size={10} />

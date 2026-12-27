@@ -4,7 +4,7 @@ import {
   BLUE_FOUNTAIN,
   LANE_END,
   LANE_START,
-  MAP_DATA,
+  GAME_DATA,
   RED_FORGE_POS,
   RED_FOUNTAIN,
   WORLD_HEIGHT,
@@ -28,7 +28,7 @@ export function renderMinimap(
   const sy = 141 / WORLD_HEIGHT;
 
   mmCtx.strokeStyle = '#8d928b';
-  mmCtx.lineWidth = Math.max(4, MAP_DATA.lane.halfWidth * 2 * sx);
+  mmCtx.lineWidth = Math.max(4, GAME_DATA.lane.halfWidth * 2 * sx);
   mmCtx.beginPath();
   mmCtx.moveTo(LANE_START.x * sx, LANE_START.y * sy);
   mmCtx.lineTo(LANE_END.x * sx, LANE_END.y * sy);

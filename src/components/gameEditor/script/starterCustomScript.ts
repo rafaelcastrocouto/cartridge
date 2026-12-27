@@ -1,6 +1,6 @@
 export { cloneGameScripts } from '../../../app/gameScriptsZip';
 
-export const STARTER_MAP_SCRIPT_TEMPLATE = `// Custom Game Script — Runs inside this game only!
+export const STARTER_GAME_SCRIPT_TEMPLATE = `// Custom Game Script — Runs inside this game only!
 // Return { skipDefaultUpdate: true } from onUpdate(api, dt) to run completely custom game genres (board games, puzzles, arcade shooters, etc.).
 
 export function onMapStart(api) {

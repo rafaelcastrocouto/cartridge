@@ -144,7 +144,7 @@ function createVNode(
 
 function renderVChild(
   child: ScriptVChild,
-  mapData: GameData,
+  gameData: GameData,
   screenNode: UiScreenNodeDef | undefined,
   pathKey: string
 ): React.ReactNode {
@@ -152,7 +152,7 @@ function renderVChild(
   if (typeof child === 'string' || typeof child === 'number') return child;
   if (Array.isArray(child)) {
     return child.map((item, idx) =>
-      renderVChild(item, mapData, screenNode, `${pathKey}.${idx}`)
+      renderVChild(item, gameData, screenNode, `${pathKey}.${idx}`)
     );
   }
   if (typeof child !== 'object' || typeof child.tag !== 'string') return null;
@@ -165,7 +165,7 @@ function renderVChild(
 
   if (tag === '__map_preview__') {
     const className = typeof props?.className === 'string' ? props.className : '';
-    return <GamePreview key={reactKey} mapData={mapData} className={className} />;
+    return <GamePreview key={reactKey} gameData={gameData} className={className} />;
   }
   if (tag === '__custom_ui__') {
     return <CustomUiElements key={reactKey} screen={screenNode} />;
@@ -179,7 +179,7 @@ function renderVChild(
     return React.createElement(tag, safeProps);
   }
   const renderedChildren = (children ?? []).map((c, idx) =>
-    renderVChild(c, mapData, screenNode, `${reactKey}.${idx}`)
+    renderVChild(c, gameData, screenNode, `${reactKey}.${idx}`)
   );
   return React.createElement(tag, safeProps, ...renderedChildren);
 }
@@ -188,7 +188,7 @@ interface ScriptScreenHostProps {
   engine: Engine;
   screenId: string;
   screenNode?: UiScreenNodeDef;
-  mapData: GameData;
+  gameData: GameData;
   isEditorTest: boolean;
   controlledState?: Record<string, unknown>;
   keyBindings: KeyBindings;
@@ -202,7 +202,7 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
   engine,
   screenId,
   screenNode,
-  mapData,
+  gameData,
   isEditorTest,
   controlledState,
   keyBindings,
@@ -218,20 +218,20 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
   const controlledRef = useRef<Record<string, unknown>>({});
   controlledRef.current = controlledState ?? {};
 
-  const thumbKey = mapData.thumbSprite?.trim() ?? '';
+  const thumbKey = gameData.thumbSprite?.trim() ?? '';
   const directThumbSrc = thumbKey
-    ? (mapData.customSprites?.[thumbKey] ?? getSpriteDataUrl(thumbKey))
+    ? (gameData.customSprites?.[thumbKey] ?? getSpriteDataUrl(thumbKey))
     : '';
   const atlasCacheKey =
-    !directThumbSrc && thumbKey && mapData.atlasImageDataUrl
-      ? `${mapData.id}:${thumbKey}:${mapData.atlasImageDataUrl.length}`
+    !directThumbSrc && thumbKey && gameData.atlasImageDataUrl
+      ? `${gameData.id}:${thumbKey}:${gameData.atlasImageDataUrl.length}`
       : '';
   const [atlasThumbSrc, setAtlasThumbSrc] = useState<string>(() =>
     atlasCacheKey ? ATLAS_THUMB_CACHE.get(atlasCacheKey) ?? '' : ''
   );
 
   useEffect(() => {
-    if (!atlasCacheKey || !thumbKey || !mapData.atlasImageDataUrl) {
+    if (!atlasCacheKey || !thumbKey || !gameData.atlasImageDataUrl) {
       setAtlasThumbSrc('');
       return;
     }
@@ -240,7 +240,7 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
       setAtlasThumbSrc(cached);
       return;
     }
-    const entry = mapData.atlasLayout?.sprites?.find((s) => s.key === thumbKey);
+    const entry = gameData.atlasLayout?.sprites?.find((s) => s.key === thumbKey);
     if (!entry || typeof Image === 'undefined' || typeof document === 'undefined') {
       setAtlasThumbSrc('');
       return;
@@ -260,23 +260,23 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
       ATLAS_THUMB_CACHE.set(atlasCacheKey, url);
       setAtlasThumbSrc(url);
     };
-    img.src = mapData.atlasImageDataUrl;
+    img.src = gameData.atlasImageDataUrl;
     return () => {
       cancelled = true;
     };
-  }, [atlasCacheKey, thumbKey, mapData.atlasImageDataUrl, mapData.atlasLayout]);
+  }, [atlasCacheKey, thumbKey, gameData.atlasImageDataUrl, gameData.atlasLayout]);
 
   const thumbSrc = directThumbSrc || atlasThumbSrc;
 
-  const storage = useMemo(() => createGameStorage(mapData.id), [mapData.id]);
+  const storage = useMemo(() => createGameStorage(gameData.id), [gameData.id]);
   const playerConfigs = useMemo(
-    () => resolveHeroConfigsFromGameData(mapData) as unknown as Record<string, unknown>,
-    [mapData]
+    () => resolveHeroConfigsFromGameData(gameData) as unknown as Record<string, unknown>,
+    [gameData]
   );
-  const obstacles = useMemo(() => getGameObstacles(mapData), [mapData]);
-  const worldTilesX = mapData.world?.tilesX || mapData.terrain[0]?.length || WORLD_TILES_X;
-  const worldTilesY = mapData.world?.tilesY || mapData.terrain.length || WORLD_TILES_Y;
-  const isBuiltInMap = isBuiltInGameId(mapData.id);
+  const obstacles = useMemo(() => getGameObstacles(gameData), [gameData]);
+  const worldTilesX = gameData.world?.tilesX || gameData.terrain[0]?.length || WORLD_TILES_X;
+  const worldTilesY = gameData.world?.tilesY || gameData.terrain.length || WORLD_TILES_Y;
+  const isBuiltInMap = isBuiltInGameId(gameData.id);
 
   const setState = useCallback(
     (
@@ -308,9 +308,9 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
   const getSprite = useCallback(
     (key: string): string => {
       if (!key) return '';
-      return mapData.customSprites?.[key] ?? getSpriteDataUrl(key) ?? '';
+      return gameData.customSprites?.[key] ?? getSpriteDataUrl(key) ?? '';
     },
-    [mapData.customSprites]
+    [gameData.customSprites]
   );
 
   const resolveEl = useCallback(
@@ -332,8 +332,8 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
       h: createVNode,
       screenId,
       screenNode,
-      mapData,
-      data: (mapData.data ?? {}) as Record<string, unknown>,
+      mapData: gameData,
+      data: (gameData.data ?? {}) as Record<string, unknown>,
       isEditorTest,
       isBuiltInMap,
       state: stateSnapshot,
@@ -357,7 +357,7 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
     [
       screenId,
       screenNode,
-      mapData,
+      gameData,
       isEditorTest,
       isBuiltInMap,
       setState,
@@ -382,9 +382,9 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
     const initResult = engine.initScriptUiScreen(screenId, initCtx) ?? {};
     localStateRef.current = initResult;
     setLocalState(initResult);
-    // Re-run only when map or screen identity changes
+    // Re-run only when game or screen identity changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine, mapData.id, screenId]);
+  }, [engine, gameData.id, screenId]);
 
   const ctxRef = useRef<ScriptScreenContext | null>(null);
   const mergedState = { ...localState, ...(controlledState ?? {}) };
@@ -402,5 +402,5 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
 
   const vnode = engine.renderScriptUiScreen(screenId, ctx);
   if (!vnode) return null;
-  return <>{renderVChild(vnode, mapData, screenNode, screenId)}</>;
+  return <>{renderVChild(vnode, gameData, screenNode, screenId)}</>;
 };

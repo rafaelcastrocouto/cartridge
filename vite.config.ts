@@ -177,7 +177,7 @@ function dedupeBuiltInAtlasesPlugin(): Plugin {
   };
 
   return {
-    name: 'dedupe-builtin-map-atlases',
+    name: 'dedupe-builtin-atlases',
     apply: 'build',
     enforce: 'pre',
     buildStart() {

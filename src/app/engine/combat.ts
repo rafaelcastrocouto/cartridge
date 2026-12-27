@@ -6,7 +6,7 @@ import {
   getGameSettings,
   HERO_CONFIGS,
   HERO_RADIUS,
-  MAP_DATA,
+  GAME_DATA,
   MAX_HERO_ITEMS,
   RED_FORGE_POS,
   RED_FOUNTAIN,
@@ -32,8 +32,8 @@ import { isCreep, isHero, isTower } from './math';
 import type { EngineInternals } from './types';
 
 export function getCreepTemplate(kind: CreepKind) {
-  const base = getCreepBaseTemplate(kind, MAP_DATA);
-  const ov = MAP_DATA.unitOverrides?.[`creep_${kind}`];
+  const base = getCreepBaseTemplate(kind, GAME_DATA);
+  const ov = GAME_DATA.unitOverrides?.[`creep_${kind}`];
   if (!ov) return base;
   return {
     ...base,
@@ -124,14 +124,14 @@ export function createHero(
   const cfg = resolveHeroConfig(heroId);
   const resolvedHeroId = cfg.id;
   const ov =
-    (overrideKey ? MAP_DATA.unitOverrides?.[overrideKey] : undefined) ??
-    MAP_DATA.unitOverrides?.[`hero_${resolvedHeroId}_${team}_1`];
+    (overrideKey ? GAME_DATA.unitOverrides?.[overrideKey] : undefined) ??
+    GAME_DATA.unitOverrides?.[`hero_${resolvedHeroId}_${team}_1`];
   const baseHp = ov?.hp ?? cfg.baseHp;
   const baseMana = ov?.mana ?? cfg.baseMana;
   const anchor = getTeamSpawnAnchor(team);
   const spawnPos = engine.clampWalkable(anchor.x, anchor.y, HERO_RADIUS);
 
-  const settings = getGameSettings(MAP_DATA);
+  const settings = getGameSettings(GAME_DATA);
   const hero: HeroEntity = {
     id: 'hero_' + team,
     heroId: resolvedHeroId,
@@ -259,7 +259,7 @@ export function getEffectiveStats(engine: EngineInternals, hero: HeroEntity): Ef
 }
 
 function getHeroMaxItems(hero: HeroEntity): number {
-  const ov = MAP_DATA.unitOverrides?.[`hero_${hero.heroId}_${hero.team}_1`];
+  const ov = GAME_DATA.unitOverrides?.[`hero_${hero.heroId}_${hero.team}_1`];
   const cfg = resolveHeroConfig(hero.heroId);
   const raw = ov?.maxItems ?? cfg?.maxItems ?? MAX_HERO_ITEMS;
   return Math.max(0, Math.min(6, Math.round(raw)));
@@ -268,8 +268,8 @@ function getHeroMaxItems(hero: HeroEntity): number {
 export function isNearShop(engine: EngineInternals, hero: HeroEntity): boolean {
   const fountain = hero.team === 'blue' ? BLUE_FOUNTAIN : RED_FOUNTAIN;
   const forge = hero.team === 'blue' ? BLUE_FORGE_POS : RED_FORGE_POS;
-  const fountainOv = MAP_DATA.unitOverrides?.[hero.team === 'blue' ? 'fountainblue' : 'fountainred'];
-  const forgeOv = MAP_DATA.unitOverrides?.[hero.team === 'blue' ? 'forgeblue' : 'forgered'];
+  const fountainOv = GAME_DATA.unitOverrides?.[hero.team === 'blue' ? 'fountainblue' : 'fountainred'];
+  const forgeOv = GAME_DATA.unitOverrides?.[hero.team === 'blue' ? 'forgeblue' : 'forgered'];
   const fountainRange = fountainOv?.shopInteractRange ?? fountain.shopInteractRange ?? SHOP_INTERACT_RANGE;
   const forgeRange = forgeOv?.shopInteractRange ?? forge.shopInteractRange ?? SHOP_INTERACT_RANGE;
   if (
@@ -281,7 +281,7 @@ export function isNearShop(engine: EngineInternals, hero: HeroEntity): boolean {
   return engine.obstacles.some((obs) => {
     if (obs.kind !== 'forgeBuilding') return false;
     if (obs.team && obs.team !== hero.team) return false;
-    const teamForgeOv = MAP_DATA.unitOverrides?.[obs.team === 'red' ? 'forgered' : 'forgeblue'];
+    const teamForgeOv = GAME_DATA.unitOverrides?.[obs.team === 'red' ? 'forgered' : 'forgeblue'];
     const obsRange = obs.shopInteractRange ?? teamForgeOv?.shopInteractRange ?? SHOP_INTERACT_RANGE;
     return dist(hero.x, hero.y, obs.x, obs.y) <= obsRange;
   });
@@ -573,7 +573,7 @@ export function onUnitDeath(
       engine.spawnBurst(unit.x, unit.y, '#94a3b8', 12);
     } else if (isHero(unit)) {
       unit.deaths++;
-      const heroOv = MAP_DATA.unitOverrides?.[`hero_${unit.heroId}_${unit.team}_1`];
+      const heroOv = GAME_DATA.unitOverrides?.[`hero_${unit.heroId}_${unit.team}_1`];
       const heroCfg = HERO_CONFIGS[unit.heroId];
       const respawnScale = heroOv?.respawnTimeScale ?? heroCfg?.respawnTimeScale ?? 1;
       unit.respawnTimer = 5 * Math.max(0.1, respawnScale);

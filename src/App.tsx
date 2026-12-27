@@ -12,10 +12,10 @@ import {
   applyGameData,
   cloneGameData,
   DEFAULT_EDITOR_GAME,
-  DEFAULT_MAP_DATA,
-  EMPTY_MAP_DATA,
+  DEFAULT_GAME_DATA,
+  EMPTY_GAME_DATA,
   getGameSettings,
-  MAP_DATA,
+  GAME_DATA,
   GameData,
   WORLD_HEIGHT,
   WORLD_WIDTH,
@@ -35,7 +35,7 @@ import { gamepadUiNav } from './app/gamepadUiNav';
 import {
   applyBottomHudPrefsToDocument,
   applyUiThemeToDocument,
-  loadMapGamepadBindings,
+  loadGamepadBindings,
   loadGameKeyBindings,
   loadOptionsPrefs,
   mouseButtonToKey,
@@ -62,7 +62,7 @@ import {
   getDefaultGameOptionValues,
   loadGameOptionValues,
   OptionValue,
-  MapOptionValues,
+  GameOptionValues,
   saveGameOptionValues,
 } from './app/gameOptionsStorage';
 import gameSpriteCollectionUrl from '../assets/sprite-collection.png';
@@ -114,7 +114,7 @@ export default function App() {
 
   const mousePosRef = useRef({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
   const viewSizeRef = useRef({ w: window.innerWidth, h: window.innerHeight });
-  const customTestMapRef = useRef<GameData | null>(null);
+  const customTestGameRef = useRef<GameData | null>(null);
   const keysDownRef = useRef<Record<string, boolean>>({});
   const mouseHoldRef = useRef<{
     button: number | null;
@@ -163,13 +163,13 @@ export default function App() {
   });
 
   const [phase, setPhase] = useState<GamePhase>('START_MENU');
-  const [inGameMaps, setInGameMaps] = useState<InGameEntry[]>(() => getGames());
-  const [selectedMapId, setSelectedMapId] = useState(DEFAULT_MAP_DATA.id);
-  const [activeMapData, setActiveMapData] = useState<GameData>(() => cloneGameData(DEFAULT_MAP_DATA));
+  const [inGames, setInGames] = useState<InGameEntry[]>(() => getGames());
+  const [selectedGameId, setSelectedGameId] = useState(DEFAULT_GAME_DATA.id);
+  const [activeGameData, setActiveMapData] = useState<GameData>(() => cloneGameData(DEFAULT_GAME_DATA));
   const [editorMapTitle, setEditorMapTitle] = useState<string>(DEFAULT_EDITOR_GAME.name);
 
   const [liveUiFlow, setLiveUiFlow] = useState<UiFlowGraph>(() => getLiveUiFlowGraph());
-  const effectiveUiFlow = mergeShellAndGameUiFlow(liveUiFlow, activeMapData.uiFlow);
+  const effectiveUiFlow = mergeShellAndGameUiFlow(liveUiFlow, activeGameData.uiFlow);
   const startMenuNode = getUiScreenNode(effectiveUiFlow, 'start_menu');
   const chooseMapNode = getUiScreenNode(effectiveUiFlow, 'choose_game');
   const chooseHeroNode = getUiScreenNode(effectiveUiFlow, 'choose_hero');
@@ -217,10 +217,10 @@ export default function App() {
   const [fullscreenError, setFullscreenError] = useState('');
   const [fps, setFps] = useState(0);
   const [keyBindings, setKeyBindings] = useState<KeyBindings>(() =>
-    loadGameKeyBindings(DEFAULT_MAP_DATA.id, DEFAULT_MAP_DATA.controlBindings)
+    loadGameKeyBindings(DEFAULT_GAME_DATA.id, DEFAULT_GAME_DATA.controlBindings)
   );
   const [gamepadBindings, setGamepadBindings] = useState<GamepadBindings>(() =>
-    loadMapGamepadBindings(DEFAULT_MAP_DATA.id, DEFAULT_MAP_DATA.controlBindings)
+    loadGamepadBindings(DEFAULT_GAME_DATA.id, DEFAULT_GAME_DATA.controlBindings)
   );
   const [connectedGamepads, setConnectedGamepads] = useState<string[]>(() =>
     getConnectedGamepadNames()
@@ -275,22 +275,22 @@ export default function App() {
 
   const customOptionDefs = optionsModalNode?.customOptions ?? [];
   const customOptionDefsKey = JSON.stringify(customOptionDefs);
-  const [customMapOptions, setCustomMapOptions] = useState<MapOptionValues>(() => {
-    const initial = loadGameOptionValues(DEFAULT_MAP_DATA.id, []);
+  const [customGameOptions, setCustomGameOptions] = useState<GameOptionValues>(() => {
+    const initial = loadGameOptionValues(DEFAULT_GAME_DATA.id, []);
     return initial;
   });
 
-  const controlBindingsKey = JSON.stringify(activeMapData.controlBindings ?? null);
+  const controlBindingsKey = JSON.stringify(activeGameData.controlBindings ?? null);
   useEffect(() => {
-    setKeyBindings(loadGameKeyBindings(activeMapData.id, activeMapData.controlBindings));
-    setGamepadBindings(loadMapGamepadBindings(activeMapData.id, activeMapData.controlBindings));
+    setKeyBindings(loadGameKeyBindings(activeGameData.id, activeGameData.controlBindings));
+    setGamepadBindings(loadGamepadBindings(activeGameData.id, activeGameData.controlBindings));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeMapData.id, controlBindingsKey]);
+  }, [activeGameData.id, controlBindingsKey]);
 
-  const syncEngineFromMapOptions = useCallback((values: MapOptionValues) => {
+  const syncEngineFromGameOptions = useCallback((values: GameOptionValues) => {
     const eng = engineRef.current;
     if (!eng) return;
-    eng.mapOptions = { ...values };
+    eng.gameOptions = { ...values };
     if (typeof values.autoCastE === 'boolean') {
       eng.autoCastThirdSkill = values.autoCastE;
     }
@@ -307,35 +307,35 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const loaded = loadGameOptionValues(activeMapData.id, customOptionDefs);
-    setCustomMapOptions(loaded);
-    syncEngineFromMapOptions(loaded);
+    const loaded = loadGameOptionValues(activeGameData.id, customOptionDefs);
+    setCustomGameOptions(loaded);
+    syncEngineFromGameOptions(loaded);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeMapData.id, customOptionDefsKey, syncEngineFromMapOptions]);
+  }, [activeGameData.id, customOptionDefsKey, syncEngineFromGameOptions]);
 
-  const handleUpdateCustomMapOption = useCallback(
+  const handleUpdateCustomGameOption = useCallback(
     (id: string, value: OptionValue) => {
-      setCustomMapOptions((prev) => {
-        const next: MapOptionValues = { ...prev, [id]: value };
-        saveGameOptionValues(activeMapData.id, next);
-        syncEngineFromMapOptions(next);
+      setCustomGameOptions((prev) => {
+        const next: GameOptionValues = { ...prev, [id]: value };
+        saveGameOptionValues(activeGameData.id, next);
+        syncEngineFromGameOptions(next);
         return next;
       });
     },
-    [activeMapData.id, syncEngineFromMapOptions]
+    [activeGameData.id, syncEngineFromGameOptions]
   );
 
   const handleResetCustomMapOptions = useCallback(() => {
     const defaults = getDefaultGameOptionValues(optionsModalNode?.customOptions ?? []);
-    setCustomMapOptions(defaults);
-    saveGameOptionValues(activeMapData.id, defaults);
-    syncEngineFromMapOptions(defaults);
-  }, [activeMapData.id, optionsModalNode?.customOptions, syncEngineFromMapOptions]);
+    setCustomGameOptions(defaults);
+    saveGameOptionValues(activeGameData.id, defaults);
+    syncEngineFromGameOptions(defaults);
+  }, [activeGameData.id, optionsModalNode?.customOptions, syncEngineFromGameOptions]);
 
-  const effectiveTopSwapped = Boolean(customMapOptions.topSwapped);
-  const effectiveBottomSwapped = Boolean(customMapOptions.bottomSwapped);
+  const effectiveTopSwapped = Boolean(customGameOptions.topSwapped);
+  const effectiveBottomSwapped = Boolean(customGameOptions.bottomSwapped);
   const effectiveAutoCastE =
-    typeof customMapOptions.autoCastE === 'boolean' ? customMapOptions.autoCastE : false;
+    typeof customGameOptions.autoCastE === 'boolean' ? customGameOptions.autoCastE : false;
 
   useEffect(() => {
     let title = '2DMOBA';
@@ -343,11 +343,11 @@ export default function App() {
       const name = editorMapTitle.trim();
       if (name) title = `2DMOBA - ${name}`;
     } else if (phase === 'PLAYING' || phase === 'PAUSED' || phase === 'GAME_OVER') {
-      const name = activeMapData.name.trim();
+      const name = activeGameData.name.trim();
       if (name) title = `2DMOBA - ${name}`;
     }
     document.title = title;
-  }, [phase, activeMapData.name, editorMapTitle]);
+  }, [phase, activeGameData.name, editorMapTitle]);
 
   const keyBindingsRef = useRef<KeyBindings>(keyBindings);
   keyBindingsRef.current = keyBindings;
@@ -391,17 +391,17 @@ export default function App() {
   const handleUpdateKeyBindings = useCallback(
     (next: KeyBindings) => {
       setKeyBindings(next);
-      saveGameKeyBindings(activeMapData.id, next);
+      saveGameKeyBindings(activeGameData.id, next);
     },
-    [activeMapData.id]
+    [activeGameData.id]
   );
 
   const handleUpdateGamepadBindings = useCallback(
     (next: GamepadBindings) => {
       setGamepadBindings(next);
-      saveGamepadBindings(activeMapData.id, next);
+      saveGamepadBindings(activeGameData.id, next);
     },
-    [activeMapData.id]
+    [activeGameData.id]
   );
 
   const enterFullscreen = useCallback(() => {
@@ -476,7 +476,7 @@ export default function App() {
     setHud(buildHudSnapshot(engine));
   }, []);
 
-  const getMapStageCount = useCallback((map: GameData): number => {
+  const getGameStageCount = useCallback((map: GameData): number => {
     const ss = (map.data as Record<string, unknown> | undefined)?.STAGE_SELECT as
       | { stages?: unknown[] }
       | undefined;
@@ -507,10 +507,10 @@ export default function App() {
     ) => {
       const engine = engineRef.current!;
       const fallbackMap =
-        activeMapData.id === selectedMapId ? activeMapData : getGameById(selectedMapId);
-      const mapToUse = customMap ?? customTestMapRef.current ?? fallbackMap;
+        activeGameData.id === selectedGameId ? activeGameData : getGameById(selectedGameId);
+      const mapToUse = customMap ?? customTestGameRef.current ?? fallbackMap;
       if (customMap) {
-        customTestMapRef.current = cloneGameData(customMap);
+        customTestGameRef.current = cloneGameData(customMap);
       }
       activateMap(mapToUse);
       enterFullscreenOnCompactScreen();
@@ -534,7 +534,7 @@ export default function App() {
         scriptInit.playerFaction = faction ?? selectedFactionRef.current;
       }
       if (stageId !== undefined || hasStageScreen) {
-        const maxStage = getMapStageCount(mapToUse);
+        const maxStage = getGameStageCount(mapToUse);
         const resolvedStage = Math.max(
           1,
           Math.min(maxStage, Math.round(stageId ?? selectedStageRef.current))
@@ -589,21 +589,21 @@ export default function App() {
       syncUiFromEngine();
     },
     [
-      activeMapData,
+      activeGameData,
       activateMap,
       selectedHero,
       selectedDifficulty,
-      selectedMapId,
+      selectedGameId,
       syncUiFromEngine,
       enterFullscreenOnCompactScreen,
-      getMapStageCount,
+      getGameStageCount,
       liveUiFlow,
     ]
   );
 
   const handleOpenLoadMenu = useCallback(() => {
     const engine = engineRef.current!;
-    customTestMapRef.current = null;
+    customTestGameRef.current = null;
     activateMap(getGameById('single-lane'));
     setSavedMatches(loadSavedMatches());
     engine.phase = 'LOAD_MENU';
@@ -614,26 +614,26 @@ export default function App() {
 
   const handleOpenMapSelect = useCallback(() => {
     const engine = engineRef.current!;
-    customTestMapRef.current = null;
+    customTestGameRef.current = null;
     const maps = getGames();
-    setInGameMaps(maps);
-    const selectableGames = maps.filter((entry) => entry.mapData.id !== EMPTY_MAP_DATA.id);
-    const activeId = selectableGames.some((entry) => entry.mapData.id === selectedMapId)
-      ? selectedMapId
-      : selectableGames.find((entry) => entry.mapData.id === DEFAULT_MAP_DATA.id)?.mapData.id ??
+    setInGames(maps);
+    const selectableGames = maps.filter((entry) => entry.mapData.id !== EMPTY_GAME_DATA.id);
+    const activeId = selectableGames.some((entry) => entry.mapData.id === selectedGameId)
+      ? selectedGameId
+      : selectableGames.find((entry) => entry.mapData.id === DEFAULT_GAME_DATA.id)?.mapData.id ??
         selectableGames[0]?.mapData.id ??
-        DEFAULT_MAP_DATA.id;
-    setSelectedMapId(activeId);
+        DEFAULT_GAME_DATA.id;
+    setSelectedGameId(activeId);
     activateMap(getGameById(activeId));
-    engine.phase = 'MAP_SELECT';
+    engine.phase = 'GAME_SELECT';
     setShopOpen(false);
     setOptionsOpen(false);
     syncUiFromEngine();
-  }, [activateMap, selectedMapId, syncUiFromEngine]);
+  }, [activateMap, selectedGameId, syncUiFromEngine]);
 
-  const handleSelectMap = useCallback(
+  const handleSelectGame = useCallback(
     (gameId: string) => {
-      setSelectedMapId(gameId);
+      setSelectedGameId(gameId);
       activateMap(getGameById(gameId));
     },
     [activateMap]
@@ -653,11 +653,11 @@ export default function App() {
       beforeEnter?: (resolvedMap: GameData, mergedFlow: UiFlowGraph) => void
     ) => {
       const engine = engineRef.current!;
-      const resolvedMap = customTestMapRef.current
-        ? customTestMapRef.current
-        : engine.phase === 'MAP_SELECT' || engine.phase === 'START_MENU'
-          ? getGameById(selectedMapId)
-          : cloneGameData(MAP_DATA);
+      const resolvedMap = customTestGameRef.current
+        ? customTestGameRef.current
+        : engine.phase === 'GAME_SELECT' || engine.phase === 'START_MENU'
+          ? getGameById(selectedGameId)
+          : cloneGameData(GAME_DATA);
       activateMap(resolvedMap);
       if (beforeEnter) {
         beforeEnter(resolvedMap, mergeShellAndGameUiFlow(liveUiFlow, resolvedMap.uiFlow));
@@ -667,7 +667,7 @@ export default function App() {
       setOptionsOpen(false);
       syncUiFromEngine();
     },
-    [activateMap, liveUiFlow, selectedMapId, syncUiFromEngine]
+    [activateMap, liveUiFlow, selectedGameId, syncUiFromEngine]
   );
 
   const handleOpenHeroSelect = useCallback(() => {
@@ -692,12 +692,12 @@ export default function App() {
       if (
         Number.isFinite(defaultStageRaw) &&
         defaultStageRaw >= 1 &&
-        defaultStageRaw <= getMapStageCount(resolvedMap)
+        defaultStageRaw <= getGameStageCount(resolvedMap)
       ) {
         setSelectedStage(Math.round(defaultStageRaw));
       }
     });
-  }, [getMapStageCount, openSetupPhase]);
+  }, [getGameStageCount, openSetupPhase]);
 
   const handleOpenChessSetup = useCallback(() => {
     openSetupPhase('CHESS_SETUP', (_resolvedMap, mergedFlow) => {
@@ -737,11 +737,11 @@ export default function App() {
 
   const handleTestEditorMap = useCallback(
     (customMap: GameData) => {
-      customTestMapRef.current = cloneGameData(customMap);
+      customTestGameRef.current = cloneGameData(customMap);
       activateMap(customMap);
       const mergedFlow = mergeShellAndGameUiFlow(liveUiFlow, customMap.uiFlow);
       const loadConn = mergedFlow.connections.find(
-        (c) => c.enabled && c.sourceId === 'choose_game' && c.signal === 'map_load'
+        (c) => c.enabled && c.sourceId === 'choose_game' && c.signal === 'game_load'
       );
       const targetId = loadConn?.targetId;
       if (targetId === 'choose_hero') {
@@ -782,7 +782,7 @@ export default function App() {
 
   const handleBackToMapSelect = useCallback(() => {
     const engine = engineRef.current!;
-    if (customTestMapRef.current) {
+    if (customTestGameRef.current) {
       engine.phase = 'MAP_EDITOR';
       setShopOpen(false);
       setOptionsOpen(false);
@@ -790,41 +790,41 @@ export default function App() {
       syncUiFromEngine();
       return;
     }
-    setInGameMaps(getGames());
-    engine.phase = 'MAP_SELECT';
+    setInGames(getGames());
+    engine.phase = 'GAME_SELECT';
     setShopOpen(false);
     setOptionsOpen(false);
     syncUiFromEngine();
   }, [syncUiFromEngine]);
 
-  const handleDeleteCustomMap = useCallback(
+  const handleDeleteCustomGame = useCallback(
     (gameId: string) => {
-      const nextMaps = deleteCustomGame(gameId);
-      setInGameMaps(nextMaps);
-      if (selectedMapId === gameId) {
-        const selectableGames = nextMaps.filter((entry) => entry.mapData.id !== EMPTY_MAP_DATA.id);
+      const nextGames = deleteCustomGame(gameId);
+      setInGames(nextGames);
+      if (selectedGameId === gameId) {
+        const selectableGames = nextGames.filter((entry) => entry.mapData.id !== EMPTY_GAME_DATA.id);
         const fallbackId =
-          selectableGames.find((entry) => entry.mapData.id === DEFAULT_MAP_DATA.id)?.mapData.id ??
+          selectableGames.find((entry) => entry.mapData.id === DEFAULT_GAME_DATA.id)?.mapData.id ??
           selectableGames[0]?.mapData.id ??
-          DEFAULT_MAP_DATA.id;
-        setSelectedMapId(fallbackId);
+          DEFAULT_GAME_DATA.id;
+        setSelectedGameId(fallbackId);
         activateMap(getGameById(fallbackId));
       }
     },
-    [activateMap, selectedMapId]
+    [activateMap, selectedGameId]
   );
 
   const handleBackToStart = useCallback(() => {
     const engine = engineRef.current!;
-    customTestMapRef.current = null;
-    setInGameMaps(getGames());
-    activateMap(getGameById(selectedMapId));
+    customTestGameRef.current = null;
+    setInGames(getGames());
+    activateMap(getGameById(selectedGameId));
     engine.phase = 'START_MENU';
     setShopOpen(false);
     setOptionsOpen(false);
     setSaveNotice(null);
     syncUiFromEngine();
-  }, [activateMap, selectedMapId, syncUiFromEngine]);
+  }, [activateMap, selectedGameId, syncUiFromEngine]);
 
   const handleBackToEditor = useCallback(() => {
     const engine = engineRef.current!;
@@ -837,14 +837,14 @@ export default function App() {
 
   const handleSavedCustomMap = useCallback(
     (savedMap: GameData) => {
-      setInGameMaps(getGames());
-      setSelectedMapId(savedMap.id);
+      setInGames(getGames());
+      setSelectedGameId(savedMap.id);
       activateMap(savedMap);
     },
     [activateMap]
   );
 
-  const handleImportMapsToList = useCallback(
+  const handleImportGamesToList = useCallback(
     (mapsToImport: GameData[]) => {
       let importedCount = 0;
       let lastSavedMap: GameData | null = null;
@@ -870,8 +870,8 @@ export default function App() {
         return { ok: false, error: lastError ?? 'Could not import any map.' };
       }
 
-      setInGameMaps(latestMaps ?? getGames());
-      setSelectedMapId(lastSavedMap.id);
+      setInGames(latestMaps ?? getGames());
+      setSelectedGameId(lastSavedMap.id);
       activateMap(lastSavedMap);
       return { ok: true, importedCount, lastSavedName: lastSavedMap.name };
     },
@@ -903,17 +903,17 @@ export default function App() {
       keysDownRef.current = {};
       mouseHoldRef.current.button = null;
 
-      customTestMapRef.current = null;
-      const targetMapId = record.state.gameId || MAP_DATA.id;
+      customTestGameRef.current = null;
+      const targetMapId = record.state.gameId || GAME_DATA.id;
       const resolvedMap = getGameById(targetMapId);
       activateMap(resolvedMap);
       engine.restoreMatchState(record.state, 'PLAYING');
-      setSelectedMapId(targetMapId);
+      setSelectedGameId(targetMapId);
       setSelectedHero(record.meta.playerHeroId);
       setSelectedDifficulty(record.state.difficulty);
 
-      if (Object.prototype.hasOwnProperty.call(customMapOptions, 'autoCastE')) {
-        handleUpdateCustomMapOption('autoCastE', engine.autoCastThirdSkill);
+      if (Object.prototype.hasOwnProperty.call(customGameOptions, 'autoCastE')) {
+        handleUpdateCustomGameOption('autoCastE', engine.autoCastThirdSkill);
       }
 
       engine.updateCamera(0, viewSizeRef.current.w, viewSizeRef.current.h);
@@ -922,9 +922,9 @@ export default function App() {
     },
     [
       activateMap,
-      customMapOptions,
+      customGameOptions,
       enterFullscreenOnCompactScreen,
-      handleUpdateCustomMapOption,
+      handleUpdateCustomGameOption,
       syncUiFromEngine,
     ]
   );
@@ -963,7 +963,7 @@ export default function App() {
               handleOpenMapSelect();
             }
           },
-          refresh_maps: () => setInGameMaps(getGames()),
+          refresh_games: () => setInGames(getGames()),
         },
         choose_hero: {
           open_screen: () => handleOpenHeroSelect(),
@@ -993,7 +993,7 @@ export default function App() {
           open_screen: () => handleOpenStageSelect(),
           set_stage: (payload) => {
             const raw = Number((payload as { stageId?: number } | undefined)?.stageId);
-            if (Number.isFinite(raw) && raw >= 1 && raw <= getMapStageCount(activeMapData)) {
+            if (Number.isFinite(raw) && raw >= 1 && raw <= getGameStageCount(activeGameData)) {
               setSelectedStage(Math.round(raw));
             }
           },
@@ -1064,13 +1064,13 @@ export default function App() {
               handleTestEditorMap(p.customMap);
             } else if (p?.randomGame) {
               const allGames = getGames().filter(
-                (entry) => entry.mapData.id !== EMPTY_MAP_DATA.id
+                (entry) => entry.mapData.id !== EMPTY_GAME_DATA.id
               );
               const pool = allGames.length > 0 ? allGames : getGames();
               const chosen = pool[Math.floor(Math.random() * pool.length)]?.mapData;
               if (chosen) {
-                customTestMapRef.current = null;
-                setSelectedMapId(chosen.id);
+                customTestGameRef.current = null;
+                setSelectedGameId(chosen.id);
                 activateMap(chosen);
                 const mergedFlow = mergeShellAndGameUiFlow(liveUiFlow, chosen.uiFlow);
                 const heroKeys = Object.keys(chosen.playerConfigs ?? {}) as HeroId[];
@@ -1087,7 +1087,7 @@ export default function App() {
                     : 'undead'
                   : undefined;
                 const pickStage = getUiScreenNode(mergedFlow, 'choose_stage')
-                  ? 1 + Math.floor(Math.random() * Math.max(1, getMapStageCount(chosen)))
+                  ? 1 + Math.floor(Math.random() * Math.max(1, getGameStageCount(chosen)))
                   : undefined;
                 const pickChess = getUiScreenNode(mergedFlow, 'choose_chess_mode')
                   ? {
@@ -1219,10 +1219,10 @@ export default function App() {
             ? (payload as Record<string, unknown>)
             : undefined;
         if (condition === 'isEditorTest') {
-          return Boolean(ctxPayload?.isEditorTest ?? customTestMapRef.current);
+          return Boolean(ctxPayload?.isEditorTest ?? customTestGameRef.current);
         }
         if (condition === '!isEditorTest') {
-          return !(ctxPayload?.isEditorTest ?? customTestMapRef.current);
+          return !(ctxPayload?.isEditorTest ?? customTestGameRef.current);
         }
         if (condition === 'gamepadSimulator === true') {
           return optionsPrefsRef.current.gamepadSimulator;
@@ -1246,8 +1246,8 @@ export default function App() {
     handleOpenStageSelect,
     handleStartMatch,
     handleTestEditorMap,
-    activeMapData,
-    getMapStageCount,
+    activeGameData,
+    getGameStageCount,
     handleUpdateOptions,
     syncUiFromEngine,
   ]);
@@ -1268,17 +1268,17 @@ export default function App() {
   }, [phase]);
 
   const musicPhaseRef = useRef<GamePhase>(phase);
-  const musicMapIdRef = useRef<string>(activeMapData.id);
+  const musicMapIdRef = useRef<string>(activeGameData.id);
   useEffect(() => {
     const prevMusicPhase = musicPhaseRef.current;
     const prevMusicMapId = musicMapIdRef.current;
     musicPhaseRef.current = phase;
-    musicMapIdRef.current = activeMapData.id;
+    musicMapIdRef.current = activeGameData.id;
 
-    sfx.setSoundtrack(activeMapData.soundtrack);
+    sfx.setSoundtrack(activeGameData.soundtrack);
     if (phase === 'PLAYING') {
       if (sfx.shouldAutoPlaySoundtrack()) {
-        if (prevMusicPhase === 'PAUSED' && prevMusicMapId === activeMapData.id) {
+        if (prevMusicPhase === 'PAUSED' && prevMusicMapId === activeGameData.id) {
           sfx.resumeMusic();
         } else {
           sfx.startMusic();
@@ -1291,7 +1291,7 @@ export default function App() {
     } else if (phase !== 'MAP_EDITOR') {
       sfx.stopMusic();
     }
-  }, [phase, activeMapData.id, activeMapData.soundtrack]);
+  }, [phase, activeGameData.id, activeGameData.soundtrack]);
 
   useEffect(() => {
     return () => {
@@ -1447,7 +1447,7 @@ export default function App() {
     const engine = engineRef.current!;
     if (actionId === 'game_over_action' && typeof payload === 'string') {
       if (payload === 'td_next_stage') {
-        const nextStage = Math.min(getMapStageCount(activeMapData), selectedStageRef.current + 1);
+        const nextStage = Math.min(getGameStageCount(activeGameData), selectedStageRef.current + 1);
         handleStartMatch(
           selectedHeroRef.current,
           selectedDifficultyRef.current,
@@ -1521,12 +1521,12 @@ export default function App() {
 
   const handleToggleAutoCastE = useCallback(() => {
     const nextVal = !effectiveAutoCastE;
-    handleUpdateCustomMapOption('autoCastE', nextVal);
+    handleUpdateCustomGameOption('autoCastE', nextVal);
     if (engineRef.current) {
       engineRef.current.autoCastThirdSkill = nextVal;
     }
     sfx.uiConfirm();
-  }, [effectiveAutoCastE, handleUpdateCustomMapOption]);
+  }, [effectiveAutoCastE, handleUpdateCustomGameOption]);
 
   useEffect(() => {
     const syncFullscreenPreference = () => {
@@ -2097,7 +2097,7 @@ export default function App() {
       e.ctrlKey,
       e.altKey
     );
-    if (!engine.cameraPanEnabled || getGameSettings(MAP_DATA).cameraMode !== 'moba' || !engine.getPlayer()) {
+    if (!engine.cameraPanEnabled || getGameSettings(GAME_DATA).cameraMode !== 'moba' || !engine.getPlayer()) {
       engine.camLookOffsetX = 0;
       engine.camLookOffsetY = 0;
       return;
@@ -2283,7 +2283,7 @@ export default function App() {
     if (!pan.moved) return;
 
     const mapScale = getGameScale(w, h);
-    if (engine.getPlayer() && engine.cameraLocked && getGameSettings(MAP_DATA).cameraMode === 'moba' && engine.cameraPanEnabled) {
+    if (engine.getPlayer() && engine.cameraLocked && getGameSettings(GAME_DATA).cameraMode === 'moba' && engine.cameraPanEnabled) {
       const scale = engine.cameraPanAmount;
       const maxOx = Math.max(30, Math.min(w * 0.4, Math.min(180, w * 0.22) * scale)) / mapScale;
       const maxOy = Math.max(24, Math.min(h * 0.38, Math.min(130, h * 0.22) * scale)) / mapScale;
@@ -2451,22 +2451,22 @@ export default function App() {
         />
       )}
 
-      {phase === 'MAP_SELECT' && (
+      {phase === 'GAME_SELECT' && (
         <GameSelectMenu
           screenNode={chooseMapNode}
-          maps={inGameMaps.filter((entry) => entry.mapData.id !== EMPTY_MAP_DATA.id)}
-          selectedMapId={selectedMapId}
-          onSelectMap={(gameId) => {
-            handleSelectMap(gameId);
-            uiSignalBus.emit('choose_game', 'map_selected', { gameId });
+          games={inGames.filter((entry) => entry.mapData.id !== EMPTY_GAME_DATA.id)}
+          selectedGameId={selectedGameId}
+          onSelectGame={(gameId) => {
+            handleSelectGame(gameId);
+            uiSignalBus.emit('choose_game', 'game_selected', { gameId });
           }}
-          onImportMaps={handleImportMapsToList}
-          onDeleteCustomMap={handleDeleteCustomMap}
+          onImportGames={handleImportGamesToList}
+          onDeleteCustomGame={handleDeleteCustomGame}
           onBack={() => {
             uiSignalBus.emit('choose_game', 'back_pressed');
           }}
           onContinue={() => {
-            uiSignalBus.emit('choose_game', 'map_load', { gameId: selectedMapId });
+            uiSignalBus.emit('choose_game', 'game_load', { gameId: selectedGameId });
           }}
         />
       )}
@@ -2478,15 +2478,15 @@ export default function App() {
           onBack={() => {
             uiSignalBus.emit('editor', 'back_pressed');
           }}
-          onTestMap={(customMap) => {
+          onTestGame={(customMap) => {
             uiSignalBus.emit('editor', 'test_map_pressed', {
               gameId: customMap.id,
               customMap,
             });
           }}
-          onSavedMap={handleSavedCustomMap}
-          onMapNameChange={setEditorMapTitle}
-          initialMap={customTestMapRef.current ?? DEFAULT_EDITOR_GAME}
+          onSavedGame={handleSavedCustomMap}
+          onGameNameChange={setEditorMapTitle}
+          initialMap={customTestGameRef.current ?? DEFAULT_EDITOR_GAME}
         />
       )}
 
@@ -2495,8 +2495,8 @@ export default function App() {
           engine={engineRef.current}
           screenId="choose_hero"
           screenNode={chooseHeroNode}
-          mapData={activeMapData}
-          isEditorTest={Boolean(customTestMapRef.current)}
+          gameData={activeGameData}
+          isEditorTest={Boolean(customTestGameRef.current)}
           controlledState={{ selectedHero, selectedDifficulty }}
           keyBindings={keyBindings}
           isFullscreen={optionsPrefs.fullscreen}
@@ -2524,8 +2524,8 @@ export default function App() {
           engine={engineRef.current}
           screenId="choose_faction"
           screenNode={chooseFactionNode}
-          mapData={activeMapData}
-          isEditorTest={Boolean(customTestMapRef.current)}
+          gameData={activeGameData}
+          isEditorTest={Boolean(customTestGameRef.current)}
           controlledState={{ selectedFaction, selectedDifficulty }}
           keyBindings={keyBindings}
           isFullscreen={optionsPrefs.fullscreen}
@@ -2553,8 +2553,8 @@ export default function App() {
           engine={engineRef.current}
           screenId="choose_stage"
           screenNode={chooseStageNode}
-          mapData={activeMapData}
-          isEditorTest={Boolean(customTestMapRef.current)}
+          gameData={activeGameData}
+          isEditorTest={Boolean(customTestGameRef.current)}
           controlledState={{ selectedStage, selectedDifficulty }}
           keyBindings={keyBindings}
           isFullscreen={optionsPrefs.fullscreen}
@@ -2582,8 +2582,8 @@ export default function App() {
           engine={engineRef.current}
           screenId="choose_chess_mode"
           screenNode={chooseChessNode}
-          mapData={activeMapData}
-          isEditorTest={Boolean(customTestMapRef.current)}
+          gameData={activeGameData}
+          isEditorTest={Boolean(customTestGameRef.current)}
           controlledState={{
             selectedMode: selectedChessMode,
             selectedDifficulty: selectedChessDifficulty,
@@ -2621,8 +2621,8 @@ export default function App() {
           engine={engineRef.current}
           screenId="choose_map_mode"
           screenNode={chooseMapModeNode}
-          mapData={activeMapData}
-          isEditorTest={Boolean(customTestMapRef.current)}
+          gameData={activeGameData}
+          isEditorTest={Boolean(customTestGameRef.current)}
           controlledState={selectedMapSetupConfig}
           keyBindings={keyBindings}
           isFullscreen={optionsPrefs.fullscreen}
@@ -2695,7 +2695,7 @@ export default function App() {
               'main_menu_pressed'
             );
           }}
-          isEditorTest={Boolean(customTestMapRef.current)}
+          isEditorTest={Boolean(customTestGameRef.current)}
           onBackToEditor={() => {
             uiSignalBus.emit(
               phase === 'GAME_OVER' ? 'game_over_modal' : 'pause_modal',
@@ -2729,7 +2729,7 @@ export default function App() {
       {optionsOpen && optionsModalNode?.visible !== false && (
         <OptionsModal
           screenNode={optionsModalNode}
-          controlBindings={activeMapData.controlBindings}
+          controlBindings={activeGameData.controlBindings}
           keyBindings={keyBindings}
           gamepadBindings={gamepadBindings}
           optionsPrefs={optionsPrefs}
@@ -2737,7 +2737,7 @@ export default function App() {
           fullscreenError={fullscreenError}
           uiTheme={resolvedUiTheme}
           customOptionDefs={customOptionDefs}
-          customOptionValues={customMapOptions}
+          customOptionValues={customGameOptions}
           onToggleUiTheme={handleCycleUiTheme}
           onUpdateBindings={(next) => {
             handleUpdateKeyBindings(next);
@@ -2751,7 +2751,7 @@ export default function App() {
             handleUpdateOptions(next);
             uiSignalBus.emit('options_modal', 'prefs_updated', next);
           }}
-          onUpdateCustomOption={handleUpdateCustomMapOption}
+          onUpdateCustomOption={handleUpdateCustomGameOption}
           onResetCustomOptions={handleResetCustomMapOptions}
           onClose={() => {
             setOptionsOpen(false);

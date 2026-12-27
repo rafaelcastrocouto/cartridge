@@ -23,16 +23,16 @@ import {
   HAS_CLOSED_REGIONS,
   HERO_CONFIGS,
   HERO_RADIUS,
-  MAP_DATA,
+  GAME_DATA,
   type Path,
   MINION_RADIUS,
   RED_FOUNTAIN,
 } from '../constants';
 import {
   isPointInClosedPolygon,
-  type MapActionDef,
-  type MapActionRule,
-  type MapConditionDef,
+  type ActionDef,
+  type ActionRule,
+  type ConditionDef,
   type TriggerType,
   type RuleUnitKindFilter,
 } from '../gameActions';
@@ -153,12 +153,12 @@ type CachedRegionInfo = {
 
 let cachedActionsRef: unknown = null;
 let cachedPathsRef: unknown = null;
-let cachedActiveRules: MapActionRule[] = [];
+let cachedActiveRules: ActionRule[] = [];
 let cachedTrackedRegions: CachedRegionInfo[] = [];
 
 function refreshCachedRulesAndRegions(): void {
-  const actionsRef = MAP_DATA.actions;
-  const pathsRef = MAP_DATA.paths;
+  const actionsRef = GAME_DATA.actions;
+  const pathsRef = GAME_DATA.paths;
   if (actionsRef === cachedActionsRef && pathsRef === cachedPathsRef) return;
   cachedActionsRef = actionsRef;
   cachedPathsRef = pathsRef;
@@ -174,7 +174,7 @@ function refreshCachedRulesAndRegions(): void {
     return;
   }
 
-  const closedPaths = getGamePaths(MAP_DATA).filter((p) => p.closed && p.points.length >= 3);
+  const closedPaths = getGamePaths(GAME_DATA).filter((p) => p.closed && p.points.length >= 3);
   if (closedPaths.length === 0) {
     cachedTrackedRegions = [];
     return;
@@ -222,7 +222,7 @@ function refreshCachedRulesAndRegions(): void {
   });
 }
 
-export function getActiveActionRules(): MapActionRule[] {
+export function getActiveActionRules(): ActionRule[] {
   refreshCachedRulesAndRegions();
   return cachedActiveRules;
 }
@@ -509,7 +509,7 @@ export function dispatchActionTrigger(
 
 function evaluateCondition(
   engine: EngineInternals,
-  cond: MapConditionDef,
+  cond: ConditionDef,
   ctx: ActionTriggerContext
 ): boolean {
   switch (cond.type) {
@@ -529,7 +529,7 @@ function evaluateCondition(
       return engine.goldMines.some((m) => m.cooldownTimer <= 0 || m.progress > 0);
     case 'entity_in_region': {
       if (!HAS_CLOSED_REGIONS || !CLOSED_REGIONS_CHECK || !cond.regionPathId) return false;
-      const region = getGamePaths(MAP_DATA).find(
+      const region = getGamePaths(GAME_DATA).find(
         (p) => p.closed && p.id === cond.regionPathId && p.points.length >= 3
       );
       if (!region) return false;
@@ -560,7 +560,7 @@ function evaluateCondition(
 
 function executeActionRuleIfMatch(
   engine: EngineInternals,
-  rule: MapActionRule,
+  rule: ActionRule,
   ctx: ActionTriggerContext
 ): void {
   if (!rule.enabled) return;
@@ -572,12 +572,12 @@ function executeActionRuleIfMatch(
 
 function resolveSpawnCoordinates(
   engine: EngineInternals,
-  action: MapActionDef,
+  action: ActionDef,
   team: Team
 ): { x: number; y: number; pathId?: string } {
   const mode = action.spawnMode ?? (action.pathId ? 'path_point' : 'fountain');
   if (mode === 'path_point' && action.pathId) {
-    const path = getGamePaths(MAP_DATA).find((p) => p.id === action.pathId);
+    const path = getGamePaths(GAME_DATA).find((p) => p.id === action.pathId);
     if (path && path.points.length > 0) {
       const idx = clamp(action.pointIndex ?? 0, 0, path.points.length - 1);
       const pt = path.points[idx];
@@ -606,7 +606,7 @@ function getOpposingHeroId(playerHeroId: HeroId): HeroId {
 
 function executeAction(
   engine: EngineInternals,
-  action: MapActionDef,
+  action: ActionDef,
   ctx: ActionTriggerContext
 ): void {
   switch (action.type) {
@@ -792,25 +792,25 @@ function resolveParticleEmitterDefaultEnabled(
   subTarget?: string
 ): boolean {
   if (kind === 'path') {
-    const p = getGamePaths(MAP_DATA).find((item) => item.id === targetId);
+    const p = getGamePaths(GAME_DATA).find((item) => item.id === targetId);
     return Boolean(p?.particleEmitter?.enabled);
   }
   if (kind === 'pathPoint') {
-    const p = getGamePaths(MAP_DATA).find((item) => item.id === targetId);
+    const p = getGamePaths(GAME_DATA).find((item) => item.id === targetId);
     const idx = Number(subTarget ?? 0);
     return Boolean(p?.pointEmitters?.[String(idx)]?.enabled);
   }
   if (kind === 'object') {
-    const obj = MAP_DATA.proceduralObjects?.find((item) => item.id === targetId);
+    const obj = GAME_DATA.proceduralObjects?.find((item) => item.id === targetId);
     if (!obj) return false;
-    return Boolean((obj.particleEmitter ?? MAP_DATA.unitOverrides?.[obj.itemId]?.particleEmitter)?.enabled);
+    return Boolean((obj.particleEmitter ?? GAME_DATA.unitOverrides?.[obj.itemId]?.particleEmitter)?.enabled);
   }
   if (kind === 'uiScreen') {
-    const screen = MAP_DATA.uiFlow?.screens?.find((s) => s.id === targetId);
+    const screen = GAME_DATA.uiFlow?.screens?.find((s) => s.id === targetId);
     return Boolean(screen?.particleEmitter?.enabled);
   }
   if (kind === 'uiElement') {
-    const screen = MAP_DATA.uiFlow?.screens?.find((s) => s.id === targetId);
+    const screen = GAME_DATA.uiFlow?.screens?.find((s) => s.id === targetId);
     const walk = (els?: Array<{ id: string; particleEmitter?: ParticleEmitterConfig; children?: unknown[] }>): boolean => {
       if (!els) return false;
       for (const el of els) {
@@ -833,28 +833,28 @@ function resolveWorldEmitterGeometry(
   geometry: { origin?: { x: number; y: number }; points?: Array<{ x: number; y: number }>; closed?: boolean };
 } | null {
   if (kind === 'path') {
-    const p = getGamePaths(MAP_DATA).find((item) => item.id === targetId);
+    const p = getGamePaths(GAME_DATA).find((item) => item.id === targetId);
     if (!p || !p.particleEmitter) return null;
     return { config: p.particleEmitter, geometry: { points: p.points, closed: p.closed } };
   }
   if (kind === 'pathPoint') {
-    const p = getGamePaths(MAP_DATA).find((item) => item.id === targetId);
+    const p = getGamePaths(GAME_DATA).find((item) => item.id === targetId);
     const idx = Number(subTarget ?? 0);
     const pt = p?.points[idx];
     const cfg = p?.pointEmitters?.[String(idx)];
     if (!p || !pt || !cfg) return null;
     return { config: cfg, geometry: { origin: pt } };
   }
-  const obj = MAP_DATA.proceduralObjects?.find((item) => item.id === targetId);
+  const obj = GAME_DATA.proceduralObjects?.find((item) => item.id === targetId);
   if (!obj) return null;
-  const cfg = obj.particleEmitter ?? MAP_DATA.unitOverrides?.[obj.itemId]?.particleEmitter;
+  const cfg = obj.particleEmitter ?? GAME_DATA.unitOverrides?.[obj.itemId]?.particleEmitter;
   if (!cfg) return null;
   return { config: cfg, geometry: { origin: { x: obj.x, y: obj.y } } };
 }
 
 function executeDestroyUnitAction(
   engine: EngineInternals,
-  action: MapActionDef,
+  action: ActionDef,
   ctx: ActionTriggerContext
 ): void {
   const candidates: CombatEntity[] = [
@@ -898,10 +898,10 @@ function executeDestroyUnitAction(
   let gameChanged = false;
   if (action.targetRef?.startsWith('building:') || action.targetRef?.startsWith('landmark:')) {
     const idx = Number(action.targetRef.split(':')[1]);
-    if (Number.isInteger(idx) && MAP_DATA.buildings.landmarks[idx]) {
-      const target = MAP_DATA.buildings.landmarks[idx];
+    if (Number.isInteger(idx) && GAME_DATA.buildings.landmarks[idx]) {
+      const target = GAME_DATA.buildings.landmarks[idx];
       engine.spawnBurst(target.x, target.y, '#fbbf24', 14);
-      MAP_DATA.buildings.landmarks.splice(idx, 1);
+      GAME_DATA.buildings.landmarks.splice(idx, 1);
       gameChanged = true;
     }
   }
@@ -912,18 +912,18 @@ function executeDestroyUnitAction(
       engine.spawnBurst(mine.x, mine.y, '#fbbf24', 16);
       engine.goldMines.splice(mineIdx, 1);
       engine.minePresence.splice(mineIdx, 1);
-      if (MAP_DATA.obstacles) {
-        MAP_DATA.obstacles = MAP_DATA.obstacles.filter(
+      if (GAME_DATA.obstacles) {
+        GAME_DATA.obstacles = GAME_DATA.obstacles.filter(
           (obs) => !(obs.kind === 'goldMine' && dist(obs.x, obs.y, refX, refY) <= 56)
         );
       }
       gameChanged = true;
-    } else if (MAP_DATA.obstacles) {
-      const obsIdx = MAP_DATA.obstacles.findIndex((obs) => dist(obs.x, obs.y, refX, refY) <= 56);
+    } else if (GAME_DATA.obstacles) {
+      const obsIdx = GAME_DATA.obstacles.findIndex((obs) => dist(obs.x, obs.y, refX, refY) <= 56);
       if (obsIdx >= 0) {
-        const obs = MAP_DATA.obstacles[obsIdx];
+        const obs = GAME_DATA.obstacles[obsIdx];
         engine.spawnBurst(obs.x, obs.y, '#cbd5e1', 12);
-        MAP_DATA.obstacles.splice(obsIdx, 1);
+        GAME_DATA.obstacles.splice(obsIdx, 1);
         gameChanged = true;
       }
     }
@@ -933,9 +933,9 @@ function executeDestroyUnitAction(
   }
 }
 
-function executeSetRegionTiles(engine: EngineInternals, action: MapActionDef): void {
+function executeSetRegionTiles(engine: EngineInternals, action: ActionDef): void {
   if (!action.regionPathId) return;
-  const region = getGamePaths(MAP_DATA).find(
+  const region = getGamePaths(GAME_DATA).find(
     (p) => p.id === action.regionPathId && p.points.length >= 3
   );
   if (!region) return;
@@ -945,9 +945,9 @@ function executeSetRegionTiles(engine: EngineInternals, action: MapActionDef): v
   const isGrass = tileId.startsWith('grass') || tileId === 'g';
   const nextChar = isStone ? 'l' : 'g';
 
-  const rows = MAP_DATA.terrain.length;
-  const cols = MAP_DATA.terrain[0]?.length ?? 0;
-  const terrainGrid = MAP_DATA.terrain.map((row) => row.split(''));
+  const rows = GAME_DATA.terrain.length;
+  const cols = GAME_DATA.terrain[0]?.length ?? 0;
+  const terrainGrid = GAME_DATA.terrain.map((row) => row.split(''));
   const customCellKeys: string[] = [];
   const customEraseKeys = new Set<string>();
   let changedCount = 0;
@@ -976,12 +976,12 @@ function executeSetRegionTiles(engine: EngineInternals, action: MapActionDef): v
   if (changedCount === 0) return;
 
   if (isStone || isGrass) {
-    MAP_DATA.terrain = terrainGrid.map((chars) => chars.join(''));
+    GAME_DATA.terrain = terrainGrid.map((chars) => chars.join(''));
   }
 
   if (customCellKeys.length > 0 || customEraseKeys.size > 0) {
-    if (!MAP_DATA.editorLayers) {
-      MAP_DATA.editorLayers = {
+    if (!GAME_DATA.editorLayers) {
+      GAME_DATA.editorLayers = {
         tiles: {
           procedural: true,
           sprites: ['grass0', 'stone0'],
@@ -994,7 +994,7 @@ function executeSetRegionTiles(engine: EngineInternals, action: MapActionDef): v
         objects: { procedural: false, spreadCount: 12, unitTypes: [], pattern: 'random' },
       };
     }
-    const existingCustom = (MAP_DATA.editorLayers.tiles.customLayers ?? []).map((layer) => {
+    const existingCustom = (GAME_DATA.editorLayers.tiles.customLayers ?? []).map((layer) => {
       if (customEraseKeys.size === 0) return layer;
       const decoded = decodeCustomLayerTiles(layer.tiles);
       const filtered = decoded.filter((k) => !customEraseKeys.has(k));
@@ -1025,7 +1025,7 @@ function executeSetRegionTiles(engine: EngineInternals, action: MapActionDef): v
         });
       }
     }
-    MAP_DATA.editorLayers.tiles.customLayers = existingCustom;
+    GAME_DATA.editorLayers.tiles.customLayers = existingCustom;
   }
 
   engine.rebuildGame();
@@ -1036,8 +1036,8 @@ function executeSetRegionTiles(engine: EngineInternals, action: MapActionDef): v
   }
 }
 
-export function spawnWaveFromAction(engine: EngineInternals, action?: MapActionDef): void {
-  const allPaths = getGamePaths(MAP_DATA);
+export function spawnWaveFromAction(engine: EngineInternals, action?: ActionDef): void {
+  const allPaths = getGamePaths(GAME_DATA);
   const explicitPath = action?.pathId
     ? allPaths.find((p) => p.id === action.pathId)
     : undefined;
@@ -1103,8 +1103,8 @@ export function spawnWaveFromAction(engine: EngineInternals, action?: MapActionD
         headingAngle = Math.atan2(vy, vx);
       }
 
-      const meleeBase = getMinionBaseTemplate('melee', MAP_DATA);
-      const meleeOv = MAP_DATA.unitOverrides?.[`minion_melee_${team}`];
+      const meleeBase = getMinionBaseTemplate('melee', GAME_DATA);
+      const meleeOv = GAME_DATA.unitOverrides?.[`minion_melee_${team}`];
       const meleeHp = meleeOv?.hp ?? meleeBase.hp;
       for (let i = 0; i < meleeCount; i++) {
         const melee: MinionEntity = {
@@ -1152,8 +1152,8 @@ export function spawnWaveFromAction(engine: EngineInternals, action?: MapActionD
           pathId: wavePath?.id,
         });
       }
-      const rangedBase = getMinionBaseTemplate('ranged', MAP_DATA);
-      const rangedOv = MAP_DATA.unitOverrides?.[`minion_ranged_${team}`];
+      const rangedBase = getMinionBaseTemplate('ranged', GAME_DATA);
+      const rangedOv = GAME_DATA.unitOverrides?.[`minion_ranged_${team}`];
       const rangedHp = rangedOv?.hp ?? rangedBase.hp;
       for (let i = 0; i < rangedCount; i++) {
         const ranged: MinionEntity = {

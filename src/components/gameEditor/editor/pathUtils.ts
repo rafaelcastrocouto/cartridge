@@ -1,4 +1,4 @@
-import { Path, MapMirrorAxis } from '../../../app/constants';
+import { Path, MirrorAxis } from '../../../app/constants';
 import { isPointInClosedPolygon } from '../../../app/gameActions';
 import { mirrorWorldPoint } from '../types';
 
@@ -29,7 +29,7 @@ export function findMirroredTwinPath(
   worldWidth: number,
   worldHeight: number,
   worldCellSize: number,
-  mirrorAxis: MapMirrorAxis
+  mirrorAxis: MirrorAxis
 ): Path | null {
   const mirrorIdA = target.id.endsWith('-mirror')
     ? target.id.slice(0, -'-mirror'.length)

@@ -6,7 +6,7 @@ import {
   GRID_COLS,
   GRID_ROWS,
   HERO_CONFIGS,
-  MAP_DATA,
+  GAME_DATA,
   RED_FORGE_POS,
   RED_FOUNTAIN,
 } from '../constants';
@@ -24,7 +24,7 @@ export function hasFogGrid(engine: EngineInternals): boolean {
 }
 
 export function isFogEnabled(engine: EngineInternals): boolean {
-  return getGameSettings(MAP_DATA).fogOfWar && hasFogGrid(engine);
+  return getGameSettings(GAME_DATA).fogOfWar && hasFogGrid(engine);
 }
 
 export function getFogCode(engine: EngineInternals, col: number, row: number): number {
@@ -135,7 +135,7 @@ export function updateFogOfWar(engine: EngineInternals): void {
     engine.fogRows = Math.max(1, GRID_ROWS);
     engine.fogGrid = new Uint8Array(engine.fogCols * engine.fogRows);
   }
-  if (!getGameSettings(MAP_DATA).fogOfWar) return;
+  if (!getGameSettings(GAME_DATA).fogOfWar) return;
 
   // Downgrade previously active sight tiles ('N' = 2) to explored half-fog ('H' = 1)
   for (let i = 0; i < engine.fogGrid.length; i++) {

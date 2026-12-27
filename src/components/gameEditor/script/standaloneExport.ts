@@ -1,4 +1,4 @@
-import { DEFAULT_MAP_DATA, EMPTY_MAP_DATA, GameData } from '../../../app/constants';
+import { DEFAULT_GAME_DATA, EMPTY_GAME_DATA, GameData } from '../../../app/constants';
 import {
   DEFAULT_UI_FLOW_DATA,
   isValidUiFlowGraph,
@@ -105,7 +105,7 @@ export interface StandaloneExportResult {
 
 export async function generateStandaloneIndexHtml(
   store: ProjectZipStore,
-  activeEditedMap?: GameData,
+  activeEditedGame?: GameData,
   activeUiFlow?: UiFlowGraph
 ): Promise<StandaloneExportResult> {
   let baseHtml = '';
@@ -181,8 +181,8 @@ export async function generateStandaloneIndexHtml(
       mapOverrides.defaultMap = parsed;
       appliedOverrides.push('games/moba/moba.json');
     }
-  } else if (activeEditedMap && activeEditedMap.id === DEFAULT_MAP_DATA.id) {
-    mapOverrides.defaultMap = activeEditedMap;
+  } else if (activeEditedGame && activeEditedGame.id === DEFAULT_GAME_DATA.id) {
+    mapOverrides.defaultMap = activeEditedGame;
     appliedOverrides.push('active game');
   }
 
@@ -192,8 +192,8 @@ export async function generateStandaloneIndexHtml(
       mapOverrides.emptyMap = parsed;
       appliedOverrides.push('games/empty/empty.json');
     }
-  } else if (activeEditedMap && activeEditedMap.id === EMPTY_MAP_DATA.id) {
-    mapOverrides.emptyMap = activeEditedMap;
+  } else if (activeEditedGame && activeEditedGame.id === EMPTY_GAME_DATA.id) {
+    mapOverrides.emptyMap = activeEditedGame;
     appliedOverrides.push('active empty game');
   }
 

@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type {
-  MapAudioSample,
-  MapAudioSampleOscillator,
-  MapAudioSampleSynthParams,
+  AudioSample,
+  AudioSampleOscillator,
+  AudioSampleSynthParams,
   SampleFilterType,
   SampleOscillatorWaveform,
 } from '../../../app/constants';
 import { createDefaultOscillator } from './audioEngine';
 
 interface SampleSynthControlsPanelProps {
-  sample: MapAudioSample | null;
-  synth: MapAudioSampleSynthParams;
+  sample: AudioSample | null;
+  synth: AudioSampleSynthParams;
   isBaking: boolean;
-  onChangeSynth: (next: MapAudioSampleSynthParams) => void;
+  onChangeSynth: (next: AudioSampleSynthParams) => void;
   onApplyAudioEdits: () => void;
 }
 
@@ -39,7 +39,7 @@ export const SampleSynthControlsPanel: React.FC<SampleSynthControlsPanelProps> =
     );
   }
 
-  const updateOsc = (oscId: string, patch: Partial<MapAudioSampleOscillator>) => {
+  const updateOsc = (oscId: string, patch: Partial<AudioSampleOscillator>) => {
     onChangeSynth({
       ...synth,
       oscillators: synth.oscillators.map((osc) => (osc.id === oscId ? { ...osc, ...patch } : osc)),

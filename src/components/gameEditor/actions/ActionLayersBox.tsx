@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { ArrowDown, ArrowUp, Check, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
-import { MapActionRule } from '../../../app/gameActions';
+import { ActionRule } from '../../../app/gameActions';
 
 interface ActionLayersBoxProps {
-  rules: MapActionRule[];
+  rules: ActionRule[];
   selectedRuleId: string | null;
   eyeIconUrl?: string;
   layersIconUrl?: string;

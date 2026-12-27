@@ -7,7 +7,7 @@ import {
 import {
   CELL_SIZE,
   cloneGameData,
-  DEFAULT_MAP_DATA,
+  DEFAULT_GAME_DATA,
   encodeCustomLayerTilesToAscii,
   encodeGameDebris,
   encodeGameProps,
@@ -17,26 +17,26 @@ import {
   getGamePaths,
   getMinionBaseTemplate,
   HERO_CONFIGS,
-  MAP_DATA,
-  MapAudioSample,
-  MapControlBindings,
-  MapCustomUnitDef,
+  GAME_DATA,
+  AudioSample,
+  ControlBindings,
+  CustomUnitDef,
   GameData,
-  MapEditorLayerSettings,
-  MapFrameAnimationLibrary,
-  MapMirrorAxis,
+  EditorLayerSettings,
+  FrameAnimationLibrary,
+  MirrorAxis,
   Path,
-  MapSoundtrack,
-  MapTerrainTileLayerSettings,
-  MapUnitOverride,
-  MapUnitStats,
+  GameSoundtrack,
+  TerrainTileLayerSettings,
+  UnitOverride,
+  UnitStats,
   resolveHeroConfigsFromGameData,
   syncClosedRegionFlags,
   WORLD_TILES_X,
   WORLD_TILES_Y,
 } from '../../app/constants';
 import { cloneFrameAnimationLibrary } from '../../app/frameAnimations';
-import { cloneGameActionRules, MapActionRule } from '../../app/gameActions';
+import { cloneGameActionRules, ActionRule } from '../../app/gameActions';
 import { cloneGameScripts, packScriptsZipDataUrlSync } from '../../app/gameScriptsZip';
 import { cloneParticleEmitter, type ParticleEmitterConfig } from '../../app/particles';
 import { FloorDebris, HeroId, Obstacle } from '../../app/types';
@@ -87,7 +87,7 @@ export function mirrorWorldPoint(
   y: number,
   worldWidth: number,
   worldHeight: number,
-  axis: MapMirrorAxis = 'diagonal_point'
+  axis: MirrorAxis = 'diagonal_point'
 ): { x: number; y: number } {
   const safeW = Math.max(1, worldWidth);
   const safeH = Math.max(1, worldHeight);
@@ -120,7 +120,7 @@ export function mirrorGridCell(
   row: number,
   cols: number,
   rows: number,
-  axis: MapMirrorAxis = 'diagonal_point'
+  axis: MirrorAxis = 'diagonal_point'
 ): { col: number; row: number } {
   const safeCols = Math.max(1, cols);
   const safeRows = Math.max(1, rows);
@@ -161,7 +161,7 @@ export function mirrorGridCell(
 export function getMirrorGuideLines(
   width: number,
   height: number,
-  axis: MapMirrorAxis = 'diagonal_point'
+  axis: MirrorAxis = 'diagonal_point'
 ): Array<{ x1: number; y1: number; x2: number; y2: number }> {
   if (axis === 'vertical') {
     return [{ x1: width / 2, y1: 0, x2: width / 2, y2: height }];
@@ -181,7 +181,7 @@ export function getMirrorGuideLines(
   ];
 }
 
-export function getMirrorAxisLabel(axis: MapMirrorAxis = 'diagonal_point'): string {
+export function getMirrorAxisLabel(axis: MirrorAxis = 'diagonal_point'): string {
   switch (axis) {
     case 'vertical':
       return 'Vertical mirror';
@@ -244,7 +244,7 @@ export interface PlacedMapItem {
   particleEmitter?: ParticleEmitterConfig;
 }
 
-export interface SelectedMapEntity {
+export interface SelectedEntity {
   id?: string;
   itemId?: string;
   source?:
@@ -293,7 +293,7 @@ export interface ObjectOverride {
   radius: number;
   drawSize: number;
   spriteKey?: string;
-  stats?: MapUnitStats;
+  stats?: UnitStats;
   particleEmitter?: ParticleEmitterConfig;
 }
 
@@ -368,7 +368,7 @@ export const TERRAIN_SPRITE_IDS = new Set(
   TERRAIN_ITEMS.filter((item) => item.paletteKind === 'terrain').map((item) => item.id)
 );
 
-export function customUnitDefToPaletteItem(def: MapCustomUnitDef): PaletteItem {
+export function customUnitDefToPaletteItem(def: CustomUnitDef): PaletteItem {
   return {
     id: def.id,
     label: def.label,
@@ -383,7 +383,7 @@ export function customUnitDefToPaletteItem(def: MapCustomUnitDef): PaletteItem {
   };
 }
 
-export function getDefaultUnitStats(item: PaletteItem): MapUnitStats {
+export function getDefaultUnitStats(item: PaletteItem): UnitStats {
   if (item.paletteKind === 'hero') {
     const heroMatch = /^hero_(heracles|artemis|hades|dionysus)_/.exec(item.id);
     const heroId: HeroId = (heroMatch?.[1] as HeroId | undefined) ?? 'heracles';
@@ -409,7 +409,7 @@ export function getDefaultUnitStats(item: PaletteItem): MapUnitStats {
   }
   if (item.paletteKind === 'minion') {
     const isRanged = item.id.includes('ranged');
-    const tpl = getMinionBaseTemplate(isRanged ? 'ranged' : 'melee', MAP_DATA);
+    const tpl = getMinionBaseTemplate(isRanged ? 'ranged' : 'melee', GAME_DATA);
     return {
       hp: tpl.hp,
       ad: tpl.ad,
@@ -426,7 +426,7 @@ export function getDefaultUnitStats(item: PaletteItem): MapUnitStats {
   if (item.paletteKind === 'neutral') {
     const kind =
       item.id === 'creep_snake' ? 'snake' : item.id === 'creep_lion' ? 'lion' : 'wolf';
-    const tpl = getCreepBaseTemplate(kind, MAP_DATA);
+    const tpl = getCreepBaseTemplate(kind, GAME_DATA);
     return {
       hp: tpl.hp,
       ad: tpl.ad,
@@ -515,10 +515,10 @@ export function hydrateObjectOverridesFromGame(
     };
   }
   if (mapData?.buildings) {
-    const hydrateBuilding = (itemId: string, stats: MapUnitStats) => {
+    const hydrateBuilding = (itemId: string, stats: UnitStats) => {
       const cleaned = Object.fromEntries(
         Object.entries(stats).filter(([, v]) => v !== undefined)
-      ) as MapUnitStats;
+      ) as UnitStats;
       if (Object.keys(cleaned).length === 0) return;
       const item = paletteItems.find((candidate) => candidate.id === itemId);
       const existing = result[itemId];
@@ -568,7 +568,7 @@ export function hydrateObjectOverridesFromGame(
 
 export const ZOOM_LEVELS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 3.5, 4, 5];
 
-export const DEFAULT_LAYER_SETTINGS: MapEditorLayerSettings = {
+export const DEFAULT_LAYER_SETTINGS: EditorLayerSettings = {
   tiles: {
     procedural: true,
     sprites: TERRAIN_ITEMS.map((item) => item.id),
@@ -587,7 +587,7 @@ export const DEFAULT_LAYER_SETTINGS: MapEditorLayerSettings = {
     },
   },
   path: {
-    width: DEFAULT_MAP_DATA.lane.halfWidth * 2,
+    width: DEFAULT_GAME_DATA.lane.halfWidth * 2,
     procedural: true,
     sprites: TERRAIN_ITEMS.filter((item) => item.paletteKind === 'terrain').map((item) => item.id),
     pattern: 'chess',
@@ -632,11 +632,11 @@ export function cloneSnapshot(s: EditorSnapshot): EditorSnapshot {
   };
 }
 
-export function getLayerSettings(mapData?: GameData | null): MapEditorLayerSettings {
+export function getLayerSettings(mapData?: GameData | null): EditorLayerSettings {
   const getTerrainSettings = (
     kind: 'grass' | 'lane',
-    defaults: MapTerrainTileLayerSettings
-  ): MapTerrainTileLayerSettings => {
+    defaults: TerrainTileLayerSettings
+  ): TerrainTileLayerSettings => {
     const saved = mapData?.editorLayers?.tiles?.[kind];
     if (saved) return { ...saved, sprites: [...saved.sprites] };
     const legacy = mapData?.editorLayers?.tiles;
@@ -726,7 +726,7 @@ export function hydrateEditorGameData(mapData: GameData): GameData {
 
 export function hydratePlacedItemsFromGameData(
   mapData: GameData,
-  customUnits?: MapCustomUnitDef[]
+  customUnits?: CustomUnitDef[]
 ): PlacedMapItem[] {
   const objects = mapData.proceduralObjects ?? [];
   if (objects.length === 0) return [];
@@ -766,20 +766,20 @@ export function serializeEditedGameData(params: {
   colorPalette?: string[];
   atlasManifest?: SpriteCollectionManifest;
   atlasImageDataUrl?: string;
-  layerSettings: MapEditorLayerSettings;
+  layerSettings: EditorLayerSettings;
   objectOverrides: Record<string, ObjectOverride>;
-  customUnits?: MapCustomUnitDef[];
+  customUnits?: CustomUnitDef[];
   removedPaletteUnitIds?: string[];
-  actions?: MapActionRule[];
-  audioSamples?: MapAudioSample[];
-  soundtrack?: MapSoundtrack;
-  frameAnimations?: MapFrameAnimationLibrary;
+  actions?: ActionRule[];
+  audioSamples?: AudioSample[];
+  soundtrack?: GameSoundtrack;
+  frameAnimations?: FrameAnimationLibrary;
   scripts?: Record<string, string>;
   scriptsZip?: string;
   uiFlow?: UiFlowGraph;
-  controlBindings?: MapControlBindings;
+  controlBindings?: ControlBindings;
   snapshot: EditorSnapshot;
-  getProceduralObjects: (mapData: GameData, settings: MapEditorLayerSettings) => GameData['proceduralObjects'];
+  getProceduralObjects: (mapData: GameData, settings: EditorLayerSettings) => GameData['proceduralObjects'];
 }): GameData {
   const {
     baseData,
@@ -818,18 +818,18 @@ export function serializeEditedGameData(params: {
   if (audioSamples !== undefined) {
     out.audioSamples =
       audioSamples.length > 0
-        ? (JSON.parse(JSON.stringify(audioSamples)) as MapAudioSample[])
+        ? (JSON.parse(JSON.stringify(audioSamples)) as AudioSample[])
         : undefined;
   } else if (baseData.audioSamples?.length) {
-    out.audioSamples = JSON.parse(JSON.stringify(baseData.audioSamples)) as MapAudioSample[];
+    out.audioSamples = JSON.parse(JSON.stringify(baseData.audioSamples)) as AudioSample[];
   }
   if (soundtrack !== undefined) {
     out.soundtrack =
       soundtrack.songs.length > 0
-        ? (JSON.parse(JSON.stringify(soundtrack)) as MapSoundtrack)
+        ? (JSON.parse(JSON.stringify(soundtrack)) as GameSoundtrack)
         : undefined;
   } else if (baseData.soundtrack?.songs?.length) {
-    out.soundtrack = JSON.parse(JSON.stringify(baseData.soundtrack)) as MapSoundtrack;
+    out.soundtrack = JSON.parse(JSON.stringify(baseData.soundtrack)) as GameSoundtrack;
   }
   if (frameAnimations !== undefined) {
     out.frameAnimations =
@@ -863,11 +863,11 @@ export function serializeEditedGameData(params: {
     out.uiFlow = extractGameUiFlow(baseData.uiFlow);
   }
   if (controlBindings !== undefined) {
-    out.controlBindings = JSON.parse(JSON.stringify(controlBindings)) as MapControlBindings;
+    out.controlBindings = JSON.parse(JSON.stringify(controlBindings)) as ControlBindings;
   } else if (baseData.controlBindings) {
     out.controlBindings = JSON.parse(
       JSON.stringify(baseData.controlBindings)
-    ) as MapControlBindings;
+    ) as ControlBindings;
   }
   if (baseData.data !== undefined) {
     out.data = JSON.parse(JSON.stringify(baseData.data)) as Record<string, unknown>;
@@ -942,7 +942,7 @@ export function serializeEditedGameData(params: {
           },
         }
       : {}),
-  } as MapEditorLayerSettings;
+  } as EditorLayerSettings;
   syncLaneFromPaths(out, getGamePaths(baseData));
   out.lane.halfWidth = layerSettings.path.width / 2;
   out.proceduralObjects = (getProceduralObjects(out, layerSettings) ?? []).map((obj) => ({
@@ -952,10 +952,10 @@ export function serializeEditedGameData(params: {
       : {}),
   }));
 
-  const serializedOverrides: Record<string, MapUnitOverride> = {};
+  const serializedOverrides: Record<string, UnitOverride> = {};
   for (const [itemId, override] of Object.entries(objectOverrides)) {
     out.propDrawSizes[itemId] = { width: override.drawSize, height: override.drawSize };
-    const entry: MapUnitOverride = {
+    const entry: UnitOverride = {
       ...(override.stats ?? {}),
       label: override.label,
       drawSize: override.drawSize,
@@ -1035,7 +1035,7 @@ export function serializeEditedGameData(params: {
     };
   });
 
-  // 1) Merge painted terrain tiles back into MAP_DATA.terrain ('g' vs 'l')
+  // 1) Merge painted terrain tiles back into GAME_DATA.terrain ('g' vs 'l')
   const terrainChars = out.terrain.map((row) => row.split(''));
   for (const [key, itemId] of Object.entries(snapshot.paintedTiles)) {
     const [colStr, rowStr] = key.split(',');

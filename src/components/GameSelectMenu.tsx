@@ -3,7 +3,7 @@ import { Trash2, Upload } from 'lucide-react';
 import { GameData } from '../app/constants';
 import {
   extractGameCandidatesFromJsonText,
-  ImportedMapCandidate,
+  ImportedGameCandidate,
   InGameEntry,
 } from '../app/gameStorage';
 import { resolveUiElementOverride } from '../app/uiDomRuntime';
@@ -14,27 +14,27 @@ import { GamePreview } from './GamePreview';
 
 interface GameSelectMenuProps {
   screenNode?: UiScreenNodeDef;
-  maps: InGameEntry[];
-  selectedMapId: string;
-  onSelectMap: (gameId: string) => void;
-  onImportMaps?: (maps: GameData[]) => {
+  games: InGameEntry[];
+  selectedGameId: string;
+  onSelectGame: (gameId: string) => void;
+  onImportGames?: (games: GameData[]) => {
     ok: boolean;
     importedCount?: number;
     lastSavedName?: string;
     error?: string;
   };
-  onDeleteCustomMap?: (gameId: string) => void;
+  onDeleteCustomGame?: (gameId: string) => void;
   onBack: () => void;
   onContinue: () => void;
 }
 
 export const GameSelectMenu: React.FC<GameSelectMenuProps> = ({
   screenNode,
-  maps,
-  selectedMapId,
-  onSelectMap,
-  onImportMaps,
-  onDeleteCustomMap,
+  games,
+  selectedGameId,
+  onSelectGame,
+  onImportGames,
+  onDeleteCustomGame,
   onBack,
   onContinue,
 }) => {
@@ -42,14 +42,14 @@ export const GameSelectMenu: React.FC<GameSelectMenuProps> = ({
   const [notice, setNotice] = useState<{ text: string; isError?: boolean } | null>(null);
   const [pendingImport, setPendingImport] = useState<{
     fileName: string;
-    candidates: ImportedMapCandidate[];
+    candidates: ImportedGameCandidate[];
   } | null>(null);
 
-  const hasSelectedMap = maps.some((entry) => entry.mapData.id === selectedMapId);
+  const hasSelectedMap = games.some((entry) => entry.mapData.id === selectedGameId);
 
-  const importCandidates = (candidates: ImportedMapCandidate[], fileName: string) => {
-    if (!onImportMaps) return;
-    const outcome = onImportMaps(candidates.map((c) => c.mapData));
+  const importCandidates = (candidates: ImportedGameCandidate[], fileName: string) => {
+    if (!onImportGames) return;
+    const outcome = onImportGames(candidates.map((c) => c.mapData));
     if (!outcome.ok) {
       setNotice({ text: outcome.error ?? 'Could not load custom game.', isError: true });
       return;
@@ -123,7 +123,7 @@ export const GameSelectMenu: React.FC<GameSelectMenuProps> = ({
   const continueBtnCtrl = resolveUiElementOverride(screenNode, 'el_map_btn_continue', {
     className: 'rpg-btn rpg-btn-gold px-4 py-2 text-[11px] whitespace-nowrap disabled:opacity-50',
     text: 'Play Game',
-    signal: 'map_load',
+    signal: 'game_load',
     defaultAction: onContinue,
   });
 
@@ -145,7 +145,7 @@ export const GameSelectMenu: React.FC<GameSelectMenuProps> = ({
             {subtitleCtrl.visible && <p className={subtitleCtrl.className}>{subtitleCtrl.text}</p>}
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {onImportMaps && loadBtnCtrl.visible && (
+            {onImportGames && loadBtnCtrl.visible && (
               <button
                 type="button"
                 onClick={loadBtnCtrl.onClick}
@@ -193,40 +193,40 @@ export const GameSelectMenu: React.FC<GameSelectMenuProps> = ({
         )}
 
         <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto pr-1 min-h-0">
-          {maps.map(({ mapData, builtIn }) => {
-            const isSelected = selectedMapId === mapData.id;
+          {games.map(({ mapData: gameData, builtIn }) => {
+            const isSelected = selectedGameId === gameData.id;
 
             return (
-              <div key={mapData.id} className="relative flex flex-col">
+              <div key={gameData.id} className="relative flex flex-col">
                 <button
                   type="button"
-                  onClick={() => onSelectMap(mapData.id)}
+                  onClick={() => onSelectGame(gameData.id)}
                   aria-pressed={isSelected}
                   className={`rpg-btn flex flex-col gap-2.5 p-3 text-left w-full h-full ${
                     isSelected ? 'rpg-btn-active' : ''
                   }`}
                 >
                   <GamePreview
-                    mapData={mapData}
+                    gameData={gameData}
                     className="rpg-well h-36 sm:h-44 w-full bg-[#4f7328]"
                   />
                   <span className="flex w-full items-baseline justify-between gap-2">
-                    <span className="text-[14px] text-[#ffe9b3] truncate">{mapData.name}</span>
+                    <span className="text-[14px] text-[#ffe9b3] truncate">{gameData.name}</span>
                     <span className="text-[9px] text-[#c7baaa] whitespace-nowrap">
-                      {builtIn ? `${mapData.world.tilesX} × ${mapData.world.tilesY}` : 'Custom'}
+                      {builtIn ? `${gameData.world.tilesX} × ${gameData.world.tilesY}` : 'Custom'}
                     </span>
                   </span>
-                  <span className="text-[10px] text-[#c7baaa] line-clamp-2">{mapData.description}</span>
+                  <span className="text-[10px] text-[#c7baaa] line-clamp-2">{gameData.description}</span>
                 </button>
-                {!builtIn && onDeleteCustomMap && (
+                {!builtIn && onDeleteCustomGame && (
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      onDeleteCustomMap(mapData.id);
+                      onDeleteCustomGame(gameData.id);
                     }}
-                    title={`Delete ${mapData.name}`}
-                    aria-label={`Delete ${mapData.name}`}
+                    title={`Delete ${gameData.name}`}
+                    aria-label={`Delete ${gameData.name}`}
                     className="rpg-btn absolute top-4 right-4 w-7 h-7 flex items-center justify-center"
                   >
                     <Trash2 size={13} />

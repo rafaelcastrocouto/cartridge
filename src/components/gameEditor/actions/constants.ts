@@ -1,12 +1,12 @@
 import {
-  MapActionType,
+  ActionType,
   ConditionType,
   TriggerType,
   RuleUnitKindFilter,
 } from '../../../app/gameActions';
 
 export const TRIGGER_LABELS: Array<[TriggerType, string]> = [
-  ['game_start', 'Map starts'],
+  ['game_start', 'Game starts'],
   ['hero_respawn_ready', 'Hero respawn ready'],
   ['interval', 'Every N seconds'],
   ['unit_spawned', 'Unit spawned'],
@@ -27,7 +27,7 @@ export const CONDITION_LABELS: Array<[ConditionType, string]> = [
   ['particle_emitting', 'Particle emitting is...'],
 ];
 
-export const ACTION_LABELS: Array<[MapActionType, string]> = [
+export const ACTION_LABELS: Array<[ActionType, string]> = [
   ['spawn_hero', 'Spawn / respawn hero'],
   ['spawn_minion_wave', 'Spawn minion wave'],
   ['follow_path', 'Follow lane path'],

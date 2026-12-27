@@ -1,14 +1,14 @@
 import React from 'react';
 import { RefreshCw, Sparkles } from 'lucide-react';
-import { MapPathScatterSettings } from '../../../app/constants';
+import { PathScatterSettings } from '../../../app/constants';
 import { PaletteItem, UnitTab } from '../types';
 
 interface UnitsScatterControlsProps {
-  activePathScatter: MapPathScatterSettings;
+  activePathScatter: PathScatterSettings;
   isClosedRegion?: boolean;
   scatteredCount?: number;
   onUpdateSelectedPathScatter: (
-    updater: (current: MapPathScatterSettings) => MapPathScatterSettings
+    updater: (current: PathScatterSettings) => PathScatterSettings
   ) => void;
   onReseedScatter?: () => void;
   onStampScatteredUnits?: () => void;

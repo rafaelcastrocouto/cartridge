@@ -36,7 +36,7 @@ Game JSON (`games/<id>/<id>.json`: terrain, fog, paths, objects, playerConfigs, 
    │
    ├──► Editor (`src/components/gameEditor/`, defaults to `games/empty/empty.json`)
    │      11 Modes: Image | Atlas | Frame | Tiles | Paths | Objects | Actions | Sample | MIDI | UI Flow (`src/ui.json` + game `uiFlow`) | Script IDE (`ProjectZipStore`)
-   │      └─► Edits live game content + `map-scripts/*.js` (packed into `scriptsZip` via JSZip) -> Test / Save / Export JSON / Export Zip / Export index.html
+   │      └─► Edits live game content + `game-scripts/*.js` (packed into `scriptsZip` via JSZip) -> Test / Save / Export JSON / Export Zip / Export index.html
    │
    └──► Runtime (`Engine` + `ScriptRuntime` + `renderer/` + `App.tsx`)
           ├─► `ScriptRuntime` unpacks `GameData.scriptsZip` and runs hooks (`onMapStart`, `onUpdate`, `onRenderWorld`, `onRenderScreen`, `onRenderMinimap`, `onGroundClick`, `onPointerMove`, `onHudAction`, `onKeyDown`, combat/armor/AI hooks)

@@ -1,6 +1,6 @@
 import type { AutotileSetDef } from '../atlas';
 import { computeAutotileMask, getAutotileTileCanvas, resolveAutotileSet } from '../autotile';
-import { CELL_SIZE, getGameSettings, MAP_DATA } from '../constants';
+import { CELL_SIZE, getGameSettings, GAME_DATA } from '../constants';
 import type { Engine } from '../engine';
 import { worldToScreen } from './helpers';
 
@@ -18,7 +18,7 @@ export function renderFogOfWarLayer(
   const { cols, rows } = engine.getFogDimensions();
   if (cols <= 0 || rows <= 0) return;
 
-  const settings = getGameSettings(MAP_DATA);
+  const settings = getGameSettings(GAME_DATA);
   const fogAutoSet = resolveAutotileSet(settings.fogAutotileSetId, autotileSets, 'fog_auto');
   const minC = Math.max(0, c0 - 1);
   const maxC = Math.min(cols - 1, c1 + 1);

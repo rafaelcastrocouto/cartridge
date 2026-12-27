@@ -24,9 +24,9 @@ import { cloneUiFlowGraph } from '../uiFlow';
 import { getGamePaths } from './gridEncoding';
 import { syncPlayerConfigsFromGameData } from './playerConfigs';
 import { syncShopItemsFromGameData } from './shopItems';
-import type { GameData, MapEditorLayerSettings, MapGameSettings, MapUnitOverride } from './types';
+import type { GameData, EditorLayerSettings, GameSettings, UnitOverride } from './types';
 
-export const DEFAULT_MAP_SETTINGS: MapGameSettings = {
+export const DEFAULT_SETTINGS: GameSettings = {
   gameSpeedMultiplier: 1.0,
   initialMatchTime: 0,
   initialWaveTimer: 0,
@@ -51,60 +51,60 @@ export const DEFAULT_MAP_SETTINGS: MapGameSettings = {
   editGame: false,
 };
 
-export function getGameSettings(mapData: Pick<GameData, 'settings'> = MAP_DATA): MapGameSettings {
+export function getGameSettings(mapData: Pick<GameData, 'settings'> = GAME_DATA): GameSettings {
   const raw = mapData?.settings;
-  if (!raw) return { ...DEFAULT_MAP_SETTINGS };
+  if (!raw) return { ...DEFAULT_SETTINGS };
   return {
-    ...DEFAULT_MAP_SETTINGS,
+    ...DEFAULT_SETTINGS,
     ...raw,
     gameSpeedMultiplier:
       typeof raw.gameSpeedMultiplier === 'number' && Number.isFinite(raw.gameSpeedMultiplier)
         ? Math.max(0.1, Math.min(4, raw.gameSpeedMultiplier))
-        : DEFAULT_MAP_SETTINGS.gameSpeedMultiplier,
+        : DEFAULT_SETTINGS.gameSpeedMultiplier,
     initialMatchTime:
       typeof raw.initialMatchTime === 'number' && Number.isFinite(raw.initialMatchTime)
         ? Math.max(0, raw.initialMatchTime)
-        : DEFAULT_MAP_SETTINGS.initialMatchTime,
+        : DEFAULT_SETTINGS.initialMatchTime,
     initialWaveTimer:
       typeof raw.initialWaveTimer === 'number' && Number.isFinite(raw.initialWaveTimer)
         ? Math.max(0, raw.initialWaveTimer)
-        : DEFAULT_MAP_SETTINGS.initialWaveTimer,
+        : DEFAULT_SETTINGS.initialWaveTimer,
     initialHeroGold:
       typeof raw.initialHeroGold === 'number' && Number.isFinite(raw.initialHeroGold)
         ? Math.max(0, Math.round(raw.initialHeroGold))
-        : DEFAULT_MAP_SETTINGS.initialHeroGold,
+        : DEFAULT_SETTINGS.initialHeroGold,
     passiveGoldAmount:
       typeof raw.passiveGoldAmount === 'number' && Number.isFinite(raw.passiveGoldAmount)
         ? Math.max(0, raw.passiveGoldAmount)
-        : DEFAULT_MAP_SETTINGS.passiveGoldAmount,
+        : DEFAULT_SETTINGS.passiveGoldAmount,
     passiveGoldInterval:
       typeof raw.passiveGoldInterval === 'number' && Number.isFinite(raw.passiveGoldInterval)
         ? Math.max(0.1, raw.passiveGoldInterval)
-        : DEFAULT_MAP_SETTINGS.passiveGoldInterval,
+        : DEFAULT_SETTINGS.passiveGoldInterval,
     recallDuration:
       typeof raw.recallDuration === 'number' && Number.isFinite(raw.recallDuration)
         ? Math.max(0.2, raw.recallDuration)
-        : DEFAULT_MAP_SETTINGS.recallDuration,
+        : DEFAULT_SETTINGS.recallDuration,
     goldMineCaptureTime:
       typeof raw.goldMineCaptureTime === 'number' && Number.isFinite(raw.goldMineCaptureTime)
         ? Math.max(0.2, raw.goldMineCaptureTime)
-        : DEFAULT_MAP_SETTINGS.goldMineCaptureTime,
+        : DEFAULT_SETTINGS.goldMineCaptureTime,
     goldMineCooldown:
       typeof raw.goldMineCooldown === 'number' && Number.isFinite(raw.goldMineCooldown)
         ? Math.max(0, raw.goldMineCooldown)
-        : DEFAULT_MAP_SETTINGS.goldMineCooldown,
+        : DEFAULT_SETTINGS.goldMineCooldown,
     goldMineBonusGold:
       typeof raw.goldMineBonusGold === 'number' && Number.isFinite(raw.goldMineBonusGold)
         ? Math.max(0, Math.round(raw.goldMineBonusGold))
-        : DEFAULT_MAP_SETTINGS.goldMineBonusGold,
+        : DEFAULT_SETTINGS.goldMineBonusGold,
     goldMineBonusXp:
       typeof raw.goldMineBonusXp === 'number' && Number.isFinite(raw.goldMineBonusXp)
         ? Math.max(0, Math.round(raw.goldMineBonusXp))
-        : DEFAULT_MAP_SETTINGS.goldMineBonusXp,
+        : DEFAULT_SETTINGS.goldMineBonusXp,
     cameraMode:
       raw.cameraMode === 'moba' || raw.cameraMode === 'follow' || raw.cameraMode === 'side_scroller'
         ? raw.cameraMode
-        : DEFAULT_MAP_SETTINGS.cameraMode,
+        : DEFAULT_SETTINGS.cameraMode,
     mirrorAxis:
       raw.mirrorAxis === 'diagonal_tl_br' ||
       raw.mirrorAxis === 'diagonal_tr_bl' ||
@@ -112,28 +112,28 @@ export function getGameSettings(mapData: Pick<GameData, 'settings'> = MAP_DATA):
       raw.mirrorAxis === 'vertical' ||
       raw.mirrorAxis === 'diagonal_point'
         ? raw.mirrorAxis
-        : DEFAULT_MAP_SETTINGS.mirrorAxis,
-    allowMouseMove: raw.allowMouseMove ?? DEFAULT_MAP_SETTINGS.allowMouseMove,
-    allowWasdMove: raw.allowWasdMove ?? DEFAULT_MAP_SETTINGS.allowWasdMove,
+        : DEFAULT_SETTINGS.mirrorAxis,
+    allowMouseMove: raw.allowMouseMove ?? DEFAULT_SETTINGS.allowMouseMove,
+    allowWasdMove: raw.allowWasdMove ?? DEFAULT_SETTINGS.allowWasdMove,
     physicsEnabled:
       typeof raw.physicsEnabled === 'boolean'
         ? raw.physicsEnabled
-        : DEFAULT_MAP_SETTINGS.physicsEnabled,
-    gravityEnabled: raw.gravityEnabled ?? DEFAULT_MAP_SETTINGS.gravityEnabled,
+        : DEFAULT_SETTINGS.physicsEnabled,
+    gravityEnabled: raw.gravityEnabled ?? DEFAULT_SETTINGS.gravityEnabled,
     gravityStrength:
       typeof raw.gravityStrength === 'number' && Number.isFinite(raw.gravityStrength)
         ? Math.max(50, raw.gravityStrength)
-        : DEFAULT_MAP_SETTINGS.gravityStrength,
+        : DEFAULT_SETTINGS.gravityStrength,
     jumpImpulse:
       typeof raw.jumpImpulse === 'number' && Number.isFinite(raw.jumpImpulse)
         ? Math.max(50, raw.jumpImpulse)
-        : DEFAULT_MAP_SETTINGS.jumpImpulse,
-    fogOfWar: typeof raw.fogOfWar === 'boolean' ? raw.fogOfWar : DEFAULT_MAP_SETTINGS.fogOfWar,
+        : DEFAULT_SETTINGS.jumpImpulse,
+    fogOfWar: typeof raw.fogOfWar === 'boolean' ? raw.fogOfWar : DEFAULT_SETTINGS.fogOfWar,
     fogAutotileSetId:
       typeof raw.fogAutotileSetId === 'string' && raw.fogAutotileSetId.trim().length > 0
         ? raw.fogAutotileSetId.trim()
-        : DEFAULT_MAP_SETTINGS.fogAutotileSetId,
-    editGame: typeof raw.editGame === 'boolean' ? raw.editGame : DEFAULT_MAP_SETTINGS.editGame,
+        : DEFAULT_SETTINGS.fogAutotileSetId,
+    editGame: typeof raw.editGame === 'boolean' ? raw.editGame : DEFAULT_SETTINGS.editGame,
   };
 }
 
@@ -157,65 +157,63 @@ function hydrateBuiltInAtlas(source: GameData, fallbackUrl: string): GameData {
 const initialMobaGameSource = standaloneOverrideMaps?.defaultMap ?? (rawMobaGameData as unknown as GameData);
 const initialEmptyGameSource = standaloneOverrideMaps?.emptyMap ?? (rawEmptyGameData as unknown as GameData);
 
-export const DEFAULT_MAP_DATA: GameData = hydrateBuiltInAtlas(
+export const DEFAULT_GAME_DATA: GameData = hydrateBuiltInAtlas(
   initialMobaGameSource,
   mobaSpriteCollectionUrl
 );
-export const RTS_MAP_DATA: GameData = hydrateBuiltInAtlas(
+export const RTS_GAME_DATA: GameData = hydrateBuiltInAtlas(
   rawRtsGameData as unknown as GameData,
   rtsSpriteCollectionUrl
 );
-export const TD_MAP_DATA: GameData = hydrateBuiltInAtlas(
+export const TD_GAME_DATA: GameData = hydrateBuiltInAtlas(
   rawTdGameData as unknown as GameData,
   tdSpriteCollectionUrl
 );
-export const CHESS_MAP_DATA: GameData = JSON.parse(
+export const CHESS_GAME_DATA: GameData = JSON.parse(
   JSON.stringify(rawChessGameData)
 ) as GameData;
-export const TETRO_MAP_DATA: GameData = hydrateBuiltInAtlas(
+export const TETRO_GAME_DATA: GameData = hydrateBuiltInAtlas(
   rawTetroGameData as unknown as GameData,
   tetroSpriteCollectionUrl
 );
-export const LIFE_SIM_MAP_DATA: GameData = hydrateBuiltInAtlas(
+export const LIFE_SIM_GAME_DATA: GameData = hydrateBuiltInAtlas(
   rawLifeSimGameData as unknown as GameData,
   lifeSpriteCollectionUrl
 );
-export const EMPTY_MAP_DATA: GameData = hydrateBuiltInAtlas(
+export const EMPTY_GAME_DATA: GameData = hydrateBuiltInAtlas(
   initialEmptyGameSource,
   emptySpriteCollectionUrl
 );
 
-export const DEFAULT_EDITOR_GAME: GameData = EMPTY_MAP_DATA;
+export const DEFAULT_EDITOR_GAME: GameData = EMPTY_GAME_DATA;
 
-export const BUILT_IN_MAPS: GameData[] = [
-  EMPTY_MAP_DATA,
-  DEFAULT_MAP_DATA,
-  RTS_MAP_DATA,
-  TD_MAP_DATA,
-  CHESS_MAP_DATA,
-  TETRO_MAP_DATA,
-  LIFE_SIM_MAP_DATA,
+export const BUILT_IN_GAMES: GameData[] = [
+  EMPTY_GAME_DATA,
+  DEFAULT_GAME_DATA,
+  RTS_GAME_DATA,
+  TD_GAME_DATA,
+  CHESS_GAME_DATA,
+  TETRO_GAME_DATA,
+  LIFE_SIM_GAME_DATA,
 ];
 
 export const BUILT_IN_MAP_FILES: Record<string, GameData> = {
-  'games/chess/chess.json': CHESS_MAP_DATA,
-  'games/empty/empty.json': EMPTY_MAP_DATA,
-  'games/life-sim/life-sim.json': LIFE_SIM_MAP_DATA,
-  'games/moba/moba.json': DEFAULT_MAP_DATA,
-  'games/rts/rts.json': RTS_MAP_DATA,
-  'games/td/td.json': TD_MAP_DATA,
-  'games/tetro/tetro.json': TETRO_MAP_DATA,
+  'games/chess/chess.json': CHESS_GAME_DATA,
+  'games/empty/empty.json': EMPTY_GAME_DATA,
+  'games/life-sim/life-sim.json': LIFE_SIM_GAME_DATA,
+  'games/moba/moba.json': DEFAULT_GAME_DATA,
+  'games/rts/rts.json': RTS_GAME_DATA,
+  'games/td/td.json': TD_GAME_DATA,
+  'games/tetro/tetro.json': TETRO_GAME_DATA,
 };
 
-export const MAP_DATA = hydrateBuiltInAtlas(
+export const GAME_DATA = hydrateBuiltInAtlas(
   initialMobaGameSource,
   mobaSpriteCollectionUrl
 );
 
 // Canonical game-centric aliases
-export const BUILT_IN_GAMES = BUILT_IN_MAPS;
 export const BUILT_IN_GAME_FILES = BUILT_IN_MAP_FILES;
-export const GAME_DATA = MAP_DATA;
 
 export let HAS_CLOSED_REGIONS = false;
 export let CLOSED_REGIONS_CHECK = false;
@@ -237,7 +235,7 @@ export function computeClosedRegionFlags(
   return { closedRegions, closedRegionsCheck, closedRegionsTriggerCheck };
 }
 
-export function syncClosedRegionFlags(mapData: GameData = MAP_DATA): {
+export function syncClosedRegionFlags(mapData: GameData = GAME_DATA): {
   closedRegions: boolean;
   closedRegionsCheck: boolean;
   closedRegionsTriggerCheck: boolean;
@@ -245,7 +243,7 @@ export function syncClosedRegionFlags(mapData: GameData = MAP_DATA): {
   const flags = computeClosedRegionFlags(mapData);
   mapData.closedRegions = flags.closedRegions;
   mapData.closedRegionsCheck = flags.closedRegionsCheck;
-  if (mapData === MAP_DATA) {
+  if (mapData === GAME_DATA) {
     HAS_CLOSED_REGIONS = flags.closedRegions;
     CLOSED_REGIONS_CHECK = flags.closedRegionsCheck;
     CLOSED_REGIONS_TRIGGER_CHECK = flags.closedRegionsTriggerCheck;
@@ -253,21 +251,21 @@ export function syncClosedRegionFlags(mapData: GameData = MAP_DATA): {
   return flags;
 }
 
-for (const builtInMap of BUILT_IN_MAPS) {
+for (const builtInMap of BUILT_IN_GAMES) {
   syncClosedRegionFlags(builtInMap);
 }
-syncClosedRegionFlags(MAP_DATA);
+syncClosedRegionFlags(GAME_DATA);
 
-sfx.registerGameSamples(MAP_DATA.audioSamples);
-sfx.setSoundtrack(MAP_DATA.soundtrack);
-syncPlayerConfigsFromGameData(MAP_DATA);
-syncShopItemsFromGameData(MAP_DATA);
+sfx.registerGameSamples(GAME_DATA.audioSamples);
+sfx.setSoundtrack(GAME_DATA.soundtrack);
+syncPlayerConfigsFromGameData(GAME_DATA);
+syncShopItemsFromGameData(GAME_DATA);
 
-const INITIAL_SETTINGS = getGameSettings(MAP_DATA);
-export let CELL_SIZE = MAP_DATA.world.cellSize;
+const INITIAL_SETTINGS = getGameSettings(GAME_DATA);
+export let CELL_SIZE = GAME_DATA.world.cellSize;
 export let GAME_SPEED_MULTIPLIER = INITIAL_SETTINGS.gameSpeedMultiplier;
-export let WORLD_TILES_X = MAP_DATA.world.tilesX;
-export let WORLD_TILES_Y = MAP_DATA.world.tilesY;
+export let WORLD_TILES_X = GAME_DATA.world.tilesX;
+export let WORLD_TILES_Y = GAME_DATA.world.tilesY;
 export let WORLD_WIDTH = WORLD_TILES_X * CELL_SIZE;
 export let WORLD_HEIGHT = WORLD_TILES_Y * CELL_SIZE;
 export let GRID_COLS = WORLD_TILES_X;
@@ -278,27 +276,27 @@ export const HERO_RADIUS = 20;
 export const MELEE_RANGE = 80;
 export const DEFAULT_RANGE = 320;
 
-export const LANE_START = MAP_DATA.lane.start;
-export const LANE_END = MAP_DATA.lane.end;
+export const LANE_START = GAME_DATA.lane.start;
+export const LANE_END = GAME_DATA.lane.end;
 
-export const BLUE_FOUNTAIN = MAP_DATA.buildings.fountains.blue;
-export const RED_FOUNTAIN = MAP_DATA.buildings.fountains.red;
-export const BLUE_FORGE_POS = MAP_DATA.buildings.forges.blue;
-export const RED_FORGE_POS = MAP_DATA.buildings.forges.red;
+export const BLUE_FOUNTAIN = GAME_DATA.buildings.fountains.blue;
+export const RED_FOUNTAIN = GAME_DATA.buildings.fountains.red;
+export const BLUE_FORGE_POS = GAME_DATA.buildings.forges.blue;
+export const RED_FORGE_POS = GAME_DATA.buildings.forges.red;
 export let SHOP_INTERACT_RANGE = 320;
 export let MAX_HERO_ITEMS = 4;
 export let RECALL_DURATION = INITIAL_SETTINGS.recallDuration;
-export const BLUE_TOWER_POS = MAP_DATA.buildings.towers.blue;
-export const RED_TOWER_POS = MAP_DATA.buildings.towers.red;
+export const BLUE_TOWER_POS = GAME_DATA.buildings.towers.blue;
+export const RED_TOWER_POS = GAME_DATA.buildings.towers.red;
 
-export let GOLD_MINE_CAPTURE_RADIUS = MAP_DATA.goldMine.captureRadius;
-export let GOLD_MINE_RING_RADIUS = MAP_DATA.goldMine.ringRadius;
+export let GOLD_MINE_CAPTURE_RADIUS = GAME_DATA.goldMine.captureRadius;
+export let GOLD_MINE_RING_RADIUS = GAME_DATA.goldMine.ringRadius;
 export let GOLD_MINE_CAPTURE_TIME = INITIAL_SETTINGS.goldMineCaptureTime;
 export let GOLD_MINE_COOLDOWN = INITIAL_SETTINGS.goldMineCooldown;
 export let GOLD_MINE_BONUS_GOLD = INITIAL_SETTINGS.goldMineBonusGold;
 export let GOLD_MINE_BONUS_XP = INITIAL_SETTINGS.goldMineBonusXp;
 
-export const JUNGLE_CAMPS = MAP_DATA.camps;
+export const JUNGLE_CAMPS = GAME_DATA.camps;
 
 export function cloneGameData(source: GameData): GameData {
   const copy = JSON.parse(JSON.stringify(source)) as GameData;
@@ -310,14 +308,14 @@ export function cloneGameData(source: GameData): GameData {
 
 export function applyGameData(next: GameData): void {
   const nextSettings = getGameSettings(next);
-  MAP_DATA.id = next.id;
-  MAP_DATA.name = next.name;
-  MAP_DATA.description = next.description;
-  MAP_DATA.thumbSprite = next.thumbSprite;
-  MAP_DATA.world = { ...next.world };
-  MAP_DATA.goldMine = { ...next.goldMine };
-  MAP_DATA.settings = next.settings ? { ...next.settings } : undefined;
-  MAP_DATA.propDrawSizes = next.propDrawSizes
+  GAME_DATA.id = next.id;
+  GAME_DATA.name = next.name;
+  GAME_DATA.description = next.description;
+  GAME_DATA.thumbSprite = next.thumbSprite;
+  GAME_DATA.world = { ...next.world };
+  GAME_DATA.goldMine = { ...next.goldMine };
+  GAME_DATA.settings = next.settings ? { ...next.settings } : undefined;
+  GAME_DATA.propDrawSizes = next.propDrawSizes
     ? (JSON.parse(JSON.stringify(next.propDrawSizes)) as Record<
         string,
         { width: number; height: number }
@@ -351,48 +349,48 @@ export function applyGameData(next: GameData): void {
   GOLD_MINE_BONUS_GOLD = nextSettings.goldMineBonusGold;
   GOLD_MINE_BONUS_XP = nextSettings.goldMineBonusXp;
 
-  MAP_DATA.atlasLayout = next.atlasLayout
+  GAME_DATA.atlasLayout = next.atlasLayout
     ? (JSON.parse(JSON.stringify(next.atlasLayout)) as SpriteCollectionManifest)
     : undefined;
-  MAP_DATA.atlasImageDataUrl =
+  GAME_DATA.atlasImageDataUrl =
     typeof next.atlasImageDataUrl === 'string' &&
     next.atlasImageDataUrl.startsWith('data:image/png;base64,')
       ? next.atlasImageDataUrl
       : undefined;
-  setGameAtlasSheet(MAP_DATA.atlasImageDataUrl, MAP_DATA.atlasLayout);
-  MAP_DATA.customSprites = next.customSprites ? { ...next.customSprites } : undefined;
-  setGameCustomSprites(MAP_DATA.customSprites);
-  MAP_DATA.colorPalette = next.colorPalette ? [...next.colorPalette] : undefined;
-  MAP_DATA.terrain = [...next.terrain];
-  MAP_DATA.fog = next.fog ? [...next.fog] : undefined;
-  MAP_DATA.terrainLegend.splice(
+  setGameAtlasSheet(GAME_DATA.atlasImageDataUrl, GAME_DATA.atlasLayout);
+  GAME_DATA.customSprites = next.customSprites ? { ...next.customSprites } : undefined;
+  setGameCustomSprites(GAME_DATA.customSprites);
+  GAME_DATA.colorPalette = next.colorPalette ? [...next.colorPalette] : undefined;
+  GAME_DATA.terrain = [...next.terrain];
+  GAME_DATA.fog = next.fog ? [...next.fog] : undefined;
+  GAME_DATA.terrainLegend.splice(
     0,
-    MAP_DATA.terrainLegend.length,
+    GAME_DATA.terrainLegend.length,
     ...next.terrainLegend.map((entry) => ({
       ...entry,
       variants: Array.isArray(entry.variants) ? [...entry.variants] : [],
     }))
   );
-  MAP_DATA.props = next.props ? [...next.props] : undefined;
-  MAP_DATA.propsLegend = next.propsLegend
+  GAME_DATA.props = next.props ? [...next.props] : undefined;
+  GAME_DATA.propsLegend = next.propsLegend
     ? next.propsLegend.map((entry) => ({ ...entry }))
     : undefined;
-  MAP_DATA.debris = next.debris ? [...next.debris] : undefined;
-  MAP_DATA.debrisLegend = next.debrisLegend
+  GAME_DATA.debris = next.debris ? [...next.debris] : undefined;
+  GAME_DATA.debrisLegend = next.debrisLegend
     ? next.debrisLegend.map((entry) => ({ ...entry }))
     : undefined;
-  MAP_DATA.obstacles = next.obstacles ? next.obstacles.map((o) => ({ ...o })) : undefined;
-  MAP_DATA.floorDebris = next.floorDebris ? next.floorDebris.map((d) => ({ ...d })) : undefined;
-  MAP_DATA.buildings.landmarks = Array.isArray(next.buildings.landmarks)
+  GAME_DATA.obstacles = next.obstacles ? next.obstacles.map((o) => ({ ...o })) : undefined;
+  GAME_DATA.floorDebris = next.floorDebris ? next.floorDebris.map((d) => ({ ...d })) : undefined;
+  GAME_DATA.buildings.landmarks = Array.isArray(next.buildings.landmarks)
     ? next.buildings.landmarks.map((building) => ({ ...building }))
     : [];
-  MAP_DATA.editorLayers = next.editorLayers
-    ? (JSON.parse(JSON.stringify(next.editorLayers)) as MapEditorLayerSettings)
+  GAME_DATA.editorLayers = next.editorLayers
+    ? (JSON.parse(JSON.stringify(next.editorLayers)) as EditorLayerSettings)
     : undefined;
-  MAP_DATA.proceduralObjects = next.proceduralObjects?.map((item) => ({ ...item }));
-  MAP_DATA.camps.splice(
+  GAME_DATA.proceduralObjects = next.proceduralObjects?.map((item) => ({ ...item }));
+  GAME_DATA.camps.splice(
     0,
-    MAP_DATA.camps.length,
+    GAME_DATA.camps.length,
     ...(Array.isArray(next.camps) ? next.camps.map((c) => ({ ...c })) : [])
   );
   const syncBuildingPoint = <T extends { deleted?: boolean }>(target: T, source: T) => {
@@ -406,59 +404,59 @@ export function applyGameData(next: GameData): void {
   syncBuildingPoint(RED_FORGE_POS, next.buildings.forges.red);
   syncBuildingPoint(BLUE_TOWER_POS, next.buildings.towers.blue);
   syncBuildingPoint(RED_TOWER_POS, next.buildings.towers.red);
-  delete (MAP_DATA.buildings as unknown as Record<string, unknown>).centerPlaza;
-  Object.assign(MAP_DATA.lane.start, next.lane.start);
-  Object.assign(MAP_DATA.lane.end, next.lane.end);
-  MAP_DATA.lane.halfWidth = next.lane.halfWidth;
-  MAP_DATA.pathfinding = {
+  delete (GAME_DATA.buildings as unknown as Record<string, unknown>).centerPlaza;
+  Object.assign(GAME_DATA.lane.start, next.lane.start);
+  Object.assign(GAME_DATA.lane.end, next.lane.end);
+  GAME_DATA.lane.halfWidth = next.lane.halfWidth;
+  GAME_DATA.pathfinding = {
     ...next.pathfinding,
     cellSize: CELL_SIZE,
   };
-  MAP_DATA.paths = next.paths ? getGamePaths(next) : undefined;
-  MAP_DATA.unitOverrides = next.unitOverrides
-    ? (JSON.parse(JSON.stringify(next.unitOverrides)) as Record<string, MapUnitOverride>)
+  GAME_DATA.paths = next.paths ? getGamePaths(next) : undefined;
+  GAME_DATA.unitOverrides = next.unitOverrides
+    ? (JSON.parse(JSON.stringify(next.unitOverrides)) as Record<string, UnitOverride>)
     : undefined;
-  MAP_DATA.customUnits = next.customUnits
+  GAME_DATA.customUnits = next.customUnits
     ? next.customUnits.map((unit) => ({ ...unit }))
     : undefined;
-  MAP_DATA.removedPaletteUnitIds = next.removedPaletteUnitIds
+  GAME_DATA.removedPaletteUnitIds = next.removedPaletteUnitIds
     ? [...next.removedPaletteUnitIds]
     : undefined;
-  MAP_DATA.actions = next.actions ? cloneGameActionRules(next.actions) : undefined;
-  MAP_DATA.audioSamples = next.audioSamples
+  GAME_DATA.actions = next.actions ? cloneGameActionRules(next.actions) : undefined;
+  GAME_DATA.audioSamples = next.audioSamples
     ? (JSON.parse(JSON.stringify(next.audioSamples)) as GameData['audioSamples'])
     : undefined;
-  sfx.registerGameSamples(MAP_DATA.audioSamples);
-  MAP_DATA.soundtrack = next.soundtrack
+  sfx.registerGameSamples(GAME_DATA.audioSamples);
+  GAME_DATA.soundtrack = next.soundtrack
     ? (JSON.parse(JSON.stringify(next.soundtrack)) as GameData['soundtrack'])
     : undefined;
-  sfx.setSoundtrack(MAP_DATA.soundtrack);
-  MAP_DATA.frameAnimations = next.frameAnimations
+  sfx.setSoundtrack(GAME_DATA.soundtrack);
+  GAME_DATA.frameAnimations = next.frameAnimations
     ? (JSON.parse(JSON.stringify(next.frameAnimations)) as GameData['frameAnimations'])
     : undefined;
-  MAP_DATA.scriptsZip =
+  GAME_DATA.scriptsZip =
     typeof next.scriptsZip === 'string' && next.scriptsZip.length > 0
       ? next.scriptsZip
       : undefined;
-  MAP_DATA.scripts = next.scripts ? cloneGameScripts(next.scripts) : undefined;
-  MAP_DATA.uiFlow = next.uiFlow ? cloneUiFlowGraph(next.uiFlow) : undefined;
-  MAP_DATA.controlBindings = next.controlBindings
+  GAME_DATA.scripts = next.scripts ? cloneGameScripts(next.scripts) : undefined;
+  GAME_DATA.uiFlow = next.uiFlow ? cloneUiFlowGraph(next.uiFlow) : undefined;
+  GAME_DATA.controlBindings = next.controlBindings
     ? (JSON.parse(JSON.stringify(next.controlBindings)) as GameData['controlBindings'])
     : undefined;
-  MAP_DATA.data = next.data
+  GAME_DATA.data = next.data
     ? (JSON.parse(JSON.stringify(next.data)) as GameData['data'])
     : undefined;
   const resolvedPlayers = next.playerConfigs ?? next.heroConfigs;
-  MAP_DATA.playerConfigs = resolvedPlayers
+  GAME_DATA.playerConfigs = resolvedPlayers
     ? (JSON.parse(JSON.stringify(resolvedPlayers)) as GameData['playerConfigs'])
     : undefined;
-  delete MAP_DATA.heroConfigs;
-  MAP_DATA.shopItems = next.shopItems
+  delete GAME_DATA.heroConfigs;
+  GAME_DATA.shopItems = next.shopItems
     ? (JSON.parse(JSON.stringify(next.shopItems)) as GameData['shopItems'])
     : undefined;
   const mergedCreeps = next.unitsTemplate?.creeps ?? next.creepTemplates;
   const mergedMinions = next.unitsTemplate?.minions ?? next.minionTemplates;
-  MAP_DATA.unitsTemplate =
+  GAME_DATA.unitsTemplate =
     mergedCreeps || mergedMinions
       ? (JSON.parse(
           JSON.stringify({
@@ -467,9 +465,9 @@ export function applyGameData(next: GameData): void {
           })
         ) as GameData['unitsTemplate'])
       : undefined;
-  delete MAP_DATA.creepTemplates;
-  delete MAP_DATA.minionTemplates;
-  syncClosedRegionFlags(MAP_DATA);
-  syncPlayerConfigsFromGameData(MAP_DATA);
-  syncShopItemsFromGameData(MAP_DATA);
+  delete GAME_DATA.creepTemplates;
+  delete GAME_DATA.minionTemplates;
+  syncClosedRegionFlags(GAME_DATA);
+  syncPlayerConfigsFromGameData(GAME_DATA);
+  syncShopItemsFromGameData(GAME_DATA);
 }

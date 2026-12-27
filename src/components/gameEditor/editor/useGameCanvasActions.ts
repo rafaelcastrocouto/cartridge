@@ -10,20 +10,20 @@ import {
   CustomTileLayerDef,
   GameTileMap,
   getGamePaths,
-  MapCustomUnitDef,
+  CustomUnitDef,
   GameData,
-  MapEditorLayerSettings,
-  MapMirrorAxis,
+  EditorLayerSettings,
+  MirrorAxis,
   Path,
-  MapPathScatterSettings,
-  ProceduralMapObject,
+  PathScatterSettings,
+  ProceduralObject,
 } from '../../../app/constants';
 import {
   createDefaultGameActionRules,
   createEmptyGameActionRule,
   createRuleElementId,
   isPointInClosedPolygon,
-  MapActionRule,
+  ActionRule,
   RuleUnitKindFilter,
 } from '../../../app/gameActions';
 import { getSpriteDataUrl } from '../../../app/sprites';
@@ -80,7 +80,7 @@ import {
   PaletteItem,
   PlacedMapItem,
   PROP_ITEMS,
-  SelectedMapEntity,
+  SelectedEntity,
   SelectionDrag,
   syncLaneFromPaths,
   TERRAIN_ITEMS,
@@ -107,7 +107,7 @@ interface UseMapCanvasActionsParams {
   selectedBrushId: string;
   activeBrush: PaletteItem;
   mirrorSymmetry: boolean;
-  mirrorAxis: MapMirrorAxis;
+  mirrorAxis: MirrorAxis;
   showLanePath: boolean;
   hidePathLines: boolean;
   showPathRegions: boolean;
@@ -115,11 +115,11 @@ interface UseMapCanvasActionsParams {
   selectedLayerKey: LayerKey;
   selectedTileLayerId: string;
   activeTileLayerName: string;
-  layerSettings: MapEditorLayerSettings;
+  layerSettings: EditorLayerSettings;
   layersVisible: Record<LayerKey, boolean>;
   objectLayersVisible: Record<ObjectLayerKey, boolean>;
   customTileLayers: CustomTileLayerDef[];
-  customUnits: MapCustomUnitDef[];
+  customUnits: CustomUnitDef[];
   activeUnitItems: PaletteItem[];
   allEditorPaletteItems: PaletteItem[];
   visibleUnitItems: PaletteItem[];
@@ -130,11 +130,11 @@ interface UseMapCanvasActionsParams {
   visibleMapPaths: Path[];
   selectedPathId: string | null;
   selectedPathObj: Path | null;
-  activePathScatter: MapPathScatterSettings;
-  selectedPathScatteredObjects: ProceduralMapObject[];
-  mapActions: MapActionRule[];
+  activePathScatter: PathScatterSettings;
+  selectedPathScatteredObjects: ProceduralObject[];
+  mapActions: ActionRule[];
   selectedRuleId: string | null;
-  selectedRule: MapActionRule | null;
+  selectedRule: ActionRule | null;
   pickTarget: ActionPickTarget;
   atlasManifest: SpriteCollectionManifest;
   autotileSets: AutotileSetDef[];
@@ -142,8 +142,8 @@ interface UseMapCanvasActionsParams {
   imageReady: boolean;
   selectedPixelArea: ImageBox | null;
   selectedTileArea: TileArea | null;
-  selectedEntity: SelectedMapEntity;
-  boxSelectedEntities: SelectedMapEntity[];
+  selectedEntity: SelectedEntity;
+  boxSelectedEntities: SelectedEntity[];
   hoverCoords: { x: number; y: number; col: number; row: number } | null;
   selectionBox: { x1: number; y1: number; x2: number; y2: number } | null;
   snapObjectsToGrid: boolean;
@@ -194,9 +194,9 @@ interface UseMapCanvasActionsParams {
   setSelectedTileLayerId: React.Dispatch<React.SetStateAction<string>>;
   setEditorClipboard: React.Dispatch<React.SetStateAction<EditorClipboardData | null>>;
   setSelectedPathId: React.Dispatch<React.SetStateAction<string | null>>;
-  setSelectedEntity: React.Dispatch<React.SetStateAction<SelectedMapEntity>>;
-  setBoxSelectedEntities: React.Dispatch<React.SetStateAction<SelectedMapEntity[]>>;
-  setMapActions: React.Dispatch<React.SetStateAction<MapActionRule[]>>;
+  setSelectedEntity: React.Dispatch<React.SetStateAction<SelectedEntity>>;
+  setBoxSelectedEntities: React.Dispatch<React.SetStateAction<SelectedEntity[]>>;
+  setMapActions: React.Dispatch<React.SetStateAction<ActionRule[]>>;
   setSelectedRuleId: React.Dispatch<React.SetStateAction<string | null>>;
   setPickTarget: React.Dispatch<React.SetStateAction<ActionPickTarget>>;
   setEditorMode: React.Dispatch<React.SetStateAction<EditorMode>>;
@@ -205,7 +205,7 @@ interface UseMapCanvasActionsParams {
   setSelectedBrushId: React.Dispatch<React.SetStateAction<string>>;
   setActiveTool: React.Dispatch<React.SetStateAction<EditorToolId>>;
   setLayersVisible: React.Dispatch<React.SetStateAction<Record<LayerKey, boolean>>>;
-  setLayerSettings: React.Dispatch<React.SetStateAction<MapEditorLayerSettings>>;
+  setLayerSettings: React.Dispatch<React.SetStateAction<EditorLayerSettings>>;
   setUnitTab: React.Dispatch<React.SetStateAction<UnitTab>>;
   setObjectLayersVisible: React.Dispatch<React.SetStateAction<Record<ObjectLayerKey, boolean>>>;
   setImageSelectionBox: React.Dispatch<React.SetStateAction<ImageBox | null>>;
@@ -213,7 +213,7 @@ interface UseMapCanvasActionsParams {
     React.SetStateAction<{ x1: number; y1: number; x2: number; y2: number } | null>
   >;
   setObjectEditorItemId: React.Dispatch<React.SetStateAction<string>>;
-  setCustomUnits: React.Dispatch<React.SetStateAction<MapCustomUnitDef[]>>;
+  setCustomUnits: React.Dispatch<React.SetStateAction<CustomUnitDef[]>>;
   setRemovedPaletteUnitIds: React.Dispatch<React.SetStateAction<string[]>>;
   setHoverCoords: React.Dispatch<
     React.SetStateAction<{ x: number; y: number; col: number; row: number } | null>
@@ -351,7 +351,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
   };
 
   const updateSelectedPathScatter = (
-    updater: (current: MapPathScatterSettings) => MapPathScatterSettings
+    updater: (current: PathScatterSettings) => PathScatterSettings
   ) => {
     if (!selectedPathObj) return;
     const targetPathId = selectedPathObj.id;
@@ -453,7 +453,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
 
   const handleUpdateActionRule = (
     ruleId: string,
-    updater: (rule: MapActionRule) => MapActionRule
+    updater: (rule: ActionRule) => ActionRule
   ) => {
     setMapActions((current) => current.map((rule) => (rule.id === ruleId ? updater(rule) : rule)));
   };
@@ -482,7 +482,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
   const handleDuplicateActionRule = (ruleId: string) => {
     const source = mapActions.find((r) => r.id === ruleId);
     if (!source) return;
-    const copy: MapActionRule = {
+    const copy: ActionRule = {
       id: createRuleElementId('rule'),
       name: `${source.name} Copy`,
       enabled: source.enabled,
@@ -852,7 +852,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     }
 
     if (editorMode === 'objects') {
-      const isObjectSource = (src?: SelectedMapEntity['source']) =>
+      const isObjectSource = (src?: SelectedEntity['source']) =>
         src === 'placed' ||
         src === 'obstacle' ||
         src === 'building' ||
@@ -1150,7 +1150,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       const step = editorClipboard.pasteCount + 1;
       const offset = step * worldCellSize;
       const next = cloneSnapshot(snapshot);
-      const pastedEntities: SelectedMapEntity[] = [];
+      const pastedEntities: SelectedEntity[] = [];
 
       editorClipboard.items.forEach((item, index) => {
         let nx = Math.max(0, Math.min(worldWidth, Math.round(item.x + offset)));
@@ -1813,7 +1813,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         else delete next.paintedDebris[oldKey];
         next.paintedDebris[newKey] = debrisKind;
         commitSnapshot(next);
-        const updatedEntity: SelectedMapEntity = {
+        const updatedEntity: SelectedEntity = {
           ...selectedEntity,
           id: newKey,
           x: snappedX,
@@ -2052,7 +2052,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     }
     const tabMeta: Record<
       'heroes' | 'minions' | 'neutrals' | 'buildings',
-      Omit<MapCustomUnitDef, 'id' | 'label'> & { baseName: string }
+      Omit<CustomUnitDef, 'id' | 'label'> & { baseName: string }
     > = {
       heroes: {
         baseName: 'Custom Hero',
@@ -2100,7 +2100,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     const meta = tabMeta[unitTab];
     const existingCount = customUnits.filter((unit) => unit.unitTab === unitTab).length + 1;
     const id = `custom_${meta.paletteKind}_${Date.now().toString(36).slice(-5)}_${existingCount}`;
-    const newUnit: MapCustomUnitDef = {
+    const newUnit: CustomUnitDef = {
       id,
       label: `${meta.baseName} ${existingCount}`,
       spriteKey: meta.spriteKey,
@@ -3081,7 +3081,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     let touchedBaseMap = false;
 
     const debrisMoves: Array<{ oldKey: string; newKey: string; kind: string }> = [];
-    const updatedEntities: SelectedMapEntity[] = [];
+    const updatedEntities: SelectedEntity[] = [];
     const draggedKeys = new Set(drag.entities.map((e) => `${e.source}:${e.id ?? ''}`));
     const mirrorTol = Math.max(24, worldCellSize * 0.65);
 
@@ -3440,7 +3440,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
   ): boolean => {
     if (activeTool !== 'select') return false;
     if (editorMode === 'objects') {
-      const isObjectSource = (src?: SelectedMapEntity['source']) =>
+      const isObjectSource = (src?: SelectedEntity['source']) =>
         src === 'placed' ||
         src === 'obstacle' ||
         src === 'building' ||
@@ -4012,7 +4012,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     }
   };
 
-  const isEntitySelectableInMode = (entity: SelectedMapEntity) => {
+  const isEntitySelectableInMode = (entity: SelectedEntity) => {
     if (
       editorMode === 'image' ||
       editorMode === 'atlas' ||
@@ -4132,7 +4132,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         return;
       }
 
-      const selectedPoints: SelectedMapEntity[] = [];
+      const selectedPoints: SelectedEntity[] = [];
       const selectedPathIds = new Set<string>();
       for (const path of currentPaths) {
         path.points.forEach((pt, idx) => {
@@ -4210,7 +4210,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     stopPainting();
   };
 
-  const handleSelectMapObject = (e: React.MouseEvent, entity: SelectedMapEntity) => {
+  const handleSelectMapObject = (e: React.MouseEvent, entity: SelectedEntity) => {
     if (e.button !== 0) return;
     if (activeTool === 'eraser') return;
     if (activeTool !== 'select') return;

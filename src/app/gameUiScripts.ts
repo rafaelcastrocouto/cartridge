@@ -5,18 +5,18 @@ import {
   UiScreenNodeDef,
 } from './uiFlow';
 
-const MAP_SCRIPTS_FOLDER_PREFIX = 'map-scripts/';
+const SCRIPTS_FOLDER_PREFIX = 'game-scripts/';
 
-export const MAP_UI_SCRIPT_FILENAME = 'ui_screens.js';
-export const MAP_UI_SCRIPT_PATH = `${MAP_SCRIPTS_FOLDER_PREFIX}${MAP_UI_SCRIPT_FILENAME}`;
+export const GAME_UI_SCRIPT_FILENAME = 'ui_screens.js';
+export const GAME_UI_SCRIPT_PATH = `${SCRIPTS_FOLDER_PREFIX}${GAME_UI_SCRIPT_FILENAME}`;
 
-const FLOW_MARKER_START = '// @2dmoba-map-ui-flow:start';
-const FLOW_MARKER_END = '// @2dmoba-map-ui-flow:end';
+const FLOW_MARKER_START = '// @moba-ui-flow:start';
+const FLOW_MARKER_END = '// @moba-ui-flow:end';
 
-function materializeMapScreenWithDom(screen: UiScreenNodeDef): UiScreenNodeDef {
+function materializeScreenWithDom(screen: UiScreenNodeDef): UiScreenNodeDef {
   const next: UiScreenNodeDef = {
     ...screen,
-    scope: 'map',
+    scope: 'game',
   };
   if (Array.isArray(screen.elements) && screen.elements.length > 0) {
     next.elements = JSON.parse(JSON.stringify(screen.elements));
@@ -31,12 +31,12 @@ function materializeMapScreenWithDom(screen: UiScreenNodeDef): UiScreenNodeDef {
 export function serializeGameUiFlowToScript(graph: UiFlowGraph): string {
   const mapOnly = extractGameUiFlow(graph);
   const normalized: UiFlowGraph = {
-    screens: mapOnly.screens.map(materializeMapScreenWithDom),
+    screens: mapOnly.screens.map(materializeScreenWithDom),
     connections: mapOnly.connections.map((c) => ({ ...c })),
   };
   const jsonBlock = JSON.stringify(normalized, null, 2);
 
-  return `// Map Gameplay UI Screens & Signal Handlers (${MAP_UI_SCRIPT_FILENAME})
+  return `// Map Gameplay UI Screens & Signal Handlers (${GAME_UI_SCRIPT_FILENAME})
 // Auto-synced with UI Mode for map-specific gameplay screens:
 //   - choose_hero, choose_faction, choose_stage, in_game, shop_drawer, buyback_banner, pause_modal, game_over_modal
 // Edit classes, element order, text, or custom signal hooks below.
@@ -94,8 +94,8 @@ export function ensureUiScriptEntry(
   uiFlow: UiFlowGraph
 ): Record<string, string> {
   const next: Record<string, string> = { ...(scripts ?? {}) };
-  if (!next[MAP_UI_SCRIPT_FILENAME]) {
-    next[MAP_UI_SCRIPT_FILENAME] = serializeGameUiFlowToScript(uiFlow);
+  if (!next[GAME_UI_SCRIPT_FILENAME]) {
+    next[GAME_UI_SCRIPT_FILENAME] = serializeGameUiFlowToScript(uiFlow);
   }
   return next;
 }

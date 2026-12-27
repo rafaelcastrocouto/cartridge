@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import {
   buildProjectFileTree,
-  MAP_SCRIPTS_FOLDER_PREFIX,
+  SCRIPTS_FOLDER_PREFIX,
   ProjectZipStore,
   ScriptTreeNode,
 } from './projectZipStore';
@@ -49,19 +49,19 @@ export const ScriptFileTreeBox: React.FC<ScriptFileTreeBoxProps> = ({
   void scriptRevision;
   const [search, setSearch] = useState('');
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({
-    'map-scripts': true,
+    'game-scripts': true,
     src: true,
     'src/components': true,
     'src/app': true,
     maps: true,
   });
   const [showAssets, setShowAssets] = useState(false);
-  const [newFileDraft, setNewFileDraft] = useState('map-scripts/custom_rules.js');
+  const [newFileDraft, setNewFileDraft] = useState('game-scripts/custom_rules.js');
   const [newFileError, setNewFileError] = useState('');
 
   const allEditablePaths = editGame
     ? store.getEditablePaths()
-    : store.getEditablePaths().filter((p) => p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX));
+    : store.getEditablePaths().filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX));
   const binaryAssetPaths = editGame ? store.getBinaryAssetPaths() : [];
   const modifiedSet = new Set(store.getModifiedPaths());
 
@@ -212,7 +212,7 @@ export const ScriptFileTreeBox: React.FC<ScriptFileTreeBoxProps> = ({
                 setNewFileDraft(e.target.value);
                 if (newFileError) setNewFileError('');
               }}
-              placeholder={editGame ? 'src/custom/helper.ts' : 'map-scripts/custom_rules.js'}
+              placeholder={editGame ? 'src/custom/helper.ts' : 'game-scripts/custom_rules.js'}
               aria-label="New file path"
               autoFocus
               className="rpg-well flex-1 min-w-0 px-1.5 py-1 text-[9px] font-mono text-[#ffe9b3]"

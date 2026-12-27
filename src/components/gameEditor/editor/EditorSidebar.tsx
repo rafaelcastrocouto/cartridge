@@ -11,21 +11,21 @@ import {
   CustomTileLayerDef,
   FrameKeyframe,
   GameTileMap,
-  MapAudioSample,
-  MapAudioSampleSynthParams,
-  MapControlBindings,
+  AudioSample,
+  AudioSampleSynthParams,
+  ControlBindings,
   GameData,
-  MapEditorLayerSettings,
-  MapFrameAnimation,
-  MapFrameAnimationLibrary,
-  MapMidiInstrument,
-  MapMidiSong,
+  EditorLayerSettings,
+  FrameAnimation,
+  FrameAnimationLibrary,
+  MidiInstrument,
+  MidiSong,
   Path,
-  MapPathScatterSettings,
-  MapSoundtrack,
-  MapTerrainTileLayerSettings,
+  PathScatterSettings,
+  GameSoundtrack,
+  TerrainTileLayerSettings,
   MidiQuantizeGrid,
-  ProceduralMapObject,
+  ProceduralObject,
   TileMapProjection,
 } from '../../../app/constants';
 import {
@@ -34,7 +34,7 @@ import {
   FrameKeyframeInspector,
   FramePropertiesSection,
 } from '../frame';
-import { MapActionRule } from '../../../app/gameActions';
+import { ActionRule } from '../../../app/gameActions';
 import type { ParticleEmitterConfig } from '../../../app/particles';
 import {
   UiDomElementDef,
@@ -93,7 +93,7 @@ import {
   SampleSynthControlsPanel,
 } from '../sample';
 import {
-  MAP_SCRIPTS_FOLDER_PREFIX,
+  SCRIPTS_FOLDER_PREFIX,
   ProjectZipStore,
   ScriptFileTreeBox,
   ScriptLayerOptions,
@@ -108,7 +108,7 @@ import {
   TilesPalettePanel,
 } from '../tiles';
 import {
-  type MapHudContext,
+  type HudContext,
   UiConnectionsPanel,
   UiDomTreePanel,
   UiLayerOptions,
@@ -127,7 +127,7 @@ import {
   ObjectOverride,
   PaletteItem,
   PROP_ITEMS,
-  SelectedMapEntity,
+  SelectedEntity,
   TILE_MODE_ITEMS,
   UnitTab,
 } from '../types';
@@ -151,8 +151,8 @@ interface EditorSidebarProps {
   worldHeight: number;
   canDeleteSelected: boolean;
   selectedIconUrl: string;
-  selectedEntity: SelectedMapEntity;
-  boxSelectedEntities: SelectedMapEntity[];
+  selectedEntity: SelectedEntity;
+  boxSelectedEntities: SelectedEntity[];
   activeSpriteCollection: 'map' | 'game';
   mapSpriteCount: number;
   gameSpriteCount: number;
@@ -175,9 +175,9 @@ interface EditorSidebarProps {
   currentImageLayers: ImageSpriteLayer[];
   activeImageLayerId: string;
   imageSpriteSearch: string;
-  selectedRule: MapActionRule | null;
+  selectedRule: ActionRule | null;
   selectedRuleId: string | null;
-  mapActions: MapActionRule[];
+  mapActions: ActionRule[];
   pickTarget: ActionPickTarget;
   selectedPathId: string | null;
   selectedPathObj: Path | null;
@@ -188,7 +188,7 @@ interface EditorSidebarProps {
   showPathRegions: boolean;
   showFlowArrows: boolean;
   snapObjectsToGrid: boolean;
-  layerSettings: MapEditorLayerSettings;
+  layerSettings: EditorLayerSettings;
   layersVisible: Record<LayerKey, boolean>;
   selectedTileLayerId: string;
   tileMaps?: GameTileMap[];
@@ -197,15 +197,15 @@ interface EditorSidebarProps {
   customTileLayers: CustomTileLayerDef[];
   baseStoneCells: Array<{ col: number; row: number }>;
   activeTileLayerName: string;
-  activeTileLayerSettings: MapTerrainTileLayerSettings;
+  activeTileLayerSettings: TerrainTileLayerSettings;
   availableTileIds: string[];
   allTileItems: PaletteItem[];
   grassTerrainItems: PaletteItem[];
   stoneTerrainItems: PaletteItem[];
   autotileSpriteKeys: Array<{ key: string; label: string }>;
   tileSpriteUrls: Record<string, string>;
-  activePathScatter: MapPathScatterSettings;
-  selectedPathScatteredObjects: ProceduralMapObject[];
+  activePathScatter: PathScatterSettings;
+  selectedPathScatteredObjects: ProceduralObject[];
   unitTab: UnitTab;
   objectLayersVisible: Record<ObjectLayerKey, boolean>;
   objectLayerCounts: Record<ObjectLayerKey, number>;
@@ -232,7 +232,7 @@ interface EditorSidebarProps {
     h: number;
   }) => { ok: boolean; error?: string };
   onDeleteCollectionSprites: (keys: string[]) => void;
-  onCopyGameSpritesToMap: (keys: string[]) => void;
+  onCopySpritesToGame: (keys: string[]) => void;
   onRenameAtlasSprite: (oldKey: string, rawNewKey: string) => { ok: boolean; error?: string };
   onChangeAtlasSpritesCategory: (keys: string[], category: SpriteCategory) => void;
   onFlipBatchHorizontal: () => void;
@@ -247,7 +247,7 @@ interface EditorSidebarProps {
     rimColor: string;
   }) => { ok: boolean; error?: string; setId?: string };
   onSelectImageSpriteKey: (key: string, msg?: string) => void;
-  onUpdateActionRule: (ruleId: string, updater: (rule: MapActionRule) => MapActionRule) => void;
+  onUpdateActionRule: (ruleId: string, updater: (rule: ActionRule) => ActionRule) => void;
   onDuplicateActionRule: (ruleId: string) => void;
   onCancelPick: () => void;
   onUpdateSelectedTile: (itemId: string) => void;
@@ -320,7 +320,7 @@ interface EditorSidebarProps {
   onExportAtlasJson: () => void;
   onUpdateTerrainSettings: (
     layerId: string,
-    updater: (cur: MapTerrainTileLayerSettings) => MapTerrainTileLayerSettings
+    updater: (cur: TerrainTileLayerSettings) => TerrainTileLayerSettings
   ) => void;
   onSnapPathsToGridChange: (value: boolean) => void;
   onShowLanePathChange: (value: boolean) => void;
@@ -336,11 +336,11 @@ interface EditorSidebarProps {
   onRemoveLayerSprite: (layerId: string, spriteId: string) => void;
   onSelectAutotileSet: (layerId: string, setId: string) => void;
   onUpdatePathSettings: (
-    updater: (cur: MapEditorLayerSettings['path']) => MapEditorLayerSettings['path']
+    updater: (cur: EditorLayerSettings['path']) => EditorLayerSettings['path']
   ) => void;
   onApplyPathPaint: () => void;
   onUpdateSelectedPathScatter: (
-    updater: (cur: MapPathScatterSettings) => MapPathScatterSettings
+    updater: (cur: PathScatterSettings) => PathScatterSettings
   ) => void;
   onReseedScatter: () => void;
   onStampScatteredUnits: () => void;
@@ -370,14 +370,14 @@ interface EditorSidebarProps {
   onExportProjectZip: () => void;
   onExportStandaloneIndex: () => void;
   onTriggerImportZip: () => void;
-  onSyncActiveMapJson: () => void;
+  onSyncActiveGameJson: () => void;
   onSyncUiJson: () => void;
-  onCreateStarterMapScript: () => void;
+  onCreateStarterGameScript: () => void;
   uiFlow: UiFlowGraph;
   allUiScreens?: UiScreenNodeDef[];
-  controlBindings?: MapControlBindings;
-  mapHudContext?: MapHudContext;
-  onUpdateControlBindings?: (next: MapControlBindings) => void;
+  controlBindings?: ControlBindings;
+  hudContext?: HudContext;
+  onUpdateControlBindings?: (next: ControlBindings) => void;
   selectedUiScreenId: string | null;
   editingUiScreenId: string | null;
   selectedUiDomElementId: string | null;
@@ -416,10 +416,10 @@ interface EditorSidebarProps {
   onAutoLayoutUiFlow: () => void;
   onResetDefaultUiFlow: () => void;
   onClearUiSignalLog: () => void;
-  audioSamples: MapAudioSample[];
-  selectedSample: MapAudioSample | null;
+  audioSamples: AudioSample[];
+  selectedSample: AudioSample | null;
   selectedSampleId: string | null;
-  sampleSynth: MapAudioSampleSynthParams;
+  sampleSynth: AudioSampleSynthParams;
   isBakingSample: boolean;
   onSelectSample: (sampleId: string) => void;
   onCreateSynthSample: () => void;
@@ -428,20 +428,20 @@ interface EditorSidebarProps {
   onDeleteSample: (sampleId: string) => void;
   onRenameSample: (sampleId: string, name: string) => void;
   onPlaySampleById: (sampleId: string) => void;
-  onUpdateSampleMeta: (sampleId: string, patch: Partial<Pick<MapAudioSample, 'id' | 'name'>>) => void;
-  onChangeSampleSynth: (next: MapAudioSampleSynthParams) => void;
-  onApplySamplePreset: (presetId: string, synth: MapAudioSampleSynthParams) => void;
+  onUpdateSampleMeta: (sampleId: string, patch: Partial<Pick<AudioSample, 'id' | 'name'>>) => void;
+  onChangeSampleSynth: (next: AudioSampleSynthParams) => void;
+  onApplySamplePreset: (presetId: string, synth: AudioSampleSynthParams) => void;
   onBakeSelectedSampleToWebm: () => void;
   onDownloadSelectedSampleWebm: () => void;
   onTriggerImportAudioFile: () => void;
-  soundtrack: MapSoundtrack;
-  midiSong: MapMidiSong;
+  soundtrack: GameSoundtrack;
+  midiSong: MidiSong;
   midiActiveInstrumentId: string;
-  onUpdateMidiSong: (updater: (cur: MapMidiSong) => MapMidiSong) => void;
+  onUpdateMidiSong: (updater: (cur: MidiSong) => MidiSong) => void;
   onToggleSoundtrackAutoPlay: (autoPlay: boolean) => void;
   onClearMidiSongNotes: () => void;
   onSelectMidiSong: (songId: string) => void;
-  onSetMapSoundtrackSong: (songId: string) => void;
+  onSetGameSoundtrackSong: (songId: string) => void;
   onCreateMidiSong: () => void;
   onDuplicateMidiSong: (songId: string) => void;
   onDeleteMidiSong: (songId: string) => void;
@@ -456,11 +456,11 @@ interface EditorSidebarProps {
   onDeleteMidiInstrument: (instrumentId: string) => void;
   onUpdateMidiInstrument: (
     instrumentId: string,
-    patch: Partial<MapMidiInstrument>
+    patch: Partial<MidiInstrument>
   ) => void;
   onAuditionMidiInstrument: (instrumentId: string) => void;
-  frameAnimationsLibrary: MapFrameAnimationLibrary;
-  activeFrameAnimation: MapFrameAnimation | null;
+  frameAnimationsLibrary: FrameAnimationLibrary;
+  activeFrameAnimation: FrameAnimation | null;
   selectedFrameTrackId: string | null;
   selectedFrameKeyframeId: string | null;
   frameShowGrid: boolean;
@@ -472,7 +472,7 @@ interface EditorSidebarProps {
   onRestoreBuiltinIdleAttack: () => void;
   onUpdateFrameAnimationMeta: (
     animId: string,
-    patch: Partial<Pick<MapFrameAnimation, 'name' | 'unitId' | 'duration' | 'step' | 'fps' | 'loopMode' | 'autoplay'>>
+    patch: Partial<Pick<FrameAnimation, 'name' | 'unitId' | 'duration' | 'step' | 'fps' | 'loopMode' | 'autoplay'>>
   ) => void;
   onToggleFrameGrid: () => void;
   onToggleFrameSnap: () => void;
@@ -583,7 +583,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   onSetSelectedSpriteKeys,
   onCreateCollectionSprite,
   onDeleteCollectionSprites,
-  onCopyGameSpritesToMap,
+  onCopySpritesToGame,
   onRenameAtlasSprite,
   onChangeAtlasSpritesCategory,
   onFlipBatchHorizontal,
@@ -689,13 +689,13 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   onExportProjectZip,
   onExportStandaloneIndex,
   onTriggerImportZip,
-  onSyncActiveMapJson,
+  onSyncActiveGameJson,
   onSyncUiJson,
-  onCreateStarterMapScript,
+  onCreateStarterGameScript,
   uiFlow,
   allUiScreens,
   controlBindings,
-  mapHudContext,
+  hudContext,
   onUpdateControlBindings,
   selectedUiScreenId,
   editingUiScreenId,
@@ -752,7 +752,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   onToggleSoundtrackAutoPlay,
   onClearMidiSongNotes,
   onSelectMidiSong,
-  onSetMapSoundtrackSong,
+  onSetGameSoundtrackSong,
   onCreateMidiSong,
   onDuplicateMidiSong,
   onDeleteMidiSong,
@@ -804,7 +804,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   const scopedAtlasSprites = editGame ? combinedSprites : atlasManifest.sprites;
   const scopedScriptModifiedCount = editGame
     ? scriptStore.getModifiedPaths().length
-    : scriptStore.getModifiedPaths().filter((p) => p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)).length;
+    : scriptStore.getModifiedPaths().filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX)).length;
 
   return (
   <aside className="rpg-panel p-2.5 col-span-2 lg:col-span-1 flex flex-col sm:grid sm:grid-cols-2 lg:flex lg:flex-col gap-3 min-h-[540px] lg:min-h-0 lg:h-full overflow-y-auto overflow-x-hidden">
@@ -871,7 +871,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             atlasSprites={scopedAtlasSprites}
             editGame={editGame}
             controlBindings={controlBindings}
-            mapHudContext={mapHudContext}
+            hudContext={hudContext}
             onUpdateControlBindings={onUpdateControlBindings}
             onUpdateScreen={onUpdateUiScreen}
             onEditScreen={onEditUiScreen}
@@ -916,8 +916,8 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               onSelectEditorMode('image');
             }}
             onDeleteSprites={onDeleteCollectionSprites}
-            onCopyGameSpritesToMap={
-              editGame && activeSpriteCollection === 'game' ? onCopyGameSpritesToMap : undefined
+            onCopySpritesToGame={
+              editGame && activeSpriteCollection === 'game' ? onCopySpritesToGame : undefined
             }
           />
         ) : editorMode === 'frame' ? (
@@ -1141,7 +1141,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
         <TilesMapsBox
           maps={tileMaps}
           activeMapId={activeTileMapId}
-          onSelectMap={onSelectTileMap}
+          onSelectGame={onSelectTileMap}
           onCreateMap={onCreateTileMap}
           onRenameMap={onRenameTileMap}
           onDeleteMap={onDeleteTileMap}
@@ -1265,7 +1265,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
           soundtrackActiveSongId={soundtrack.activeSongId}
           layersIconUrl={icons.layers}
           onSelectSong={onSelectMidiSong}
-          onSetMapSoundtrackSong={onSetMapSoundtrackSong}
+          onSetGameSoundtrackSong={onSetGameSoundtrackSong}
           onCreateSong={onCreateMidiSong}
           onDuplicateSong={onDuplicateMidiSong}
           onDeleteSong={onDeleteMidiSong}
@@ -1458,9 +1458,9 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             onExportProjectZip={onExportProjectZip}
             onExportStandaloneIndex={onExportStandaloneIndex}
             onTriggerImportZip={onTriggerImportZip}
-            onSyncActiveMapJson={onSyncActiveMapJson}
+            onSyncActiveGameJson={onSyncActiveGameJson}
             onSyncUiJson={onSyncUiJson}
-            onCreateStarterMapScript={onCreateStarterMapScript}
+            onCreateStarterGameScript={onCreateStarterGameScript}
             onResetAllFiles={onResetAllScriptFiles}
           />
         )}
@@ -1519,7 +1519,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               selectedElementId={selectedUiDomElementId}
               editGame={editGame}
               controlBindings={controlBindings}
-              mapHudContext={mapHudContext}
+              hudContext={hudContext}
               onSelectElement={onSelectUiDomElement}
               onUpdateScreenElements={onUpdateEditingScreenElements}
             />
@@ -1554,8 +1554,8 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
           onSetSelectedSpriteKeys={onSetSelectedSpriteKeys}
           onCreateSprite={onCreateCollectionSprite}
           onDeleteSprites={onDeleteCollectionSprites}
-          onCopyGameSpritesToMap={
-            editGame && activeSpriteCollection === 'game' ? onCopyGameSpritesToMap : undefined
+          onCopySpritesToGame={
+            editGame && activeSpriteCollection === 'game' ? onCopySpritesToGame : undefined
           }
         />
       ) : editorMode === 'atlas' ? (
@@ -1575,8 +1575,8 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
           onSetSelectedSpriteKeys={onSetSelectedSpriteKeys}
           onCreateSprite={onCreateCollectionSprite}
           onDeleteSprites={onDeleteCollectionSprites}
-          onCopyGameSpritesToMap={
-            editGame && activeSpriteCollection === 'game' ? onCopyGameSpritesToMap : undefined
+          onCopySpritesToGame={
+            editGame && activeSpriteCollection === 'game' ? onCopySpritesToGame : undefined
           }
         />
       ) : editorMode === 'frame' ? (

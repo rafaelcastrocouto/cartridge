@@ -8,7 +8,7 @@ For a high-level architectural overview and the multi-genre **Games to Build** r
 
 # Part I — Game Content & Data Architecture
 
-Game content lives declaratively inside per-game folders (`games/empty/empty.json`, `games/moba/moba.json`, `games/rts/rts.json`, `games/td/td.json`, `games/chess/chess.json`, `games/tetro/tetro.json`, `games/life-sim/life-sim.json`, each paired with `<id>-sprite-collection.png/.json`), user-exported `*-map.json` files, and browser `localStorage` custom games. Global shell and Editor UI flow lives separately in `src/ui.json`. Editing or importing game JSON changes worlds, units, rules, UI flow, and custom game logic without modifying engine source code.
+Game content lives declaratively inside per-game folders (`games/empty/empty.json`, `games/moba/moba.json`, `games/rts/rts.json`, `games/td/td.json`, `games/chess/chess.json`, `games/tetro/tetro.json`, `games/life-sim/life-sim.json`, each paired with `<id>-sprite-collection.png/.json`), user-exported JSON files, and browser `localStorage` custom games. Global shell and Editor UI flow lives separately in `src/ui.json`. Editing or importing game JSON changes worlds, units, rules, UI flow, and custom game logic without modifying engine source code.
 
 ## 1. `GameData` Schema Overview (`games/<id>/<id>.json`)
 
@@ -17,7 +17,7 @@ Game content lives declaratively inside per-game folders (`games/empty/empty.jso
 | `id`, `name`, `description`, `version`, `thumbSprite` | Map identity & menu card preview | `thumbSprite` references a sprite key in `atlasLayout`. |
 | `world` | Grid dimensions | `{ cellSize, tilesX, tilesY }` (default `48px`, `68×50`). |
 | `pathfinding` | Navigation defaults | `{ cellSize, laneBoundaryDistance, heroClearance, enforceLaneBoundary }`. |
-| `settings` | Gameplay, camera, physics, fog & economy | `Partial<MapGameSettings>` (defaults merged via `getMapSettings`). |
+| `settings` | Gameplay, camera, physics, fog & economy | `Partial<GameSettings>` (defaults merged via `getSettings`). |
 | `terrain`, `terrainLegend` | Base tile grid + variant rules | ASCII `string[]` (`tilesY` rows × `tilesX` cols) + `random` / `chess` / `autotile`. |
 | `fog` | Optional Fog of War grid | ASCII `string[]` using `F` (unexplored), `H` (explored/out of range), `N` (visible). |
 | `props`, `propsLegend` | Grid-snapped props/obstacles | Compact ASCII grid + `{ character, id, radius, blocksPathfinding }`. |
@@ -25,13 +25,13 @@ Game content lives declaratively inside per-game folders (`games/empty/empty.jso
 | `buildings`, `camps`, `goldMine` | Structures & neutral camps | Fountains, forges, towers (`deleted?: boolean`), landmarks, `JungleCampDef[]`. |
 | `lane`, `paths` | Waypoints, lanes & scatter regions | `Path[]` (`points`, `closed`, `visible`, `scatter`). |
 | `proceduralObjects` | Placed heroes, minions & scattered objects | `{ id, itemId, x, y, blocksPathfinding? }[]`. |
-| `unitOverrides`, `customUnits`, `removedPaletteUnitIds` | Per-map unit stats & custom unit types | Overrides `hp`, `ad`, `armor`, `attackRange`, `sightRange`, `moveSpeed`, `spriteKey`, etc. |
-| `customSprites`, `atlasLayout`, `colorPalette` | Per-map visual assets | Base64 PNG overrides (`data:image/png;base64,...`), packed sprite rects, hex palette. |
-| `actions` | Visual trigger-condition-action rules | `MapActionRule[]` evaluated during match lifecycle. |
+| `unitOverrides`, `customUnits`, `removedPaletteUnitIds` | Per-game unit stats & custom unit types | Overrides `hp`, `ad`, `armor`, `attackRange`, `sightRange`, `moveSpeed`, `spriteKey`, etc. |
+| `customSprites`, `atlasLayout`, `colorPalette` | Per-game visual assets | Base64 PNG overrides (`data:image/png;base64,...`), packed sprite rects, hex palette. |
+| `actions` | Visual trigger-condition-action rules | `ActionRule[]` evaluated during match lifecycle. |
 | `scriptsZip` | **Custom Game Scripts (ZIP Base64)** | `"data:application/zip;base64,..."` bundling per-game JS scripts (e.g. `moba_rules.js`, `moba_heroes.js`, `moba_ai.js`), unpacked by `ScriptRuntime` (legacy `scripts` map also supported). |
 | `playerConfigs`, `shopItems`, `unitsTemplate` | Per-game roster, shop & unit templates | Genre/game-specific player stats (`playerConfigs`), store catalog (`shopItems`), and neutral/lane unit stats (`unitsTemplate: { creeps, minions }`) synced on load (`syncPlayerConfigsFromMapData`, `syncShopItemsFromMapData`). Legacy `heroConfigs`/`creepTemplates`/`minionTemplates` keys remain readable for import compatibility. All MOBA data lives exclusively in `games/moba/moba.json`. |
-| `audioSamples` | Custom Audio Samples | `MapAudioSample[]` carrying `"data:audio/webm;base64,..."` payloads and multi-oscillator / filter / ADSR recipes edited in Sample Mode and playable via `sfx.playSample()`. |
-| `soundtrack` | Custom MIDI / Sheet Soundtrack | `MapSoundtrack` storing stamp-based sheet-music songs (`MapMidiSong[]`), instrument sample links + sprite icons (`MapMidiInstrument[]`), note events, BPM, and auto-play flag edited in MIDI Mode and played by `sfx.startMusic()`. |
+| `audioSamples` | Custom Audio Samples | `AudioSample[]` carrying `"data:audio/webm;base64,..."` payloads and multi-oscillator / filter / ADSR recipes edited in Sample Mode and playable via `sfx.playSample()`. |
+| `soundtrack` | Custom MIDI / Sheet Soundtrack | `GameSoundtrack` storing stamp-based sheet-music songs (`MidiSong[]`), instrument sample links + sprite icons (`MidiInstrument[]`), note events, BPM, and auto-play flag edited in MIDI Mode and played by `sfx.startMusic()`. |
 | `uiFlow` | Optional game-scoped UI flow override | Defines game-specific screens (`choose_hero`, `shop_drawer`, `buyback_banner`, `in_game`, `pause_modal`, `game_over_modal`, etc.) & signal links merged over `src/ui.json`. |
 
 ## 2. ASCII Tile-Grid Data Convention
@@ -40,7 +40,7 @@ Whenever storing tile-aligned grid data (`terrain`, `props`, `debris`, custom ti
 - Use `encodeCustomLayerTilesToAscii` / `decodeCustomLayerTiles` (`src/app/constants/gridEncoding.ts`).
 - Reserve `{ x, y }` coordinate lists strictly for off-grid entities, landmarks, placed units, and path waypoints.
 
-## 3. `MapSettingsModal` & Map Game Settings (`MapGameSettings`)
+## 3. `MapSettingsModal` & Map Game Settings (`GameSettings`)
 
 Map-level rules configurable in JSON or via `MapSettingsModal` (`general` | `gameplay` | `economy` tabs):
 - **World & Visuals:** `name`, `description`, `thumbSprite`, `cellSize`, `tilesX`/`tilesY`, `lane.halfWidth`, `enforceLaneBoundary`, `heroClearance`, `mirrorAxis` (`diagonal_point`, `diagonal_tl_br`, `diagonal_tr_bl`, `horizontal`, `vertical`), `fogOfWar`, `fogAutotileSetId`.
@@ -49,14 +49,14 @@ Map-level rules configurable in JSON or via `MapSettingsModal` (`general` | `gam
 
 ## 4. Action Mode System (`GameData.actions`)
 
-Maps execute declarative event-driven logic via `MapActionRule[]`:
+Maps execute declarative event-driven logic via `ActionRule[]`:
 1. Events call `engine.dispatchActionTrigger(triggerType, ctx)` with `ActionTriggerContext` (`{ unit?, killer?, team?, dt?, pathId? }`).
 2. `game_start` runs at match start; `interval` & `tick` timers advance inside `update(dt)` (`actionTimerState`); `unit_spawned`, `unit_destroyed`, and `hero_respawn_ready` fire at entity lifecycle points.
 3. All `conditions[]` on a matching enabled rule must pass (`every`) before `actions[]` execute sequentially.
 
 - **Triggers (`TriggerType`):** `game_start`, `hero_respawn_ready`, `interval` (`initialDelay`, `seconds`), `unit_spawned` (`unitKind`, `targetRef`), `unit_destroyed` (`unitKind`, `targetRef`), `tick` (`seconds`).
 - **Conditions (`ConditionType`):** `always`, `team_is`, `unit_matches` (`unitKind`, `targetRef`), `mine_ready`, `entity_in_region` (polygon hit-test via `isPointInClosedPolygon` against a closed `Path`).
-- **Actions (`MapActionType`):** `spawn_hero`, `spawn_minion_wave`, `follow_path`, `update_mine_conquest`, `destroy_unit`, `end_match`, `set_region_tiles` (updates `terrain` / `action_region_*` layer + `liveTileWalkability` + `rebuildGame()`), `show_message`, `grant_gold_xp`.
+- **Actions (`ActionType`):** `spawn_hero`, `spawn_minion_wave`, `follow_path`, `update_mine_conquest`, `destroy_unit`, `end_match`, `set_region_tiles` (updates `terrain` / `action_region_*` layer + `liveTileWalkability` + `rebuildGame()`), `show_message`, `grant_gold_xp`.
 
 ## 5. Custom Game Scripts (`GameData.scriptsZip`)
 
@@ -107,7 +107,7 @@ Non-MOBA games drive the shared React HUD (`GameHud.tsx`) declaratively via `eng
 
 ### `api` Context & Persistence (`engine.scriptState`)
 - `api.state`: Persistent JSON-serializable object (`engine.scriptState`), automatically saved/restored in `exportMatchState()` / `restoreMatchState()`.
-- `api.map`: Live `MAP_DATA` reference; `api.settings`: resolved `MapGameSettings`.
+- `api.map`: Live `GAME_DATA` reference; `api.settings`: resolved `GameSettings`.
 - `api.engine`: Direct reference to `Engine` (entities, `dealDamage`, `unitsInRadius`, `spawnBurst`, `addFloatingText`, `addKillFeed`, `endMatch`, `clampWalkable`, `setHeroPath`, `findById`, `findNearestEnemy`, `findLowestHpEnemy`, `applySlow`, `applyRoot`, `applyStun`, `knockback`, `rebuildMap`).
 - `api.worldToScreen(wx, wy, viewW, viewH)`: Camera transform helper for custom rendering hooks.
 - `api.playerConfigs` (with legacy `api.heroConfigs` alias): Active game's player/hero configs loaded from `GameData.playerConfigs`.
@@ -179,7 +179,7 @@ Non-MOBA games drive the shared React HUD (`GameHud.tsx`) declaratively via `eng
         ├── gameScriptsZip.ts         # Synchronous/JSZip base64 ZIP codec (`scriptsZip`) & `resolveGameScripts`
         ├── gameUiScripts.ts          # Serialize/parse game-scoped `ui_screens.js` inside `scriptsZip`
         ├── gameOptionsStorage.ts     # Per-game persistent option values (`localStorage`)
-        ├── gameActions.ts            # MapActionRule schema, trigger/condition/action factories, default rules
+        ├── gameActions.ts            # ActionRule schema, trigger/condition/action factories, default rules
         ├── frameAnimations.ts        # Frame animation library normalization & cloning
         ├── screenTransition.ts       # Screen transition effects & presets
         ├── uiDomRuntime.ts           # Runtime resolver for custom/overridden UI DOM elements
@@ -213,20 +213,20 @@ Engine.update(dt)  ──► MapActionRules & ScriptRuntime hooks (`onUpdate`, `
    └──► hudSyncAccum >= 0.08s ─► buildHudSnapshot(engine) ─► React (GameHud.tsx / OptionsModal.tsx)
 ```
 - **Tab Visibility Auto-Pause:** `App.tsx` listens for `visibilitychange` / `blur` while playing and emits `in_game.pause_pressed`.
-- **Game Agnosticism:** `src/app/engine/` provides reusable 2D simulation primitives (world grid, JPS/flowfields, fog of war, entities, projectiles, zones, action rules, custom script host) driven by `MAP_DATA`; MOBA-only mechanics live in editable game scripts.
+- **Game Agnosticism:** `src/app/engine/` provides reusable 2D simulation primitives (world grid, JPS/flowfields, fog of war, entities, projectiles, zones, action rules, custom script host) driven by `GAME_DATA`; MOBA-only mechanics live in editable game scripts.
 
 ### B. Editor Pipeline (`src/components/gameEditor/`)
 - **11 Editor Modes:** `image` (`paint/`), `atlas` (`atlas/`), `frame` (`frame/`), `tiles` (`tiles/`), `paths` (`path/`), `objects` (`object/`), `actions` (`actions/`), `sample` (`sample/`), `midi` (`midi/`), `ui` (`ui/`), `script` (`script/`).
 - Each mode preserves its own zoom (up to `500%`) and scroll offset (UI Mode also keeps independent DOM zoom per screen via `uiDomZoomIndexByScreenId`); middle-mouse pans everywhere; `mirrorSymmetry` mirrors along `mirrorAxis`.
-- Testing a game from the editor launches its normal setup flow first (`choose_game` `map_load` signal) so editor tests match `New Game` / `Choose Game` / `Load Game`.
-- `Script Mode` mounts both workspace files and the active game's unpacked custom scripts (`map-scripts/*`) inside `ProjectZipStore`, packing/syncing edits back into `GameData.scriptsZip`, built-in `games/<id>/<id>.json` files, `src/ui.json`, `.zip` exports, and standalone `index.html`.
+- Testing a game from the editor launches its normal setup flow first (`choose_game` `game_load` signal) so editor tests match `New Game` / `Choose Game` / `Load Game`.
+- `Script Mode` mounts both workspace files and the active game's unpacked custom scripts (`game-scripts/*`) inside `ProjectZipStore`, packing/syncing edits back into `GameData.scriptsZip`, built-in `games/<id>/<id>.json` files, `src/ui.json`, `.zip` exports, and standalone `index.html`.
 
 ## 9. Classes, Singletons & Entities Reference
 
 | Class / Singleton | Location | Responsibilities & Key APIs |
 | :--- | :--- | :--- |
 | `Engine` | `src/app/engine/` | Authoritative match simulation. Owns `jps`, `obstacles`, `floorDebris`, `laneFlowFields`, `actionTimerState`, `liveTileWalkability`, `fogGrid`, `scriptRuntime`, `scriptState`, and entity arrays. Methods: `rebuildGame()`, `update(dt)`, `dispatchActionTrigger()`, `getEffectiveStats()`, `castAbility()`, `buyItem()`, `setHeroPath()`, `exportMatchState()`, `restoreMatchState()`. |
-| `ScriptRuntime` | `src/app/engine/scripts.ts` | Unpacks `MAP_DATA.scriptsZip` (`resolveGameScripts`) and runs script hooks safely inside the match loop, exposing `api` helpers and isolating per-script exceptions. |
+| `ScriptRuntime` | `src/app/engine/scripts.ts` | Unpacks `GAME_DATA.scriptsZip` (`resolveGameScripts`) and runs script hooks safely inside the match loop, exposing `api` helpers and isolating per-script exceptions. |
 | `Quadtree<T>` | `src/app/pathfinding/` | Static spatial tree (`capacity=6`, `maxDepth=6`) for O(log n) radius obstacle queries. |
 | `JumpPointFinder` | `src/app/pathfinding/` | Grid JPS pathfinder (`cols × rows`, `walkable: Uint8Array`) with LOS smoothing & `resolveCircleCollision()`. |
 | `VectorFlowField` | `src/app/pathfinding/` | Multi-target backward-BFS vector grid per `Path` + `UnitLane` for O(1) unit steering. |
@@ -241,14 +241,14 @@ Engine.update(dt)  ──► MapActionRules & ScriptRuntime hooks (`onUpdate`, `
 - **`MinionEntity`:** `kind: 'melee' | 'ranged'`, `isSummon`, `lifeTimer`, `summonOwnerId`, `lane`, `lanePointIndex`, `laneForward`, `path` (defaults synced from `unitsTemplate.minions`).
 - **`JungleCreepEntity` & `JungleCampDef`:** Neutral units with `homeX`/`homeY`, `aggroTargetId`, `respawnTimer`, `goldReward`, `xpReward` (defaults synced from `unitsTemplate.creeps`).
 - **`TowerEntity`:** Faction structure (`team`, `lane`, `range`, `ad`, `hp`, `targetId`, `aggroHeroId`).
-- **Structures & Ephemera:** `GoldMineState`, `MapBuildings`, `Obstacle`, `FloorDebris`, `Projectile`, `Trap`, `Zone`, `SlashEffect`, `Particle`, `FloatingText`, `KillFeedItem`.
+- **Structures & Ephemera:** `GoldMineState`, `GameBuildings`, `Obstacle`, `FloorDebris`, `Projectile`, `Trap`, `Zone`, `SlashEffect`, `Particle`, `FloatingText`, `KillFeedItem`.
 
 ## 10. Recipes for Extending the Engine & Editor
 
-- **Add a Trigger, Condition, or Action (`MapActionRule`):** Extend types + defaults in `src/app/gameActions.ts` -> validate in `src/app/gameStorage.ts` -> add hook/handler in `src/app/engine/actions.ts` -> add fields in `src/components/gameEditor/actions/`.
-- **Add a Game Setting (`MapGameSettings`):** Add field + default in `DEFAULT_MAP_SETTINGS` (`src/app/constants/gameState.ts`) -> read via `getGameSettings(GAME_DATA)` -> add control in `src/components/gameEditor/settingsModal.tsx`.
-- **Add a Unit Stat or Palette Property:** Extend `MapUnitStats` (`src/app/constants/types.ts`) -> apply in `src/app/engine/combat.ts` -> expose field in `src/components/gameEditor/object/`.
-- **Add a Tile Layer Option:** Extend `MapTerrainTileLayerSettings` / `CustomTileLayerDef` (`src/app/constants/types.ts`) -> validate in `gameStorage.ts` -> handle in `gameEditor/types.ts`, `tiles/`, `renderer/`, and `pathfinding/`.
+- **Add a Trigger, Condition, or Action (`ActionRule`):** Extend types + defaults in `src/app/gameActions.ts` -> validate in `src/app/gameStorage.ts` -> add hook/handler in `src/app/engine/actions.ts` -> add fields in `src/components/gameEditor/actions/`.
+- **Add a Game Setting (`GameSettings`):** Add field + default in `DEFAULT_SETTINGS` (`src/app/constants/gameState.ts`) -> read via `getGameSettings(GAME_DATA)` -> add control in `src/components/gameEditor/settingsModal.tsx`.
+- **Add a Unit Stat or Palette Property:** Extend `UnitStats` (`src/app/constants/types.ts`) -> apply in `src/app/engine/combat.ts` -> expose field in `src/components/gameEditor/object/`.
+- **Add a Tile Layer Option:** Extend `TerrainTileLayerSettings` / `CustomTileLayerDef` (`src/app/constants/types.ts`) -> validate in `gameStorage.ts` -> handle in `gameEditor/types.ts`, `tiles/`, `renderer/`, and `pathfinding/`.
 
 ## 11. Critical Checklists & Gotchas
 

@@ -2,7 +2,7 @@ import {
   BLUE_FOUNTAIN,
   getGamePaths,
   HERO_RADIUS,
-  MAP_DATA,
+  GAME_DATA,
   type Path,
   MELEE_RANGE,
   RED_FOUNTAIN,
@@ -102,7 +102,7 @@ export function getMinionWaypoint(
 }
 
 export function getLanePaths(): Path[] {
-  const all = getGamePaths(MAP_DATA);
+  const all = getGamePaths(GAME_DATA);
   const open = all.filter((p) => !p.closed && p.points.length >= 2);
   return open.length > 0 ? open : all.filter((p) => p.points.length > 0);
 }

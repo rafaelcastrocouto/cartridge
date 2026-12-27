@@ -15,7 +15,7 @@ export type TriggerType =
 
 export type RuleUnitKindFilter = 'any' | 'hero' | 'minion' | 'creep' | 'tower';
 
-export interface MapTriggerDef {
+export interface TriggerDef {
   id: string;
   type: TriggerType;
   initialDelay?: number;
@@ -36,7 +36,7 @@ export type ConditionType =
   | 'entity_in_region'
   | 'particle_emitting';
 
-export interface MapConditionDef {
+export interface ConditionDef {
   id: string;
   type: ConditionType;
   team?: 'blue' | 'red' | 'neutral' | 'matching';
@@ -49,7 +49,7 @@ export interface MapConditionDef {
   particleExpected?: boolean;
 }
 
-export type MapActionType =
+export type ActionType =
   | 'spawn_hero'
   | 'spawn_minion_wave'
   | 'follow_path'
@@ -62,9 +62,9 @@ export type MapActionType =
   | 'start_timer'
   | 'set_particle_emission';
 
-export interface MapActionDef {
+export interface ActionDef {
   id: string;
-  type: MapActionType;
+  type: ActionType;
   team?: 'all' | 'both' | 'blue' | 'red' | 'matching' | 'enemy_of_triggering';
   spawnMode?: 'fountain' | 'path_point' | 'coords';
   pathId?: string;
@@ -101,20 +101,20 @@ export interface MapActionDef {
   particleBurstCount?: number;
 }
 
-export interface MapActionRule {
+export interface ActionRule {
   id: string;
   name: string;
   enabled: boolean;
-  triggers: MapTriggerDef[];
-  conditions: MapConditionDef[];
-  actions: MapActionDef[];
+  triggers: TriggerDef[];
+  conditions: ConditionDef[];
+  actions: ActionDef[];
 }
 
 export function createRuleElementId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export function createDefaultTrigger(type: TriggerType = 'game_start'): MapTriggerDef {
+export function createDefaultTrigger(type: TriggerType = 'game_start'): TriggerDef {
   const id = createRuleElementId('trig');
   switch (type) {
     case 'interval':
@@ -139,7 +139,7 @@ export function createDefaultTrigger(type: TriggerType = 'game_start'): MapTrigg
   }
 }
 
-export function createDefaultCondition(type: ConditionType = 'always'): MapConditionDef {
+export function createDefaultCondition(type: ConditionType = 'always'): ConditionDef {
   const id = createRuleElementId('cond');
   switch (type) {
     case 'team_is':
@@ -162,7 +162,7 @@ export function createDefaultCondition(type: ConditionType = 'always'): MapCondi
   }
 }
 
-export function createDefaultAction(type: MapActionType = 'show_message'): MapActionDef {
+export function createDefaultAction(type: ActionType = 'show_message'): ActionDef {
   const id = createRuleElementId('act');
   switch (type) {
     case 'spawn_hero':
@@ -220,7 +220,7 @@ export function createDefaultAction(type: MapActionType = 'show_message'): MapAc
   }
 }
 
-export function createDefaultGameActionRules(): MapActionRule[] {
+export function createDefaultGameActionRules(): ActionRule[] {
   return [
     {
       id: 'rule_hero_spawn',
@@ -305,7 +305,7 @@ export function createDefaultGameActionRules(): MapActionRule[] {
   ];
 }
 
-export function createEmptyGameActionRule(index: number): MapActionRule {
+export function createEmptyGameActionRule(index: number): ActionRule {
   return {
     id: createRuleElementId('rule'),
     name: `Rule ${index}`,
@@ -316,7 +316,7 @@ export function createEmptyGameActionRule(index: number): MapActionRule {
   };
 }
 
-export function cloneGameActionRules(rules?: MapActionRule[] | null): MapActionRule[] {
+export function cloneGameActionRules(rules?: ActionRule[] | null): ActionRule[] {
   if (!rules) return [];
   return rules.map((rule) => ({
     id: rule.id,
@@ -328,7 +328,7 @@ export function cloneGameActionRules(rules?: MapActionRule[] | null): MapActionR
   }));
 }
 
-export function actionRulesRequireRegionTriggerCheck(rules?: MapActionRule[] | null): boolean {
+export function actionRulesRequireRegionTriggerCheck(rules?: ActionRule[] | null): boolean {
   if (!Array.isArray(rules) || rules.length === 0) return false;
   for (const rule of rules) {
     if (!rule?.enabled || !Array.isArray(rule.triggers)) continue;
@@ -341,7 +341,7 @@ export function actionRulesRequireRegionTriggerCheck(rules?: MapActionRule[] | n
   return false;
 }
 
-export function actionRulesRequireRegionConditionCheck(rules?: MapActionRule[] | null): boolean {
+export function actionRulesRequireRegionConditionCheck(rules?: ActionRule[] | null): boolean {
   if (!Array.isArray(rules) || rules.length === 0) return false;
   for (const rule of rules) {
     if (!rule?.enabled || !Array.isArray(rule.conditions)) continue;
@@ -354,7 +354,7 @@ export function actionRulesRequireRegionConditionCheck(rules?: MapActionRule[] |
   return false;
 }
 
-export function actionRulesRequireRegionCheck(rules?: MapActionRule[] | null): boolean {
+export function actionRulesRequireRegionCheck(rules?: ActionRule[] | null): boolean {
   return (
     actionRulesRequireRegionTriggerCheck(rules) ||
     actionRulesRequireRegionConditionCheck(rules)
@@ -376,11 +376,11 @@ export function isPointInClosedPolygon(px: number, py: number, pts: Point[]): bo
   return inside;
 }
 
-export function isValidGameActionRuleArray(raw: unknown): raw is MapActionRule[] {
+export function isValidGameActionRuleArray(raw: unknown): raw is ActionRule[] {
   if (!Array.isArray(raw)) return false;
   return raw.every((rule) => {
     if (!rule || typeof rule !== 'object') return false;
-    const r = rule as Partial<MapActionRule>;
+    const r = rule as Partial<ActionRule>;
     return (
       typeof r.id === 'string' &&
       typeof r.name === 'string' &&

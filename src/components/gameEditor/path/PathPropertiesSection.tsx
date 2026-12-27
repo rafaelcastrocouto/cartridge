@@ -3,10 +3,10 @@ import type { SpriteSheetEntry } from '../../../app/atlas';
 import { Path } from '../../../app/constants';
 import type { ParticleEmitterConfig } from '../../../app/particles';
 import { ParticleEmitterInspector } from '../shared/ParticleEmitterInspector';
-import { SelectedMapEntity } from '../types';
+import { SelectedEntity } from '../types';
 
 interface PathPropertiesSectionProps {
-  selectedEntitySource: SelectedMapEntity['source'];
+  selectedEntitySource: SelectedEntity['source'];
   selectedEntityId?: string;
   selectedPathObj: Path;
   sprites?: SpriteSheetEntry[];

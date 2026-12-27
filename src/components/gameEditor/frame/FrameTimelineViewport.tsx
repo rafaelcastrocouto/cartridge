@@ -25,7 +25,7 @@ import type {
   FrameKeyframe,
   FrameLoopMode,
   FrameTrackProperty,
-  MapFrameAnimation,
+  FrameAnimation,
 } from '../../../app/constants';
 import {
   evaluateFrameAnimationPose,
@@ -39,8 +39,8 @@ import { getSpriteDataUrl } from '../../../app/sprites';
 import type { EditorToolId } from '../types';
 
 export interface FrameTimelineViewportProps {
-  animations: MapFrameAnimation[];
-  activeAnimation: MapFrameAnimation | null;
+  animations: FrameAnimation[];
+  activeAnimation: FrameAnimation | null;
   selectedTrackId: string | null;
   selectedKeyframeId: string | null;
   activeTool: EditorToolId;
@@ -60,7 +60,7 @@ export interface FrameTimelineViewportProps {
   onDeleteAnimation: (animId: string) => void;
   onUpdateAnimationMeta: (
     animId: string,
-    patch: Partial<Pick<MapFrameAnimation, 'name' | 'duration' | 'step' | 'fps' | 'loopMode'>>
+    patch: Partial<Pick<FrameAnimation, 'name' | 'duration' | 'step' | 'fps' | 'loopMode'>>
   ) => void;
   onTogglePlay: (direction?: 1 | -1) => void;
   onStop: () => void;

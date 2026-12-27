@@ -4,8 +4,8 @@ import type {
   FrameLoopMode,
   FrameTrackProperty,
   FrameUpdateMode,
-  MapFrameAnimation,
-  MapFrameAnimationLibrary,
+  FrameAnimation,
+  FrameAnimationLibrary,
 } from './constants/types';
 
 export interface EvaluatedFramePose {
@@ -256,7 +256,7 @@ export function evaluateTrackValue(
 }
 
 export function collectTriggeredAudioEvents(
-  anim: MapFrameAnimation,
+  anim: FrameAnimation,
   prevTime: number,
   nextTime: number
 ): string[] {
@@ -279,7 +279,7 @@ export function collectTriggeredAudioEvents(
 }
 
 export function evaluateFrameAnimationPose(
-  anim: MapFrameAnimation,
+  anim: FrameAnimation,
   timeSec: number,
   fallbackSpriteKey = 'hero_heracles_blue_1'
 ): EvaluatedFramePose {
@@ -334,7 +334,7 @@ function makeHeroIdleAnimation(
   name: string,
   baseKey: string,
   unitId: string
-): MapFrameAnimation {
+): FrameAnimation {
   return {
     id,
     name,
@@ -390,7 +390,7 @@ function makeHeroAttackAnimation(
   baseKey: string,
   unitId: string,
   sfxKey: string
-): MapFrameAnimation {
+): FrameAnimation {
   return {
     id,
     name,
@@ -456,7 +456,7 @@ function makeUnitIdleAnimation(
   name: string,
   baseKey: string,
   unitId: string
-): MapFrameAnimation {
+): FrameAnimation {
   return {
     id,
     name,
@@ -502,7 +502,7 @@ function makeUnitAttackAnimation(
   duration: number,
   lungePx: number,
   sfxKey: string
-): MapFrameAnimation {
+): FrameAnimation {
   const windupTime = normalizeFrameTime(duration * 0.36);
   const peakTime = normalizeFrameTime(duration * 0.68);
   return {
@@ -552,7 +552,7 @@ function makeUnitAttackAnimation(
   };
 }
 
-export function createBuiltinIdleAndAttackAnimations(): MapFrameAnimation[] {
+export function createBuiltinIdleAndAttackAnimations(): FrameAnimation[] {
   return [
     makeHeroIdleAnimation('anim_heracles_idle', 'Heracles Idle', 'hero_heracles_blue', 'hero_heracles_blue_1'),
     makeHeroAttackAnimation('anim_heracles_attack', 'Heracles Attack', 'hero_heracles_blue', 'hero_heracles_blue_1', 'melee'),
@@ -569,7 +569,7 @@ export function createBuiltinIdleAndAttackAnimations(): MapFrameAnimation[] {
   ];
 }
 
-export function createStarterFrameAnimationLibrary(): MapFrameAnimationLibrary {
+export function createStarterFrameAnimationLibrary(): FrameAnimationLibrary {
   const animations = createBuiltinIdleAndAttackAnimations();
   return {
     activeAnimationId: animations[0]?.id ?? 'anim_heracles_idle',
@@ -577,7 +577,7 @@ export function createStarterFrameAnimationLibrary(): MapFrameAnimationLibrary {
   };
 }
 
-export function cloneFrameAnimation(anim: MapFrameAnimation): MapFrameAnimation {
+export function cloneFrameAnimation(anim: FrameAnimation): FrameAnimation {
   return {
     ...anim,
     tracks: anim.tracks.map((tr) => ({
@@ -588,8 +588,8 @@ export function cloneFrameAnimation(anim: MapFrameAnimation): MapFrameAnimation 
 }
 
 export function cloneFrameAnimationLibrary(
-  lib?: MapFrameAnimationLibrary | null
-): MapFrameAnimationLibrary | undefined {
+  lib?: FrameAnimationLibrary | null
+): FrameAnimationLibrary | undefined {
   if (!lib || !Array.isArray(lib.animations)) return undefined;
   return {
     ...(lib.activeAnimationId ? { activeAnimationId: lib.activeAnimationId } : {}),
@@ -608,9 +608,9 @@ const VALID_PROPS = new Set<string>([
   'audio',
 ]);
 
-export function isValidFrameAnimationLibrary(raw: unknown): raw is MapFrameAnimationLibrary {
+export function isValidFrameAnimationLibrary(raw: unknown): raw is FrameAnimationLibrary {
   if (!raw || typeof raw !== 'object') return false;
-  const candidate = raw as Partial<MapFrameAnimationLibrary>;
+  const candidate = raw as Partial<FrameAnimationLibrary>;
   if (!Array.isArray(candidate.animations)) return false;
   return candidate.animations.every((anim) => {
     if (!anim || typeof anim !== 'object') return false;

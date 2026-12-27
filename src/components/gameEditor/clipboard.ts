@@ -5,13 +5,13 @@ import {
   getGamePaths,
   GameData,
   Path,
-  MapPathScatterSettings,
+  PathScatterSettings,
   WORLD_HEIGHT,
   WORLD_TILES_X,
   WORLD_TILES_Y,
   WORLD_WIDTH,
 } from '../../app/constants';
-import { cloneGameActionRules, MapActionRule } from '../../app/gameActions';
+import { cloneGameActionRules, ActionRule } from '../../app/gameActions';
 import type { ImageBox } from './paint';
 import { getDefaultTileKindFromGame, TileArea } from './tiles';
 import {
@@ -24,7 +24,7 @@ import {
   PaletteItem,
   PlacedMapItem,
   PROP_ITEMS,
-  SelectedMapEntity,
+  SelectedEntity,
 } from './types';
 
 export interface ClipboardTileCell {
@@ -82,7 +82,7 @@ export type EditorClipboardData =
       name: string;
       closed: boolean;
       points: Array<{ x: number; y: number }>;
-      scatter?: MapPathScatterSettings;
+      scatter?: PathScatterSettings;
       isPartialPoints: boolean;
       pasteCount: number;
     }
@@ -94,7 +94,7 @@ export type EditorClipboardData =
     }
   | {
       mode: 'actions';
-      rule: MapActionRule;
+      rule: ActionRule;
     };
 
 export function isClipboardCompatibleWithMode(
@@ -126,9 +126,9 @@ export function collectAllEntitiesInObjectLayer(params: {
   effectiveDebrisByTile: Map<string, string>;
   objectOverrides: Record<string, ObjectOverride>;
   allPaletteItems: PaletteItem[];
-}): SelectedMapEntity[] {
+}): SelectedEntity[] {
   const { layer, baseData, snapshot, effectiveDebrisByTile, allPaletteItems } = params;
-  const result: SelectedMapEntity[] = [];
+  const result: SelectedEntity[] = [];
 
   if (layer === 'debris') {
     effectiveDebrisByTile.forEach((debrisKind, key) => {
@@ -296,7 +296,7 @@ export function collectAllEntitiesInObjectLayer(params: {
 }
 
 export function serializeEntitiesToClipboardItems(params: {
-  entities: SelectedMapEntity[];
+  entities: SelectedEntity[];
   snapshot: EditorSnapshot;
   objectOverrides: Record<string, ObjectOverride>;
   allPaletteItems: PaletteItem[];
@@ -657,8 +657,8 @@ export function pasteTilesToSnapshot(params: {
 export function copyPathsFromSelection(params: {
   mapPaths: Path[];
   selectedPathId: string | null;
-  selectedEntity: SelectedMapEntity;
-  boxSelectedEntities: SelectedMapEntity[];
+  selectedEntity: SelectedEntity;
+  boxSelectedEntities: SelectedEntity[];
 }): {
   clipboard: Extract<EditorClipboardData, { mode: 'paths' }> | null;
   pointRefsToCut: Array<{ pathId: string; pointIndex: number }>;
@@ -823,7 +823,7 @@ export function pastePathFromClipboard(params: {
   };
 }
 
-export function cloneRuleForClipboard(rule: MapActionRule): MapActionRule {
+export function cloneRuleForClipboard(rule: ActionRule): ActionRule {
   return cloneGameActionRules([rule])[0];
 }
 

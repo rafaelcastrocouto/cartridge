@@ -1,6 +1,6 @@
 import { Path } from '../../../app/constants';
 import { pointToSegmentDist } from '../../../app/pathfinding';
-import { SelectedMapEntity } from '../types';
+import { SelectedEntity } from '../types';
 
 export function isPointInPolygon(
   px: number,
@@ -20,7 +20,7 @@ export function isPointInPolygon(
   return inside;
 }
 
-export function buildPathEntity(path: Path, pathWidth: number): SelectedMapEntity {
+export function buildPathEntity(path: Path, pathWidth: number): SelectedEntity {
   const count = path.points.length;
   const cx = count > 0 ? Math.round(path.points.reduce((sum, pt) => sum + pt.x, 0) / count) : 0;
   const cy = count > 0 ? Math.round(path.points.reduce((sum, pt) => sum + pt.y, 0) / count) : 0;
@@ -37,7 +37,7 @@ export function buildPathEntity(path: Path, pathWidth: number): SelectedMapEntit
   };
 }
 
-export function buildPathPointEntity(path: Path, pointIndex: number): SelectedMapEntity {
+export function buildPathPointEntity(path: Path, pointIndex: number): SelectedEntity {
   const pt = path.points[pointIndex] ?? { x: 0, y: 0 };
   return {
     id: `${path.id}:${pointIndex}`,

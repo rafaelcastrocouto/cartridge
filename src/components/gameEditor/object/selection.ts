@@ -3,7 +3,7 @@ import {
   DEBRIS_ITEMS,
   EditorSnapshot,
   ObjectLayerKey,
-  SelectedMapEntity,
+  SelectedEntity,
 } from '../types';
 
 export function collectObjectsInSelection(params: {
@@ -18,7 +18,7 @@ export function collectObjectsInSelection(params: {
   bottom: number;
   isClick: boolean;
   hitPadding?: number;
-}): SelectedMapEntity[] {
+}): SelectedEntity[] {
   const {
     baseData,
     snapshot,
@@ -35,7 +35,7 @@ export function collectObjectsInSelection(params: {
   const intersectsSelection = (x: number, y: number, radius = 0) =>
     x + radius >= left && x - radius <= right && y + radius >= top && y - radius <= bottom;
 
-  const selected: SelectedMapEntity[] = [];
+  const selected: SelectedEntity[] = [];
 
   if (effectiveDebrisByTile && objectLayersVisible.debris) {
     const cellSize = baseData.world?.cellSize || CELL_SIZE;

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { RotateCcw, Trees } from 'lucide-react';
 import type { SpriteSheetEntry } from '../../../app/atlas';
-import { MapUnitStats } from '../../../app/constants';
+import { UnitStats } from '../../../app/constants';
 import { ParticleEmitterInspector } from '../shared/ParticleEmitterInspector';
 import { SpritePickerControl } from '../shared/SpritePickerControl';
 import {
@@ -11,7 +11,7 @@ import {
 } from '../types';
 
 const NUMERIC_STAT_FIELDS: Array<{
-  key: keyof MapUnitStats;
+  key: keyof UnitStats;
   label: string;
   min?: number;
   max?: number;
@@ -73,7 +73,7 @@ export const ObjectEditorPanel: React.FC<ObjectEditorPanelProps> = ({
   const [showSpritePicker, setShowSpritePicker] = useState(false);
   const currentOverride = objectOverrides[objectEditorItem.id];
   const defaultStats = getDefaultUnitStats(objectEditorItem);
-  const effectiveStats: MapUnitStats = {
+  const effectiveStats: UnitStats = {
     ...defaultStats,
     ...(currentOverride?.stats ?? {}),
   };
@@ -99,7 +99,7 @@ export const ObjectEditorPanel: React.FC<ObjectEditorPanelProps> = ({
     });
   };
 
-  const updateStat = <K extends keyof MapUnitStats>(key: K, value: MapUnitStats[K]) => {
+  const updateStat = <K extends keyof UnitStats>(key: K, value: UnitStats[K]) => {
     updateOverride((prev) => ({
       ...prev,
       stats: {

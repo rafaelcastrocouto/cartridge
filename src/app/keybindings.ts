@@ -1,9 +1,9 @@
 import type {
   KeyboardControlPresetId,
-  MapControlBindings,
-  MapGamepadBindingDef,
-  MapGamepadBindingGroup,
-  MapKeyBindingDef,
+  ControlBindings,
+  GamepadBindingDef,
+  GamepadBindingGroup,
+  KeyBindingDef,
 } from './constants/types';
 import { BindableAction, GamepadAction, GamepadBindings, KeyBindings } from './types';
 
@@ -95,7 +95,7 @@ export interface KeyBindingMeta {
 export interface GamepadBindingMeta {
   action: GamepadAction;
   label: string;
-  group: MapGamepadBindingGroup;
+  group: GamepadBindingGroup;
 }
 
 export const KEYBINDING_LIST: KeyBindingMeta[] = [
@@ -137,7 +137,7 @@ export const GAMEPAD_BINDING_LIST: GamepadBindingMeta[] = [
   { action: 'dpadRight', label: 'Move Right', group: 'Navigation & D-Pad' },
 ];
 
-export const DEFAULT_CONTROL_BINDINGS: MapControlBindings = {
+export const DEFAULT_CONTROL_BINDINGS: ControlBindings = {
   keyboard: KEYBINDING_LIST.map((m) => ({
     action: m.action,
     label: m.label,
@@ -152,9 +152,9 @@ export const DEFAULT_CONTROL_BINDINGS: MapControlBindings = {
   })),
 };
 
-export function cloneControlBindings(src?: MapControlBindings | null): MapControlBindings {
+export function cloneControlBindings(src?: ControlBindings | null): ControlBindings {
   const normalized = normalizeControlBindings(src);
-  const out: MapControlBindings = {
+  const out: ControlBindings = {
     keyboard: normalized.keyboard.map((item) => ({ ...item })),
     gamepad: normalized.gamepad.map((item) => ({ ...item })),
   };
@@ -164,8 +164,8 @@ export function cloneControlBindings(src?: MapControlBindings | null): MapContro
   return out;
 }
 
-export function normalizeControlBindings(src?: MapControlBindings | null): MapControlBindings {
-  const keyboardByAction = new Map<BindableAction, MapKeyBindingDef>();
+export function normalizeControlBindings(src?: ControlBindings | null): ControlBindings {
+  const keyboardByAction = new Map<BindableAction, KeyBindingDef>();
   for (const def of DEFAULT_CONTROL_BINDINGS.keyboard) {
     keyboardByAction.set(def.action, { ...def });
   }
@@ -190,7 +190,7 @@ export function normalizeControlBindings(src?: MapControlBindings | null): MapCo
     }
   }
 
-  const gamepadByAction = new Map<GamepadAction, MapGamepadBindingDef>();
+  const gamepadByAction = new Map<GamepadAction, GamepadBindingDef>();
   for (const def of DEFAULT_CONTROL_BINDINGS.gamepad) {
     gamepadByAction.set(def.action, { ...def });
   }
@@ -219,13 +219,13 @@ export function normalizeControlBindings(src?: MapControlBindings | null): MapCo
     }
   }
 
-  const result: MapControlBindings = {
+  const result: ControlBindings = {
     keyboard: DEFAULT_CONTROL_BINDINGS.keyboard.map((d) => keyboardByAction.get(d.action)!),
     gamepad: DEFAULT_CONTROL_BINDINGS.gamepad.map((d) => gamepadByAction.get(d.action)!),
   };
 
   if (src?.keyboardPresets && typeof src.keyboardPresets === 'object') {
-    const cleaned: NonNullable<MapControlBindings['keyboardPresets']> = {};
+    const cleaned: NonNullable<ControlBindings['keyboardPresets']> = {};
     for (const presetId of ['arrows_qwer', 'wasd_mouse'] as KeyboardControlPresetId[]) {
       const preset = src.keyboardPresets[presetId];
       if (!preset || typeof preset !== 'object') continue;
@@ -250,7 +250,7 @@ export function normalizeControlBindings(src?: MapControlBindings | null): MapCo
 
 export function getKeyboardPresetBindings(
   presetId: KeyboardControlPresetId,
-  controls?: MapControlBindings | null
+  controls?: ControlBindings | null
 ): KeyBindings {
   const base: KeyBindings = { ...KEYBOARD_PRESETS[presetId].bindings };
   const override = controls?.keyboardPresets?.[presetId];
@@ -267,7 +267,7 @@ export function getKeyboardPresetBindings(
 
 export function detectKeyboardPreset(
   bindings: KeyBindings,
-  controls?: MapControlBindings | null
+  controls?: ControlBindings | null
 ): KeyboardControlPresetId | null {
   const actions = Object.keys(DEFAULT_KEYBINDINGS) as BindableAction[];
   for (const presetId of ['arrows_qwer', 'wasd_mouse'] as KeyboardControlPresetId[]) {
@@ -280,7 +280,7 @@ export function detectKeyboardPreset(
 }
 
 export function getDefaultKeyBindingsFromControls(
-  controls?: MapControlBindings | null
+  controls?: ControlBindings | null
 ): KeyBindings {
   const norm = normalizeControlBindings(controls);
   const out: KeyBindings = { ...DEFAULT_KEYBINDINGS };
@@ -291,7 +291,7 @@ export function getDefaultKeyBindingsFromControls(
 }
 
 export function getDefaultGamepadBindingsFromControls(
-  controls?: MapControlBindings | null
+  controls?: ControlBindings | null
 ): GamepadBindings {
   const norm = normalizeControlBindings(controls);
   const out: GamepadBindings = { ...DEFAULT_GAMEPAD_BINDINGS };
@@ -519,7 +519,7 @@ export function saveKeyBindings(bindings: KeyBindings): void {
   }
 }
 
-export function loadGamepadBindings(): GamepadBindings {
+export function loadGlobalGamepadBindings(): GamepadBindings {
   try {
     const raw = localStorage.getItem(GAMEPAD_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_GAMEPAD_BINDINGS };
@@ -547,7 +547,7 @@ export function saveGlobalGamepadBindings(bindings: GamepadBindings): void {
 
 export function loadGameKeyBindings(
   gameId: string,
-  controls?: MapControlBindings | null
+  controls?: ControlBindings | null
 ): KeyBindings {
   const defaults = getDefaultKeyBindingsFromControls(controls);
   if (!gameId) return defaults;
@@ -576,9 +576,9 @@ export function saveGameKeyBindings(gameId: string, bindings: KeyBindings): void
   }
 }
 
-export function loadMapGamepadBindings(
+export function loadGamepadBindings(
   gameId: string,
-  controls?: MapControlBindings | null
+  controls?: ControlBindings | null
 ): GamepadBindings {
   const defaults = getDefaultGamepadBindingsFromControls(controls);
   if (!gameId) return defaults;

@@ -1,8 +1,8 @@
 import {
   CELL_SIZE,
   GameData,
-  MapEditorLayerSettings,
-  MapMirrorAxis,
+  EditorLayerSettings,
+  MirrorAxis,
   MapPattern,
   WORLD_TILES_X,
   WORLD_TILES_Y,
@@ -14,7 +14,7 @@ import {
   LayerKey,
   mirrorGridCell,
   PaletteItem,
-  SelectedMapEntity,
+  SelectedEntity,
 } from '../types';
 
 export interface TileArea {
@@ -57,10 +57,10 @@ export function buildInspectedTileEntity(params: {
   baseData: GameData;
   snapshot: EditorSnapshot;
   effectiveDebrisByTile: Map<string, string>;
-  layerSettings: MapEditorLayerSettings;
+  layerSettings: EditorLayerSettings;
   col: number;
   row: number;
-}): { entity: SelectedMapEntity; tileId: string } {
+}): { entity: SelectedEntity; tileId: string } {
   const { baseData, snapshot, effectiveDebrisByTile, layerSettings, col, row } = params;
   const cellSize = baseData.world?.cellSize || CELL_SIZE;
   const key = `${col},${row}`;
@@ -104,11 +104,11 @@ export function paintTileSnapshot(params: {
   selectedTileLayerId?: string;
   activeBrush: PaletteItem;
   mirrorSymmetry: boolean;
-  mirrorAxis?: MapMirrorAxis;
+  mirrorAxis?: MirrorAxis;
   worldTilesX?: number;
   worldTilesY?: number;
   cellSize?: number;
-}): { next: EditorSnapshot; entity: SelectedMapEntity } {
+}): { next: EditorSnapshot; entity: SelectedEntity } {
   const {
     snapshot,
     col,
@@ -189,7 +189,7 @@ export function floodFillTileSnapshot(params: {
   selectedTileLayerId?: string;
   activeBrush: PaletteItem;
   mirrorSymmetry: boolean;
-  mirrorAxis?: MapMirrorAxis;
+  mirrorAxis?: MirrorAxis;
   worldTilesX?: number;
   worldTilesY?: number;
 }): { next: EditorSnapshot | null; filledCount: number } {
@@ -298,7 +298,7 @@ export function applyTileAreaSnapshot(params: {
   selectedTileLayerId?: string;
   baseDebrisByTile: Map<string, string>;
   mirrorSymmetry: boolean;
-  mirrorAxis?: MapMirrorAxis;
+  mirrorAxis?: MirrorAxis;
   clear: boolean;
   worldTilesX?: number;
   worldTilesY?: number;

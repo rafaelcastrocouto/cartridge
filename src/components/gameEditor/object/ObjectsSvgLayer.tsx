@@ -1,12 +1,12 @@
 import React from 'react';
-import { GameData, ProceduralMapObject } from '../../../app/constants';
+import { GameData, ProceduralObject } from '../../../app/constants';
 import {
   EditorMode,
   EditorSnapshot,
   EditorToolId,
   ObjectLayerKey,
   PaletteItem,
-  SelectedMapEntity,
+  SelectedEntity,
 } from '../types';
 
 interface ObjectsSvgLayerProps {
@@ -15,8 +15,8 @@ interface ObjectsSvgLayerProps {
   objectLayersVisible: Record<ObjectLayerKey, boolean>;
   activeTool: EditorToolId;
   editorMode: EditorMode;
-  selectedEntity: SelectedMapEntity;
-  proceduralObjects: ProceduralMapObject[];
+  selectedEntity: SelectedEntity;
+  proceduralObjects: ProceduralObject[];
   allUnitItems: PaletteItem[];
   tileSpriteUrls: Record<string, string>;
   getEditorSpriteDimensions: (
@@ -32,8 +32,8 @@ interface ObjectsSvgLayerProps {
     height: number,
     pointerEvents?: React.SVGProps<SVGImageElement>['pointerEvents']
   ) => React.ReactNode;
-  isBoxSelected: (source: SelectedMapEntity['source'], id: string | undefined) => boolean;
-  onSelectMapObject: (e: React.MouseEvent, entity: SelectedMapEntity) => void;
+  isBoxSelected: (source: SelectedEntity['source'], id: string | undefined) => boolean;
+  onSelectGameObject: (e: React.MouseEvent, entity: SelectedEntity) => void;
 }
 
 export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
@@ -49,7 +49,7 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
   getEditorSpriteDimensions,
   renderMapSprite,
   isBoxSelected,
-  onSelectMapObject,
+  onSelectGameObject,
 }) => {
   const dragCursorClass =
     editorMode === 'objects' && activeTool === 'select' ? 'cursor-move' : undefined;
@@ -81,7 +81,7 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
               className={obsSelectable ? dragCursorClass : undefined}
               pointerEvents={obsSelectable ? undefined : 'none'}
               onClick={(e) =>
-                onSelectMapObject(e, {
+                onSelectGameObject(e, {
                   id: String(idx),
                   itemId: spriteKey,
                   source: 'obstacle',
@@ -123,7 +123,7 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
                 className={campSelectable ? dragCursorClass : undefined}
                 pointerEvents={campSelectable ? undefined : 'none'}
                 onClick={(e) =>
-                  onSelectMapObject(e, {
+                  onSelectGameObject(e, {
                     id: camp.id,
                     itemId: spriteKey,
                     source: 'camp',
@@ -174,7 +174,7 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
                 className={buildingSelectable ? dragCursorClass : undefined}
                 pointerEvents={buildingSelectable ? undefined : 'none'}
                 onClick={(e) =>
-                  onSelectMapObject(e, {
+                  onSelectGameObject(e, {
                     id: String(index),
                     itemId: spriteKey,
                     source: 'building',
@@ -245,7 +245,7 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
                     className={structureSelectable ? dragCursorClass : undefined}
                     pointerEvents={structureSelectable ? undefined : 'none'}
                     onClick={(e) =>
-                      onSelectMapObject(e, {
+                      onSelectGameObject(e, {
                         id,
                         itemId: spriteKey,
                         source: 'structure',
@@ -298,7 +298,7 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
               className={placedSelectable ? dragCursorClass : undefined}
               pointerEvents={placedSelectable ? undefined : 'none'}
               onClick={(e) =>
-                onSelectMapObject(e, {
+                onSelectGameObject(e, {
                   id: placed.id,
                   itemId: placed.itemId,
                   source: 'placed',

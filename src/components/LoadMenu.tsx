@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { HERO_CONFIGS, MAP_DATA } from '../app/constants';
+import { HERO_CONFIGS, GAME_DATA } from '../app/constants';
 import {
   ImportAnalysisResult,
   ImportConflict,
@@ -299,7 +299,7 @@ export const LoadMenu: React.FC<LoadMenuProps> = ({
                 const portraitSrc = heroCfg?.portrait ? getSpriteDataUrl(heroCfg.portrait) : undefined;
                 const mapLabel =
                   rec.state.mapData?.name ??
-                  (rec.meta.gameId === MAP_DATA.id ? MAP_DATA.name : rec.meta.gameId);
+                  (rec.meta.gameId === GAME_DATA.id ? GAME_DATA.name : rec.meta.gameId);
 
                 return (
                   <div

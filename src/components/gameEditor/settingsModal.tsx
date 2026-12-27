@@ -13,13 +13,13 @@ import {
 import {
   cloneGameData,
   decodeCustomLayerTiles,
-  DEFAULT_MAP_SETTINGS,
+  DEFAULT_SETTINGS,
   encodeCustomLayerTilesToAscii,
   getGameSettings,
-  MapCameraMode,
+  CameraMode,
   GameData,
-  MapGameSettings,
-  MapMirrorAxis,
+  GameSettings,
+  MirrorAxis,
 } from '../../app/constants';
 import { getSpriteDataUrl } from '../../app/sprites';
 import {
@@ -171,7 +171,7 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
     baseData.pathfinding.laneBoundaryDistance
   );
   const [heroClearance, setHeroClearance] = useState(baseData.pathfinding.heroClearance);
-  const [settings, setSettings] = useState<MapGameSettings>(() => getGameSettings(baseData));
+  const [settings, setSettings] = useState<GameSettings>(() => getGameSettings(baseData));
   const [rootEntries, setRootEntries] = useState<RootPropEntry[]>(() =>
     buildInitialRootEntries(baseData)
   );
@@ -257,11 +257,11 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
     customSprites: mergedCustomSprites,
   };
 
-  const updateSetting = <K extends keyof MapGameSettings>(key: K, value: MapGameSettings[K]) => {
+  const updateSetting = <K extends keyof GameSettings>(key: K, value: GameSettings[K]) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
   };
 
-  const applyGenrePreset = (preset: MapCameraMode) => {
+  const applyGenrePreset = (preset: CameraMode) => {
     if (preset === 'side_scroller') {
       setEnforceLaneBoundary(false);
       setSettings((prev) => ({
@@ -599,7 +599,7 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
                     <GamePreview
-                      mapData={thumbPreviewMap}
+                      gameData={thumbPreviewMap}
                       className="rpg-well w-36 h-20 shrink-0 bg-[#4f7328]"
                     />
                     <div className="flex-1 min-w-0 flex flex-col gap-1.5">
@@ -763,7 +763,7 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
                       <select
                         value={settings.mirrorAxis}
                         onChange={(e) =>
-                          updateSetting('mirrorAxis', e.target.value as MapMirrorAxis)
+                          updateSetting('mirrorAxis', e.target.value as MirrorAxis)
                         }
                         className="rpg-well px-2 py-1 text-[10px] text-[#ffe9b3]"
                       >
@@ -866,7 +866,7 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
                     <select
                       value={settings.cameraMode}
                       onChange={(e) =>
-                        updateSetting('cameraMode', e.target.value as MapCameraMode)
+                        updateSetting('cameraMode', e.target.value as CameraMode)
                       }
                       className="rpg-well px-2 py-1.5 text-[10px] text-[#ffe9b3]"
                     >
@@ -1085,7 +1085,7 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
           <footer className="flex items-center justify-between gap-2 border-t border-[#4d3c2b] px-4 py-3 shrink-0 bg-[#17111a]">
             <button
               type="button"
-              onClick={() => setSettings({ ...DEFAULT_MAP_SETTINGS })}
+              onClick={() => setSettings({ ...DEFAULT_SETTINGS })}
               className="rpg-btn px-3 py-1.5 text-[9px] inline-flex items-center gap-1"
             >
               <RotateCcw size={12} />

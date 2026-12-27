@@ -1,4 +1,4 @@
-import { MAP_DATA } from '../constants';
+import { GAME_DATA } from '../constants';
 import { getSpriteCanvas } from '../sprites';
 
 export function terrainHash(c: number, r: number) {
@@ -33,7 +33,7 @@ export function drawSprite(
 }
 
 export function getObstacleDrawSize(kind: string): { width: number; height: number } {
-  return MAP_DATA.propDrawSizes[kind] || { width: 32, height: 32 };
+  return GAME_DATA.propDrawSizes[kind] || { width: 32, height: 32 };
 }
 
 export const CREEP_DRAW_SIZE: Record<'wolf' | 'snake' | 'lion', [number, number]> = {

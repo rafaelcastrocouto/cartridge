@@ -1,7 +1,7 @@
 import React from 'react';
 import { AutotileSetDef } from '../../../app/atlas';
 import {
-  MapTerrainTileLayerSettings,
+  TerrainTileLayerSettings,
   TileMapProjection,
 } from '../../../app/constants';
 import { TILE_MAP_PROJECTIONS } from '../../../app/tileProjection';
@@ -9,7 +9,7 @@ import { TILE_MAP_PROJECTIONS } from '../../../app/tileProjection';
 interface TilesLayerOptionsProps {
   activeTileLayerId: string;
   activeLayerName: string;
-  activeTerrainSettings: MapTerrainTileLayerSettings;
+  activeTerrainSettings: TerrainTileLayerSettings;
   autotileSets: AutotileSetDef[];
   activeMapName?: string;
   activeMapProjection?: TileMapProjection;
@@ -17,7 +17,7 @@ interface TilesLayerOptionsProps {
   onRenameLayer: (layerId: string, name: string) => void;
   onUpdateTerrainSettings: (
     layerId: string,
-    updater: (current: MapTerrainTileLayerSettings) => MapTerrainTileLayerSettings
+    updater: (current: TerrainTileLayerSettings) => TerrainTileLayerSettings
   ) => void;
 }
 

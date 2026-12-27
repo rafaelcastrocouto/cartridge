@@ -6,19 +6,19 @@ import {
   FrameKeyframe,
   FrameTrackProperty,
   GameTileMap,
-  MapAudioSample,
-  MapAudioSampleSynthParams,
-  MapControlBindings,
+  AudioSample,
+  AudioSampleSynthParams,
+  ControlBindings,
   GameData,
-  MapEditorLayerSettings,
-  MapFrameAnimation,
-  MapMidiSong,
-  MapMirrorAxis,
+  EditorLayerSettings,
+  FrameAnimation,
+  MidiSong,
+  MirrorAxis,
   Path,
   MidiQuantizeGrid,
-  ProceduralMapObject,
+  ProceduralObject,
 } from '../../../app/constants';
-import { MapActionRule } from '../../../app/gameActions';
+import { ActionRule } from '../../../app/gameActions';
 import {
   getProjectionBounds,
   getTileDiamondPoints,
@@ -46,7 +46,7 @@ import {
 } from '../sample';
 import { CodeMirrorHandle, ProjectZipStore, ScriptEditorViewport } from '../script';
 import { TileArea, TilesSvgLayer } from '../tiles';
-import { type MapHudContext, UiFlowViewport, UiScreenWysiwygEditor } from '../ui';
+import { type HudContext, UiFlowViewport, UiScreenWysiwygEditor } from '../ui';
 import {
   ActionPickTarget,
   EditorLayerMode,
@@ -59,7 +59,7 @@ import {
   LayerKey,
   ObjectLayerKey,
   PaletteItem,
-  SelectedMapEntity,
+  SelectedEntity,
   SelectionDrag,
 } from '../types';
 import { ObjectDragState } from './types';
@@ -108,7 +108,7 @@ interface EditorViewportProps {
   selectionBox: { x1: number; y1: number; x2: number; y2: number } | null;
   showGrid: boolean;
   mirrorSymmetry: boolean;
-  mirrorAxis: MapMirrorAxis;
+  mirrorAxis: MirrorAxis;
   gridIcon?: string;
   mirrorIcon?: string;
   showPathRegions: boolean;
@@ -118,7 +118,7 @@ interface EditorViewportProps {
   flowFieldPreview: FlowFieldPreviewData | null;
   availableTileIds: string[];
   customTileLayers: CustomTileLayerDef[];
-  layerSettings: MapEditorLayerSettings;
+  layerSettings: EditorLayerSettings;
   layersVisible: Record<LayerKey, boolean>;
   objectLayersVisible: Record<ObjectLayerKey, boolean>;
   tileSpriteUrls: Record<string, string>;
@@ -136,12 +136,12 @@ interface EditorViewportProps {
   mapPaths: Path[];
   selectedPathId: string | null;
   hoveredPathTarget: { pathId: string | null; pointId: string | null };
-  hoveredObject: SelectedMapEntity | null;
-  selectedEntity: SelectedMapEntity;
-  boxSelectedEntities: SelectedMapEntity[];
-  proceduralObjects: ProceduralMapObject[];
+  hoveredObject: SelectedEntity | null;
+  selectedEntity: SelectedEntity;
+  boxSelectedEntities: SelectedEntity[];
+  proceduralObjects: ProceduralObject[];
   activeUnitItems: PaletteItem[];
-  selectedRule: MapActionRule | null;
+  selectedRule: ActionRule | null;
   viewportMainRef: React.MutableRefObject<HTMLElement | null>;
   viewportBoundsRef: React.MutableRefObject<HTMLDivElement | null>;
   viewportScrollRef: React.MutableRefObject<HTMLDivElement | null>;
@@ -202,8 +202,8 @@ interface EditorViewportProps {
     height: number,
     pointerEvents?: React.SVGProps<SVGImageElement>['pointerEvents']
   ) => React.ReactNode;
-  isBoxSelected: (source: SelectedMapEntity['source'], id: string | undefined) => boolean;
-  onSelectMapObject: (e: React.MouseEvent, entity: SelectedMapEntity) => void;
+  isBoxSelected: (source: SelectedEntity['source'], id: string | undefined) => boolean;
+  onSelectGameObject: (e: React.MouseEvent, entity: SelectedEntity) => void;
   scriptStore: ProjectZipStore;
   openScriptTabs: string[];
   activeScriptPath: string;
@@ -225,8 +225,8 @@ interface EditorViewportProps {
   onTriggerImportZip: () => void;
   uiFlow: UiFlowGraph;
   allUiScreens?: UiScreenNodeDef[];
-  controlBindings?: MapControlBindings;
-  mapHudContext?: MapHudContext;
+  controlBindings?: ControlBindings;
+  hudContext?: HudContext;
   uiDomZoom?: number;
   uiDomCanZoomOut?: boolean;
   uiDomCanZoomIn?: boolean;
@@ -263,8 +263,8 @@ interface EditorViewportProps {
     nextScreenId: string
   ) => void;
   onBlockedUiInteraction?: (reason: string) => void;
-  selectedSample: MapAudioSample | null;
-  sampleSynth: MapAudioSampleSynthParams;
+  selectedSample: AudioSample | null;
+  sampleSynth: AudioSampleSynthParams;
   sampleSpectrogram: SpectrogramData | null;
   sampleActiveBuffer: AudioBuffer | null;
   isPlayingSample: boolean;
@@ -289,8 +289,8 @@ interface EditorViewportProps {
   onUpdateSampleTrim: (trimStart: number, trimEnd: number) => void;
   onHoverSampleSpectrogram: (info: { timeSec: number; freqHz: number; db: number } | null) => void;
   onBakeSelectedSampleToWebm: () => void;
-  midiSong: MapMidiSong;
-  audioSamples: MapAudioSample[];
+  midiSong: MidiSong;
+  audioSamples: AudioSample[];
   midiActiveInstrumentId: string;
   isMidiPlaying: boolean;
   midiPlayheadStep: number;
@@ -325,8 +325,8 @@ interface EditorViewportProps {
   onAuditionMidiNote: (midi: number, instrumentId?: string, velocity?: number) => void;
   onGenerateMidiSong: (style: ProceduralSongStyle) => void;
   onQuantizeAllMidiNotes: () => void;
-  frameAnimationsList: MapFrameAnimation[];
-  activeFrameAnimation: MapFrameAnimation | null;
+  frameAnimationsList: FrameAnimation[];
+  activeFrameAnimation: FrameAnimation | null;
   selectedFrameTrackId: string | null;
   selectedFrameKeyframeId: string | null;
   isFramePlaying: boolean;
@@ -342,7 +342,7 @@ interface EditorViewportProps {
   onDeleteFrameAnimation: (animId: string) => void;
   onUpdateFrameAnimationMeta: (
     animId: string,
-    patch: Partial<Pick<MapFrameAnimation, 'name' | 'unitId' | 'duration' | 'step' | 'fps' | 'loopMode' | 'autoplay'>>
+    patch: Partial<Pick<FrameAnimation, 'name' | 'unitId' | 'duration' | 'step' | 'fps' | 'loopMode' | 'autoplay'>>
   ) => void;
   onToggleFramePlay: (direction?: 1 | -1) => void;
   onStopFrame: () => void;
@@ -472,7 +472,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
   getEditorSpriteDimensions,
   renderMapSprite,
   isBoxSelected,
-  onSelectMapObject,
+  onSelectGameObject,
   scriptStore,
   openScriptTabs,
   activeScriptPath,
@@ -495,7 +495,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
   uiFlow,
   allUiScreens,
   controlBindings,
-  mapHudContext,
+  hudContext,
   uiDomZoom,
   uiDomCanZoomOut,
   uiDomCanZoomIn,
@@ -1208,7 +1208,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                     selectedElementId={selectedUiDomElementId}
                     editGame={editGame}
                     controlBindings={controlBindings}
-                    mapHudContext={mapHudContext}
+                    hudContext={hudContext}
                     zoom={uiDomZoom}
                     canZoomOut={uiDomCanZoomOut}
                     canZoomIn={uiDomCanZoomIn}
@@ -1388,7 +1388,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                   onPointerLeave={onCanvasPointerLeave}
                   onPointerCancel={onCanvasPointerCancel}
                   onPointerUp={onCanvasPointerUp}
-                  className={`map-editor-svg w-full h-full block touch-none ${
+                  className={`editor-svg w-full h-full block touch-none ${
                     (editorMode === 'objects' || editorMode === 'paths') && activeTool === 'select'
                       ? 'cursor-default'
                       : 'cursor-crosshair'
@@ -1500,7 +1500,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                     activeTool={activeTool}
                     worldUnitsPerScreenPx={worldWidth / Math.max(1, displayW)}
                     isBoxSelected={isBoxSelected}
-                    onSelectMapObject={onSelectMapObject}
+                    onSelectGameObject={onSelectGameObject}
                   />
                   )}
 
@@ -1596,7 +1596,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                     getEditorSpriteDimensions={getEditorSpriteDimensions}
                     renderMapSprite={renderMapSprite}
                     isBoxSelected={isBoxSelected}
-                    onSelectMapObject={onSelectMapObject}
+                    onSelectGameObject={onSelectGameObject}
                   />
                   )}
 

@@ -1,16 +1,16 @@
 import { SpriteCollectionManifest } from '../../../app/atlas';
 import { GameData } from '../../../app/constants';
 import { ResolvedUiTheme } from '../../../app/keybindings';
-import { SelectedMapEntity } from '../types';
+import { SelectedEntity } from '../types';
 import { EditorSnapshot } from '../types';
 
 export interface GameEditorMenuProps {
   uiTheme?: ResolvedUiTheme;
   onToggleUiTheme?: () => void;
   onBack: () => void;
-  onTestMap: (mapData: GameData) => void;
-  onSavedMap?: (savedMap: GameData) => void;
-  onMapNameChange?: (gameName: string) => void;
+  onTestGame: (mapData: GameData) => void;
+  onSavedGame?: (savedMap: GameData) => void;
+  onGameNameChange?: (gameName: string) => void;
   initialMap?: GameData | null;
 }
 
@@ -30,7 +30,7 @@ export interface AtlasUndoEntry {
 export interface ObjectDragState {
   startX: number;
   startY: number;
-  entities: SelectedMapEntity[];
+  entities: SelectedEntity[];
   initialSnapshot: EditorSnapshot;
   initialBaseMap: GameData;
   moved: boolean;

@@ -6,9 +6,9 @@ import { EditorPanel } from '../types';
 interface EditorPanelModalProps {
   editorPanel: EditorPanel;
   currentMapId: string;
-  inGameMaps: InGameEntry[];
-  saveMapName: string;
-  saveMapError: string;
+  inGames: InGameEntry[];
+  saveGameName: string;
+  saveGameError: string;
   onClose: () => void;
   onLoadInGameMap: (entry: InGameEntry) => void;
   onDeleteInGameMap: (gameId: string, gameName: string) => void;
@@ -19,9 +19,9 @@ interface EditorPanelModalProps {
 export const EditorPanelModal: React.FC<EditorPanelModalProps> = ({
   editorPanel,
   currentMapId,
-  inGameMaps,
-  saveMapName,
-  saveMapError,
+  inGames,
+  saveGameName,
+  saveGameError,
   onClose,
   onLoadInGameMap,
   onDeleteInGameMap,
@@ -57,7 +57,7 @@ export const EditorPanelModal: React.FC<EditorPanelModalProps> = ({
               Choose a built-in or saved game to load into the editor.
             </p>
             <div className="flex flex-col gap-1.5 max-h-[55vh] overflow-y-auto pr-1">
-              {inGameMaps.map((entry, index) => (
+              {inGames.map((entry, index) => (
                 <div key={entry.mapData.id} className="flex items-stretch gap-1.5">
                   <button
                     type="button"
@@ -100,7 +100,7 @@ export const EditorPanelModal: React.FC<EditorPanelModalProps> = ({
               Game name
               <input
                 type="text"
-                value={saveMapName}
+                value={saveGameName}
                 onChange={(event) => onSaveMapNameChange(event.target.value)}
                 placeholder="Enter game name..."
                 data-gamepad-default="true"
@@ -109,15 +109,15 @@ export const EditorPanelModal: React.FC<EditorPanelModalProps> = ({
               />
             </label>
             <p className="text-[9px] text-[#c7baaa] m-0">
-              {inGameMaps.some(
+              {inGames.some(
                 (entry) =>
                   !entry.builtIn &&
-                  entry.mapData.name.trim().toLowerCase() === saveMapName.trim().toLowerCase()
+                  entry.mapData.name.trim().toLowerCase() === saveGameName.trim().toLowerCase()
               )
                 ? 'A saved custom game with this name already exists and will be updated.'
                 : 'Saves this game to your library for editing and play.'}
             </p>
-            {saveMapError && <div className="text-[10px] text-[#fca5a5]">{saveMapError}</div>}
+            {saveGameError && <div className="text-[10px] text-[#fca5a5]">{saveGameError}</div>}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={onClose} className="rpg-btn px-3 py-1.5 text-[10px]">
                 Cancel

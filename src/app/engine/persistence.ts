@@ -3,7 +3,7 @@ import {
   BLUE_FOUNTAIN,
   cloneGameData,
   HERO_CONFIGS,
-  MAP_DATA,
+  GAME_DATA,
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from '../constants';
@@ -36,8 +36,8 @@ export function exportMatchState(engine: EngineInternals): SerializedMatchState 
 
   const fogRows = engine.exportFogGrid();
   return {
-    gameId: engine.gameId || MAP_DATA.id,
-    mapData: cloneGameData(MAP_DATA),
+    gameId: engine.gameId || GAME_DATA.id,
+    mapData: cloneGameData(GAME_DATA),
     difficulty: engine.difficulty,
     playerHeroId: engine.playerHeroId,
     matchTime: engine.matchTime,
@@ -96,7 +96,7 @@ export function restoreMatchState(
     engine.rebuildGame();
   }
   engine.compileScripts();
-  engine.gameId = snapshot.gameId || MAP_DATA.id;
+  engine.gameId = snapshot.gameId || GAME_DATA.id;
   engine.difficulty = snapshot.difficulty || 'champion';
   engine.playerHeroId =
     snapshot.playerHeroId ??
@@ -161,7 +161,7 @@ export function restoreMatchState(
   engine.traps = JSON.parse(JSON.stringify(snapshot.traps || [])) as Trap[];
   engine.zones = JSON.parse(JSON.stringify(snapshot.zones || [])) as Zone[];
   engine.killFeed = JSON.parse(JSON.stringify(snapshot.killFeed || [])) as KillFeedItem[];
-  engine.initFogGrid(snapshot.fog ?? MAP_DATA.fog);
+  engine.initFogGrid(snapshot.fog ?? GAME_DATA.fog);
 
   engine.projectiles = (snapshot.projectiles || []).map((p) => {
     const { hitIds, ...rest } = p;

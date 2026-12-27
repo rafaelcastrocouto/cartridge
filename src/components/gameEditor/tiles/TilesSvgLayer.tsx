@@ -11,7 +11,7 @@ import {
   decodeCustomLayerTiles,
   GameTileMap,
   GameData,
-  MapEditorLayerSettings,
+  EditorLayerSettings,
   WORLD_TILES_X,
   WORLD_TILES_Y,
 } from '../../../app/constants';
@@ -39,7 +39,7 @@ interface TilesSvgLayerProps {
   tileSpriteUrls: Record<string, string>;
   grassPreviewId: string;
   stonePreviewId: string;
-  layerSettings: MapEditorLayerSettings;
+  layerSettings: EditorLayerSettings;
   baseStoneCells: Array<{ col: number; row: number }>;
   snapshot: EditorSnapshot;
   paintedTileEntries: Array<[string, string]>;

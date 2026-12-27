@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { pollGamepads } from '../app/gamepadInput';
-import type { KeyboardControlPresetId, MapControlBindings } from '../app/constants/types';
+import type { KeyboardControlPresetId, ControlBindings } from '../app/constants/types';
 import {
   DEFAULT_OPTIONS_PREFS,
   detectKeyboardPreset,
@@ -23,7 +23,7 @@ import { sfx } from '../app/sound';
 import { getSpriteDataUrl } from '../app/sprites';
 import { resolveUiElementOverride } from '../app/uiDomRuntime';
 import { CustomOptionDef, UiScreenNodeDef } from '../app/uiFlow';
-import type { OptionValue, MapOptionValues } from '../app/gameOptionsStorage';
+import type { OptionValue, GameOptionValues } from '../app/gameOptionsStorage';
 import {
   BindableAction,
   GamepadAction,
@@ -34,7 +34,7 @@ import { CustomUiElements } from './CustomUiElements';
 
 interface OptionsModalProps {
   screenNode?: UiScreenNodeDef;
-  controlBindings?: MapControlBindings;
+  controlBindings?: ControlBindings;
   keyBindings: KeyBindings;
   gamepadBindings: GamepadBindings;
   optionsPrefs: UserOptionsPrefs;
@@ -42,7 +42,7 @@ interface OptionsModalProps {
   fullscreenError: string;
   uiTheme?: ResolvedUiTheme;
   customOptionDefs?: CustomOptionDef[];
-  customOptionValues?: MapOptionValues;
+  customOptionValues?: GameOptionValues;
   onToggleUiTheme?: () => void;
   onUpdateBindings: (next: KeyBindings) => void;
   onUpdateGamepadBindings: (next: GamepadBindings) => void;
@@ -236,7 +236,7 @@ export const OptionsModal: React.FC<OptionsModalProps> = ({
     onUpdateGamepadBindings(getDefaultGamepadBindingsFromControls(controlBindings));
     onUpdateOptions({ ...DEFAULT_OPTIONS_PREFS });
     onResetCustomOptions?.();
-    setNotice('Restored default options, keybindings, and gamepad button map for this map.');
+    setNotice('Restored default options, keybindings, and gamepad buttons for this game.');
     sfx.uiConfirm();
   };
 

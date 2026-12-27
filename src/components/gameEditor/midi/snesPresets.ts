@@ -1,13 +1,13 @@
 import type {
-  MapAudioSample,
-  MapMidiInstrument,
-  MapMidiNote,
-  MapMidiSong,
-  MapSoundtrack,
+  AudioSample,
+  MidiInstrument,
+  MidiNote,
+  MidiSong,
+  GameSoundtrack,
 } from '../../../app/constants';
 import { createDefaultOscillator, createDefaultSynthParams } from '../sample/audioEngine';
 
-export const SNES_85_STARTER_SAMPLES: MapAudioSample[] = [
+export const SNES_85_STARTER_SAMPLES: AudioSample[] = [
   {
     id: 'snes_pulse_lead',
     name: '85 Pulse Lead',
@@ -223,7 +223,7 @@ export const SNES_85_STARTER_SAMPLES: MapAudioSample[] = [
   },
 ];
 
-export const SNES_85_STARTER_INSTRUMENTS: MapMidiInstrument[] = [
+export const SNES_85_STARTER_INSTRUMENTS: MidiInstrument[] = [
   {
     id: 'inst_lead',
     name: 'Pulse Lead',
@@ -271,8 +271,8 @@ export const SNES_85_STARTER_INSTRUMENTS: MapMidiInstrument[] = [
   },
 ];
 
-function buildKondoInspiredMarchNotes(): MapMidiNote[] {
-  const notes: MapMidiNote[] = [];
+function buildKondoInspiredMarchNotes(): MidiNote[] {
+  const notes: MidiNote[] = [];
   let seq = 1;
   const push = (
     instrumentId: string,
@@ -420,7 +420,7 @@ function buildKondoInspiredMarchNotes(): MapMidiNote[] {
   return notes;
 }
 
-export function createStarterKondoSong(): MapMidiSong {
+export function createStarterKondoSong(): MidiSong {
   return {
     id: 'song_kingdom_march_85',
     name: 'Sunlight Kingdom March (85)',
@@ -434,7 +434,7 @@ export function createStarterKondoSong(): MapMidiSong {
   };
 }
 
-export function createStarterSoundtrack(): MapSoundtrack {
+export function createStarterSoundtrack(): GameSoundtrack {
   const starterSong = createStarterKondoSong();
   return {
     activeSongId: starterSong.id,
@@ -443,19 +443,19 @@ export function createStarterSoundtrack(): MapSoundtrack {
   };
 }
 
-export function cloneSoundtrack(soundtrack?: MapSoundtrack): MapSoundtrack | undefined {
+export function cloneSoundtrack(soundtrack?: GameSoundtrack): GameSoundtrack | undefined {
   if (!soundtrack) return undefined;
-  return JSON.parse(JSON.stringify(soundtrack)) as MapSoundtrack;
+  return JSON.parse(JSON.stringify(soundtrack)) as GameSoundtrack;
 }
 
-export function cloneMidiSong(song: MapMidiSong): MapMidiSong {
-  return JSON.parse(JSON.stringify(song)) as MapMidiSong;
+export function cloneMidiSong(song: MidiSong): MidiSong {
+  return JSON.parse(JSON.stringify(song)) as MidiSong;
 }
 
 export function createEmptyMidiSong(
   index = 1,
-  samples: MapAudioSample[] = SNES_85_STARTER_SAMPLES
-): MapMidiSong {
+  samples: AudioSample[] = SNES_85_STARTER_SAMPLES
+): MidiSong {
   const firstSample = samples[0] ?? SNES_85_STARTER_SAMPLES[0];
   const secondSample = samples[1] ?? firstSample;
   const thirdSample = samples[2] ?? firstSample;
@@ -504,8 +504,8 @@ export type ProceduralSongStyle = 'overworld' | 'adventure' | 'dungeon' | 'fanfa
 
 export function generateProceduralMidiSong(
   style: ProceduralSongStyle,
-  baseSong: MapMidiSong
-): MapMidiSong {
+  baseSong: MidiSong
+): MidiSong {
   const next = cloneMidiSong(baseSong);
   const totalBars = Math.max(4, Math.min(16, next.totalBars || 8));
   const stepsPerBar = next.stepsPerBar || 16;
@@ -525,7 +525,7 @@ export function generateProceduralMidiSong(
   const instChime = next.instruments[2]?.id ?? instLead;
   const instDrum = next.instruments[4]?.id ?? next.instruments[3]?.id;
 
-  const notes: MapMidiNote[] = [];
+  const notes: MidiNote[] = [];
   let nid = 1;
   const add = (instrumentId: string | undefined, step: number, midi: number, dur = 2, vel = 0.86) => {
     if (!instrumentId) return;
@@ -609,15 +609,15 @@ export function generateProceduralMidiSong(
 /**
  * Ensures the SNES '85 sample patches exist in a map's audioSamples array without overwriting user edits.
  */
-export function mergeSnesStarterSamples(existing: MapAudioSample[]): MapAudioSample[] {
+export function mergeSnesStarterSamples(existing: AudioSample[]): AudioSample[] {
   const byId = new Set(existing.map((s) => s.id));
   const additions = SNES_85_STARTER_SAMPLES.filter((s) => !byId.has(s.id)).map(
-    (s) => JSON.parse(JSON.stringify(s)) as MapAudioSample
+    (s) => JSON.parse(JSON.stringify(s)) as AudioSample
   );
   return [...existing, ...additions];
 }
 
-export const DUNGEON_SYNTH_SAMPLES: MapAudioSample[] = [
+export const DUNGEON_SYNTH_SAMPLES: AudioSample[] = [
   {
     id: 'dungeon_pipe_organ',
     name: 'Crypt Pipe Organ',
@@ -860,7 +860,7 @@ export const DUNGEON_SYNTH_SAMPLES: MapAudioSample[] = [
   },
 ];
 
-export const DUNGEON_SYNTH_INSTRUMENTS: MapMidiInstrument[] = [
+export const DUNGEON_SYNTH_INSTRUMENTS: MidiInstrument[] = [
   {
     id: 'inst_dng_organ',
     name: 'Crypt Pipe Organ',
@@ -908,8 +908,8 @@ export const DUNGEON_SYNTH_INSTRUMENTS: MapMidiInstrument[] = [
   },
 ];
 
-function buildDungeonCatacombsNotes(): MapMidiNote[] {
-  const notes: MapMidiNote[] = [];
+function buildDungeonCatacombsNotes(): MidiNote[] {
+  const notes: MidiNote[] = [];
   let seq = 1;
   const push = (
     instrumentId: string,
@@ -1062,8 +1062,8 @@ function buildDungeonCatacombsNotes(): MapMidiNote[] {
   return notes;
 }
 
-function buildDungeonNecropolisNotes(): MapMidiNote[] {
-  const notes: MapMidiNote[] = [];
+function buildDungeonNecropolisNotes(): MidiNote[] {
+  const notes: MidiNote[] = [];
   let seq = 1;
   const push = (
     instrumentId: string,
@@ -1212,7 +1212,7 @@ function buildDungeonNecropolisNotes(): MapMidiNote[] {
   return notes;
 }
 
-export function createDungeonCatacombsSong(): MapMidiSong {
+export function createDungeonCatacombsSong(): MidiSong {
   return {
     id: 'song_catacombs_of_ash',
     name: 'Catacombs of Ash (Dungeon)',
@@ -1226,7 +1226,7 @@ export function createDungeonCatacombsSong(): MapMidiSong {
   };
 }
 
-export function createDungeonNecropolisSong(): MapMidiSong {
+export function createDungeonNecropolisSong(): MidiSong {
   return {
     id: 'song_necropolis_citadel',
     name: 'Necropolis Citadel (Dungeon)',
@@ -1240,10 +1240,10 @@ export function createDungeonNecropolisSong(): MapMidiSong {
   };
 }
 
-export function mergeDungeonSynthSamples(existing: MapAudioSample[]): MapAudioSample[] {
+export function mergeDungeonSynthSamples(existing: AudioSample[]): AudioSample[] {
   const byId = new Set(existing.map((s) => s.id));
   const additions = DUNGEON_SYNTH_SAMPLES.filter((s) => !byId.has(s.id)).map(
-    (s) => JSON.parse(JSON.stringify(s)) as MapAudioSample
+    (s) => JSON.parse(JSON.stringify(s)) as AudioSample
   );
   return [...existing, ...additions];
 }

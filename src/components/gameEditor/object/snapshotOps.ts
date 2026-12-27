@@ -1,7 +1,7 @@
 import {
   CELL_SIZE,
   GameData,
-  MapMirrorAxis,
+  MirrorAxis,
   WORLD_HEIGHT,
   WORLD_TILES_X,
   WORLD_TILES_Y,
@@ -16,7 +16,7 @@ import {
   ObjectOverride,
   PaletteItem,
   PlacedMapItem,
-  SelectedMapEntity,
+  SelectedEntity,
 } from '../types';
 
 export function swapTeamItem(
@@ -38,12 +38,12 @@ export function placeObjectSnapshot(params: {
   x: number;
   y: number;
   mirrorSymmetry: boolean;
-  mirrorAxis?: MapMirrorAxis;
+  mirrorAxis?: MirrorAxis;
   objectOverrides: Record<string, ObjectOverride>;
   paletteItems?: PaletteItem[];
   worldWidth?: number;
   worldHeight?: number;
-}): { next: EditorSnapshot; placed: PlacedMapItem; entity: SelectedMapEntity } {
+}): { next: EditorSnapshot; placed: PlacedMapItem; entity: SelectedEntity } {
   const {
     snapshot,
     item,
@@ -137,7 +137,7 @@ export function eraseAtPointSnapshot(params: {
   col: number;
   row: number;
   mirrorSymmetry: boolean;
-  mirrorAxis?: MapMirrorAxis;
+  mirrorAxis?: MirrorAxis;
 }): { next: EditorSnapshot | null; message: string } {
   const {
     baseData,

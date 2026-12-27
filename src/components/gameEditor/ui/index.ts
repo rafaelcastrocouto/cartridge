@@ -10,6 +10,6 @@ export {
   createDefaultScreenDomElements,
   getEffectiveScreenDomElements,
   resolveGameHudContext,
-  type MapHudBoxDef,
-  type MapHudContext,
+  type HudBoxDef,
+  type HudContext,
 } from './uiDefaultDom';

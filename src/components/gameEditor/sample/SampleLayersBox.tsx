@@ -1,10 +1,10 @@
 import React from 'react';
 import { Copy, Mic, Plus, Trash2, Volume2 } from 'lucide-react';
-import type { MapAudioSample } from '../../../app/constants';
+import type { AudioSample } from '../../../app/constants';
 import { formatBytesCompact } from './audioEngine';
 
 interface SampleLayersBoxProps {
-  samples: MapAudioSample[];
+  samples: AudioSample[];
   selectedSampleId: string | null;
   layersIconUrl?: string;
   onSelectSample: (sampleId: string) => void;
@@ -59,7 +59,7 @@ export const SampleLayersBox: React.FC<SampleLayersBoxProps> = ({
     <div className="rpg-well p-1.5 flex flex-col gap-1 max-h-40 overflow-y-auto">
       {samples.length === 0 ? (
         <div className="text-[9px] text-[#9b8b78] px-1 py-2 text-center">
-          No map samples yet. Create a Synth or Rec sample.
+          No samples yet. Create a Synth or Rec sample.
         </div>
       ) : (
         samples.map((sample) => {

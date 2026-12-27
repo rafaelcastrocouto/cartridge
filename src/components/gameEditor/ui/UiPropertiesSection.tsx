@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Code2, Lock, Pencil, Play, Plus, RotateCcw, Trash2, Zap } from 'lucide-react';
 import type { SpriteSheetEntry } from '../../../app/atlas';
-import type { MapControlBindings } from '../../../app/constants/types';
+import type { ControlBindings } from '../../../app/constants/types';
 import {
   cloneControlBindings,
   DEFAULT_CONTROL_BINDINGS,
@@ -36,7 +36,7 @@ import { getSpriteDataUrl } from '../../../app/sprites';
 import { ParticleEmitterInspector } from '../shared/ParticleEmitterInspector';
 import { SpritePickerControl } from '../shared/SpritePickerControl';
 import { UiConnectionTransitionBox } from './UiConnectionTransitionBox';
-import { getEffectiveScreenDomElements, type MapHudContext } from './uiDefaultDom';
+import { getEffectiveScreenDomElements, type HudContext } from './uiDefaultDom';
 
 interface UiPropertiesSectionProps {
   graph: UiFlowGraph;
@@ -47,9 +47,9 @@ interface UiPropertiesSectionProps {
   selectedDomElementId: string | null;
   atlasSprites: SpriteSheetEntry[];
   editGame?: boolean;
-  controlBindings?: MapControlBindings;
-  mapHudContext?: MapHudContext;
-  onUpdateControlBindings?: (next: MapControlBindings) => void;
+  controlBindings?: ControlBindings;
+  hudContext?: HudContext;
+  onUpdateControlBindings?: (next: ControlBindings) => void;
   onUpdateScreen: (screenId: string, updater: (cur: UiScreenNodeDef) => UiScreenNodeDef) => void;
   onEditScreen: (screenId: string) => void;
   onOpenScreenFile?: (screen: UiScreenNodeDef) => void;
@@ -111,7 +111,7 @@ export const UiPropertiesSection: React.FC<UiPropertiesSectionProps> = ({
   atlasSprites,
   editGame = false,
   controlBindings,
-  mapHudContext,
+  hudContext,
   onUpdateControlBindings,
   onUpdateScreen,
   onEditScreen,
@@ -137,7 +137,7 @@ export const UiPropertiesSection: React.FC<UiPropertiesSectionProps> = ({
     const domElements = getEffectiveScreenDomElements(
       editingScreen,
       controlBindings,
-      mapHudContext
+      hudContext
     );
     const selectedEl = findDomElementById(domElements, selectedDomElementId);
     if (selectedEl) {
@@ -605,7 +605,7 @@ export const UiPropertiesSection: React.FC<UiPropertiesSectionProps> = ({
               disabled={originLocked}
               title={
                 originLocked
-                  ? 'From Screen is locked for Choose Game (map_load) and Resume/Main Menu buttons while Edit Game is off'
+                  ? 'From Screen is locked for Choose Game (game_load) and Resume/Main Menu buttons while Edit Game is off'
                   : 'Select source screen'
               }
               onChange={(e) => {
@@ -1310,7 +1310,7 @@ export const UiPropertiesSection: React.FC<UiPropertiesSectionProps> = ({
             {(selectedScreen.customOptions?.length ?? 0) === 0 ? (
               <div className="text-[8px] text-[#9b8d79] leading-snug">
                 Expose map-specific toggles, sliders, or dropdowns inside the in-game Options modal.
-                Read them from scripts via <code className="text-[#fde68a]">api.mapOptions</code>.
+                Read them from scripts via <code className="text-[#fde68a]">api.gameOptions</code>.
               </div>
             ) : (
               <div className="flex flex-col gap-1.5 max-h-60 overflow-y-auto pr-0.5">

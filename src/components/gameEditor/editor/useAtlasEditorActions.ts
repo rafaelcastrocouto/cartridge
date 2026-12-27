@@ -13,7 +13,7 @@ import {
   SpriteGridConfig,
   SpriteSheetEntry,
 } from '../../../app/atlas';
-import { MapCustomUnitDef } from '../../../app/constants';
+import { CustomUnitDef } from '../../../app/constants';
 import { getSpriteDataUrl } from '../../../app/sprites';
 import { createStarterAutotileSlotDataUrl, normalizeSpriteCollectionManifest } from '../atlas';
 import { createBlankSpriteDataUrl } from '../paint';
@@ -43,7 +43,7 @@ interface UseAtlasEditorActionsParams {
   setImageWorkspaceKey: React.Dispatch<React.SetStateAction<string>>;
   setImageReloadNonce: React.Dispatch<React.SetStateAction<number>>;
   setObjectOverrides: React.Dispatch<React.SetStateAction<Record<string, ObjectOverride>>>;
-  setCustomUnits: React.Dispatch<React.SetStateAction<MapCustomUnitDef[]>>;
+  setCustomUnits: React.Dispatch<React.SetStateAction<CustomUnitDef[]>>;
   setStatusMessage: React.Dispatch<React.SetStateAction<string>>;
 }
 

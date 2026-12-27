@@ -1,11 +1,11 @@
 import React from 'react';
-import { MapActionRule } from '../../../app/gameActions';
+import { ActionRule } from '../../../app/gameActions';
 import { ActionPickTarget } from '../types';
 
 interface ActionPropertiesSectionProps {
-  selectedRule: MapActionRule | null;
+  selectedRule: ActionRule | null;
   pickTarget: ActionPickTarget;
-  onUpdateRule: (ruleId: string, updater: (rule: MapActionRule) => MapActionRule) => void;
+  onUpdateRule: (ruleId: string, updater: (rule: ActionRule) => ActionRule) => void;
   onDuplicateRule: (ruleId: string) => void;
   onCancelPick: () => void;
 }

@@ -6,7 +6,7 @@ import {
   getGamePaths,
   GRID_COLS,
   GRID_ROWS,
-  MAP_DATA,
+  GAME_DATA,
   type GameData,
   type Path,
 } from '../constants';
@@ -39,7 +39,7 @@ export function buildLaneFlowFields(
   return cache;
 }
 
-export function buildNavigationGrid(mapData: GameData = MAP_DATA): {
+export function buildNavigationGrid(mapData: GameData = GAME_DATA): {
   jps: JumpPointFinder;
   obstacles: Obstacle[];
   floorDebris: FloorDebris[];
@@ -215,7 +215,7 @@ export function buildNavigationGrid(mapData: GameData = MAP_DATA): {
   return { jps, obstacles, floorDebris };
 }
 
-export function buildGameObstaclesAndJPS(mapData: GameData = MAP_DATA): {
+export function buildGameObstaclesAndJPS(mapData: GameData = GAME_DATA): {
   jps: JumpPointFinder;
   obstacles: Obstacle[];
   floorDebris: FloorDebris[];

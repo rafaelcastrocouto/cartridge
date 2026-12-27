@@ -398,7 +398,7 @@ export const UI_FLOW_WORLD_W = 1480;
 export const UI_FLOW_WORLD_H = 980;
 export const UI_FLOW_STORAGE_KEY = '2dmoba_ui_json_v1';
 
-export const MAP_UI_SCREEN_IDS = new Set<string>([
+export const GAME_UI_SCREEN_IDS = new Set<string>([
   'choose_hero',
   'choose_faction',
   'choose_stage',
@@ -442,7 +442,7 @@ export function getUiScreenScope(
   if (screen.scope === 'map' || screen.scope === 'game') {
     return screen.scope;
   }
-  return MAP_UI_SCREEN_IDS.has(screen.id) ? 'map' : 'game';
+  return GAME_UI_SCREEN_IDS.has(screen.id) ? 'map' : 'game';
 }
 
 export function isChooseGameLoadConnection(
@@ -450,7 +450,7 @@ export function isChooseGameLoadConnection(
 ): boolean {
   return (
     conn.sourceId === 'choose_game' &&
-    (conn.signal === 'map_load' ||
+    (conn.signal === 'game_load' ||
       conn.signal === 'continue_pressed' ||
       conn.id === 'conn-choosemap-hero')
   );
@@ -461,9 +461,9 @@ export function isGameOwnedUiConnection(
   scopeById: Map<string, UiScreenScope>
 ): boolean {
   const srcScope =
-    scopeById.get(conn.sourceId) ?? (MAP_UI_SCREEN_IDS.has(conn.sourceId) ? 'map' : 'game');
+    scopeById.get(conn.sourceId) ?? (GAME_UI_SCREEN_IDS.has(conn.sourceId) ? 'map' : 'game');
   const tgtScope =
-    scopeById.get(conn.targetId) ?? (MAP_UI_SCREEN_IDS.has(conn.targetId) ? 'map' : 'game');
+    scopeById.get(conn.targetId) ?? (GAME_UI_SCREEN_IDS.has(conn.targetId) ? 'map' : 'game');
   return srcScope === 'map' && tgtScope === 'map';
 }
 
@@ -478,9 +478,9 @@ export function isGameBoundaryUiConnection(
     return false;
   }
   const srcScope =
-    scopeById.get(conn.sourceId) ?? (MAP_UI_SCREEN_IDS.has(conn.sourceId) ? 'map' : 'game');
+    scopeById.get(conn.sourceId) ?? (GAME_UI_SCREEN_IDS.has(conn.sourceId) ? 'map' : 'game');
   const tgtScope =
-    scopeById.get(conn.targetId) ?? (MAP_UI_SCREEN_IDS.has(conn.targetId) ? 'map' : 'game');
+    scopeById.get(conn.targetId) ?? (GAME_UI_SCREEN_IDS.has(conn.targetId) ? 'map' : 'game');
   if (isChooseGameLoadConnection(conn) && tgtScope === 'map') {
     return true;
   }
@@ -533,7 +533,7 @@ export function isUiConnectionDestinationLocked(
     return true;
   }
   const tgtScope =
-    scopeById?.get(conn.targetId) ?? (MAP_UI_SCREEN_IDS.has(conn.targetId) ? 'map' : 'game');
+    scopeById?.get(conn.targetId) ?? (GAME_UI_SCREEN_IDS.has(conn.targetId) ? 'map' : 'game');
   return tgtScope === 'game';
 }
 
@@ -551,7 +551,7 @@ export function isUiBoundaryConnectionLockedFromDelete(
     return true;
   }
   const tgtScope =
-    scopeById?.get(conn.targetId) ?? (MAP_UI_SCREEN_IDS.has(conn.targetId) ? 'map' : 'game');
+    scopeById?.get(conn.targetId) ?? (GAME_UI_SCREEN_IDS.has(conn.targetId) ? 'map' : 'game');
   return tgtScope === 'game';
 }
 
@@ -569,9 +569,9 @@ export function extractGameUiFlow(graph: UiFlowGraph): UiFlowGraph {
     .filter((c) => {
       if (!isGameFlowVisibleConnection(c, scopeById)) return false;
       const srcScope =
-        scopeById.get(c.sourceId) ?? (MAP_UI_SCREEN_IDS.has(c.sourceId) ? 'map' : 'game');
+        scopeById.get(c.sourceId) ?? (GAME_UI_SCREEN_IDS.has(c.sourceId) ? 'map' : 'game');
       const tgtScope =
-        scopeById.get(c.targetId) ?? (MAP_UI_SCREEN_IDS.has(c.targetId) ? 'map' : 'game');
+        scopeById.get(c.targetId) ?? (GAME_UI_SCREEN_IDS.has(c.targetId) ? 'map' : 'game');
       const srcValid = srcScope === 'map' ? mapIds.has(c.sourceId) : isChooseGameLoadConnection(c);
       const tgtValid =
         tgtScope === 'map'
@@ -620,8 +620,8 @@ export function mergeShellAndGameUiFlow(
     }
   }
 
-  const hasCustomMapFlow = Boolean(mapUiFlow && isValidUiFlowGraph(mapUiFlow));
-  const mapSource = hasCustomMapFlow
+  const hasCustomGameFlow = Boolean(mapUiFlow && isValidUiFlowGraph(mapUiFlow));
+  const mapSource = hasCustomGameFlow
     ? cloneUiFlowGraph(mapUiFlow)
     : cloneUiFlowGraph(
         normalizedGame.screens.some((s) => getUiScreenScope(s) === 'map')
@@ -632,7 +632,7 @@ export function mergeShellAndGameUiFlow(
   if (mapPart.screens.length === 0) {
     const fallbackMap = extractGameUiFlow(fallback);
     mapPart.screens = fallbackMap.screens;
-    if (!hasCustomMapFlow) {
+    if (!hasCustomGameFlow) {
       mapPart.connections = fallbackMap.connections;
     }
   }
@@ -654,7 +654,7 @@ export function mergeShellAndGameUiFlow(
   const validScreenIds = new Set(screens.map((s) => s.id));
 
   const hasMapLoadOverride =
-    hasCustomMapFlow && mapPart.connections.some((c) => isChooseGameLoadConnection(c));
+    hasCustomGameFlow && mapPart.connections.some((c) => isChooseGameLoadConnection(c));
 
   const connById = new Map<string, UiSignalConnection>();
   for (const c of gamePart.connections) {
@@ -670,14 +670,14 @@ export function mergeShellAndGameUiFlow(
       connById.set(c.id, c);
     }
   }
-  if (hasCustomMapFlow) {
+  if (hasCustomGameFlow) {
     const mapScreenIds = new Set(mapPart.screens.map((s) => s.id));
     for (const c of mapSource.connections) {
       if (connById.has(c.id)) continue;
       if (
         mapScreenIds.has(c.sourceId) &&
         validScreenIds.has(c.targetId) &&
-        !MAP_UI_SCREEN_IDS.has(c.targetId)
+        !GAME_UI_SCREEN_IDS.has(c.targetId)
       ) {
         connById.set(c.id, {
           ...c,
@@ -890,7 +890,7 @@ function migrateChooseMapElements(
   return elements.map((el) => ({
     ...el,
     onClickSignal:
-      el.onClickSignal === 'continue_pressed' ? 'map_load' : el.onClickSignal,
+      el.onClickSignal === 'continue_pressed' ? 'game_load' : el.onClickSignal,
     children: migrateChooseMapElements(el.children),
   }));
 }
@@ -901,7 +901,7 @@ export function cloneUiFlowGraph(graph?: UiFlowGraph | null): UiFlowGraph {
     screens: source.screens.map((s) => {
       const baseElements = cloneDomElements(s.elements);
       const signals = s.signals.map((sig) =>
-        s.id === 'choose_game' && sig === 'continue_pressed' ? 'map_load' : sig
+        s.id === 'choose_game' && sig === 'continue_pressed' ? 'game_load' : sig
       );
       const dedupedSignals =
         s.id === 'choose_game' ? Array.from(new Set(signals)) : [...s.signals];
@@ -916,7 +916,7 @@ export function cloneUiFlowGraph(graph?: UiFlowGraph | null): UiFlowGraph {
         scope:
           s.id === 'options_modal'
             ? 'map'
-            : (s.scope ?? (MAP_UI_SCREEN_IDS.has(s.id) ? 'map' : 'game')),
+            : (s.scope ?? (GAME_UI_SCREEN_IDS.has(s.id) ? 'map' : 'game')),
         signals: dedupedSignals,
         methods: [...s.methods],
         params: { ...s.params },
@@ -932,7 +932,7 @@ export function cloneUiFlowGraph(graph?: UiFlowGraph | null): UiFlowGraph {
       ...c,
       signal:
         c.sourceId === 'choose_game' && c.signal === 'continue_pressed'
-          ? 'map_load'
+          ? 'game_load'
           : c.signal,
       ...(c.transition ? { transition: cloneUiScreenTransition(c.transition) } : {}),
     })),

@@ -1140,7 +1140,7 @@ const uiFlow = {
     },
   ],
   connections: [
-    { id: 'conn-choosegame-ingame', sourceId: 'choose_game', signal: 'map_load', targetId: 'in_game', method: 'start_match', enabled: true },
+    { id: 'conn-choosegame-ingame', sourceId: 'choose_game', signal: 'game_load', targetId: 'in_game', method: 'start_match', enabled: true },
     { id: 'conn-ingame-pause', sourceId: 'in_game', signal: 'pause_pressed', targetId: 'pause_modal', method: 'open_modal', enabled: true },
     { id: 'conn-ingame-options', sourceId: 'in_game', signal: 'options_pressed', targetId: 'options_modal', method: 'open_modal', enabled: true },
     { id: 'conn-ingame-gameover', sourceId: 'in_game', signal: 'match_ended', targetId: 'game_over_modal', method: 'open_modal', enabled: true },
@@ -1156,9 +1156,9 @@ const uiFlow = {
 const uiScreensJs = `// Game Gameplay UI Screens & Signal Handlers (ui_screens.js)
 // Minimal Empty Starter template (Cardridge spawns directly on grassy meadow).
 
-// @2dmoba-map-ui-flow:start
+// @moba-ui-flow:start
 export const MAP_UI_FLOW = ${JSON.stringify(uiFlow, null, 2)};
-// @2dmoba-map-ui-flow:end
+// @moba-ui-flow:end
 
 export function getMapUiScreens() {
   return MAP_UI_FLOW.screens;

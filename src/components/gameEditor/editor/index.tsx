@@ -28,20 +28,20 @@ import {
   GameTileMap,
   getGamePaths,
   getGameSettings,
-  MapAudioSample,
-  MapAudioSampleSynthParams,
-  MapControlBindings,
-  MapCustomUnitDef,
+  AudioSample,
+  AudioSampleSynthParams,
+  ControlBindings,
+  CustomUnitDef,
   GameData,
-  MapEditorLayerSettings,
-  MapFrameAnimation,
-  MapFrameAnimationLibrary,
-  MapMidiInstrument,
-  MapMidiSong,
+  EditorLayerSettings,
+  FrameAnimation,
+  FrameAnimationLibrary,
+  MidiInstrument,
+  MidiSong,
   Path,
-  MapPathScatterSettings,
-  MapSoundtrack,
-  MapTerrainTileLayerSettings,
+  PathScatterSettings,
+  GameSoundtrack,
+  TerrainTileLayerSettings,
   MidiQuantizeGrid,
   TileMapProjection,
   WORLD_TILES_X,
@@ -72,7 +72,7 @@ import { cloneControlBindings } from '../../../app/keybindings';
 import {
   cloneGameActionRules,
   createDefaultGameActionRules,
-  MapActionRule,
+  ActionRule,
 } from '../../../app/gameActions';
 import {
   cloneGameScripts,
@@ -82,13 +82,13 @@ import {
 } from '../../../app/gameScriptsZip';
 import {
   ensureUiScriptEntry,
-  MAP_UI_SCRIPT_PATH,
+  GAME_UI_SCRIPT_PATH,
   parseGameUiFlowFromScript,
   serializeGameUiFlowToScript,
 } from '../../../app/gameUiScripts';
 import {
   getGames,
-  ImportedMapCandidate,
+  ImportedGameCandidate,
   InGameEntry,
 } from '../../../app/gameStorage';
 import { buildNavigationGrid, VectorFlowField } from '../../../app/pathfinding';
@@ -185,10 +185,10 @@ import {
   CodeMirrorHandle,
   generateStandaloneIndexHtml,
   getDefaultOpenScriptPaths,
-  MAP_SCRIPTS_FOLDER_PREFIX,
+  SCRIPTS_FOLDER_PREFIX,
   normalizeProjectPath,
   ProjectZipStore,
-  STARTER_MAP_SCRIPT_TEMPLATE,
+  STARTER_GAME_SCRIPT_TEMPLATE,
 } from '../script';
 import { TileArea } from '../tiles';
 import {
@@ -215,7 +215,7 @@ import {
   ObjectOverride,
   PaletteItem,
   PROP_ITEMS,
-  SelectedMapEntity,
+  SelectedEntity,
   SelectionDrag,
   serializeEditedGameData,
   TERRAIN_ITEMS,
@@ -268,9 +268,9 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   uiTheme,
   onToggleUiTheme,
   onBack,
-  onTestMap,
-  onSavedMap,
-  onMapNameChange,
+  onTestGame,
+  onSavedGame,
+  onGameNameChange,
   initialMap,
 }) => {
   const [spriteRevision, setSpriteRevision] = useState(0);
@@ -319,12 +319,12 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const [editorPanel, setEditorPanel] = useState<EditorPanel>(null);
   const [pendingImportFile, setPendingImportFile] = useState<{
     fileName: string;
-    candidates: ImportedMapCandidate[];
+    candidates: ImportedGameCandidate[];
   } | null>(null);
-  const [inGameMaps, setInGameMaps] = useState<InGameEntry[]>(() => getGames());
-  const [saveMapName, setSaveMapName] = useState('');
-  const [saveMapError, setSaveMapError] = useState('');
-  const [customUnits, setCustomUnits] = useState<MapCustomUnitDef[]>(
+  const [inGames, setInGames] = useState<InGameEntry[]>(() => getGames());
+  const [saveGameName, setSaveGameName] = useState('');
+  const [saveGameError, setSaveGameError] = useState('');
+  const [customUnits, setCustomUnits] = useState<CustomUnitDef[]>(
     () => initialMap?.customUnits?.map((unit) => ({ ...unit })) ?? []
   );
   const [removedPaletteUnitIds, setRemovedPaletteUnitIds] = useState<string[]>(() =>
@@ -384,10 +384,10 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const [imageReloadNonce, setImageReloadNonce] = useState(0);
   const [hoverImagePixel, setHoverImagePixel] = useState<{ x: number; y: number } | null>(null);
   const [inspectedPixel, setInspectedPixel] = useState<InspectedPixel | null>(null);
-  const [mapActions, setMapActions] = useState<MapActionRule[]>(() =>
+  const [mapActions, setMapActions] = useState<ActionRule[]>(() =>
     initialMap?.actions ? cloneGameActionRules(initialMap.actions) : createDefaultGameActionRules()
   );
-  const [audioSamples, setAudioSamples] = useState<MapAudioSample[]>(() =>
+  const [audioSamples, setAudioSamples] = useState<AudioSample[]>(() =>
     initialMap?.audioSamples?.length
       ? cloneAudioSamples(initialMap.audioSamples)
       : mergeSnesStarterSamples([])
@@ -395,11 +395,11 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const [selectedSampleId, setSelectedSampleId] = useState<string | null>(
     () => initialMap?.audioSamples?.[0]?.id ?? 'snes_pulse_lead'
   );
-  const [soundtrack, setSoundtrack] = useState<MapSoundtrack>(() =>
+  const [soundtrack, setSoundtrack] = useState<GameSoundtrack>(() =>
     cloneSoundtrack(initialMap?.soundtrack) ?? createStarterSoundtrack()
   );
-  const [midiUndoStack, setMidiUndoStack] = useState<MapSoundtrack[]>([]);
-  const [midiRedoStack, setMidiRedoStack] = useState<MapSoundtrack[]>([]);
+  const [midiUndoStack, setMidiUndoStack] = useState<GameSoundtrack[]>([]);
+  const [midiRedoStack, setMidiRedoStack] = useState<GameSoundtrack[]>([]);
   const [activeMidiSongId, setActiveMidiSongId] = useState<string>(() => {
     const initial = initialMap?.soundtrack;
     return initial?.activeSongId ?? initial?.songs?.[0]?.id ?? 'song_kingdom_march_85';
@@ -410,13 +410,13 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       initial?.songs?.find((s) => s.id === initial.activeSongId) ?? initial?.songs?.[0];
     return firstSong?.instruments?.[0]?.id ?? 'inst_lead';
   });
-  const [frameAnimations, setFrameAnimations] = useState<MapFrameAnimationLibrary>(
+  const [frameAnimations, setFrameAnimations] = useState<FrameAnimationLibrary>(
     () =>
       cloneFrameAnimationLibrary(initialMap?.frameAnimations) ??
       createStarterFrameAnimationLibrary()
   );
-  const [frameUndoStack, setFrameUndoStack] = useState<MapFrameAnimationLibrary[]>([]);
-  const [frameRedoStack, setFrameRedoStack] = useState<MapFrameAnimationLibrary[]>([]);
+  const [frameUndoStack, setFrameUndoStack] = useState<FrameAnimationLibrary[]>([]);
+  const [frameRedoStack, setFrameRedoStack] = useState<FrameAnimationLibrary[]>([]);
   const [selectedFrameAnimationId, setSelectedFrameAnimationId] = useState<string>(() => {
     const lib = initialMap?.frameAnimations;
     return lib?.activeAnimationId ?? lib?.animations?.[0]?.id ?? 'anim_heracles_idle';
@@ -440,7 +440,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const [frameShowGrid, setFrameShowGrid] = useState(true);
   const [frameSnapEnabled, setFrameSnapEnabled] = useState(true);
   const [frameOnionSkinEnabled, setFrameOnionSkinEnabled] = useState(false);
-  const [mapScripts, setMapScripts] = useState<Record<string, string>>(() => {
+  const [gameScripts, setGameScripts] = useState<Record<string, string>>(() => {
     const raw = resolveGameScripts(initialMap ?? DEFAULT_EDITOR_GAME) ?? {};
     const scriptUi = raw['ui_screens.js'] ? parseGameUiFlowFromScript(raw['ui_screens.js']) : null;
     const mergedUi = mergeShellAndGameUiFlow(getLiveUiFlowGraph(), initialMap?.uiFlow ?? scriptUi);
@@ -458,7 +458,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   };
 
   useEffect(() => {
-    const signature = getMapScriptsSignature(mapScripts);
+    const signature = getMapScriptsSignature(gameScripts);
     if (!signature) {
       packedScriptsZipRef.current = { signature: '', zipDataUrl: undefined };
       return;
@@ -467,7 +467,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       return;
     }
     let cancelled = false;
-    void packScriptsZipDataUrl(mapScripts).then((zipDataUrl) => {
+    void packScriptsZipDataUrl(gameScripts).then((zipDataUrl) => {
       if (!cancelled) {
         packedScriptsZipRef.current = { signature, zipDataUrl };
       }
@@ -475,7 +475,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [mapScripts]);
+  }, [gameScripts]);
 
   const getPackedScriptsZip = (scripts: Record<string, string>): string | undefined => {
     const signature = getMapScriptsSignature(scripts);
@@ -497,7 +497,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     const scriptUi = raw['ui_screens.js'] ? parseGameUiFlowFromScript(raw['ui_screens.js']) : null;
     return mergeShellAndGameUiFlow(getLiveUiFlowGraph(), initialMap?.uiFlow ?? scriptUi);
   });
-  const [controlBindings, setControlBindings] = useState<MapControlBindings>(() =>
+  const [controlBindings, setControlBindings] = useState<ControlBindings>(() =>
     cloneControlBindings(initialMap?.controlBindings)
   );
   const displayUiFlow = useMemo(
@@ -535,7 +535,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const [selectedPathId, setSelectedPathId] = useState<string | null>(null);
   const [selectedLayerKey, setSelectedLayerKey] = useState<LayerKey>('terrain');
   const [selectedTileLayerId, setSelectedTileLayerId] = useState<string>('grass');
-  const [layerSettings, setLayerSettings] = useState<MapEditorLayerSettings>(() =>
+  const [layerSettings, setLayerSettings] = useState<EditorLayerSettings>(() =>
     getLayerSettings(initialMap ?? DEFAULT_EDITOR_GAME)
   );
   const [zoomIndexByMode, setZoomIndexByMode] = useState<Record<EditorMode, number>>({
@@ -607,7 +607,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     col: number;
     row: number;
   } | null>(null);
-  const [selectedEntity, setSelectedEntity] = useState<SelectedMapEntity>(() => ({
+  const [selectedEntity, setSelectedEntity] = useState<SelectedEntity>(() => ({
     source: 'none',
     title: initialMap?.name ?? DEFAULT_EDITOR_GAME.name,
     kind: initialMap ? 'Loaded Map' : 'Arena Overview',
@@ -625,7 +625,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     radius: 0,
     spriteKey: 'ui_icon_map',
   }));
-  const [boxSelectedEntities, setBoxSelectedEntities] = useState<SelectedMapEntity[]>([]);
+  const [boxSelectedEntities, setBoxSelectedEntities] = useState<SelectedEntity[]>([]);
   const [selectionBox, setSelectionBox] = useState<{
     x1: number;
     y1: number;
@@ -689,7 +689,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const scriptStoreRef = useRef<ProjectZipStore | null>(null);
   if (!scriptStoreRef.current) {
     const store = new ProjectZipStore();
-    store.syncMapScripts(mapScripts);
+    store.syncMapScripts(gameScripts);
     if (JSON.stringify(uiFlow) !== JSON.stringify(DEFAULT_UI_FLOW_DATA)) {
       store.writeFile('src/ui.json', serializeUiFlowToJsonText(uiFlow));
     }
@@ -747,8 +747,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({ w: 720, h: 520 });
 
   useEffect(() => {
-    onMapNameChange?.(baseData.name);
-  }, [baseData.name, onMapNameChange]);
+    onGameNameChange?.(baseData.name);
+  }, [baseData.name, onGameNameChange]);
 
   useEffect(() => {
     if (initialMap?.atlasImageDataUrl) {
@@ -1182,7 +1182,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     () => (selectedPathId ? mapPaths.find((p) => p.id === selectedPathId) ?? null : null),
     [mapPaths, selectedPathId]
   );
-  const activePathScatter = useMemo<MapPathScatterSettings>(() => {
+  const activePathScatter = useMemo<PathScatterSettings>(() => {
     if (!selectedPathObj) return layerSettings.objects;
     if (selectedPathObj.scatter) return selectedPathObj.scatter;
     const hasPerPathScatter = mapPaths.some((p) => p.scatter !== undefined);
@@ -1248,7 +1248,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     [layerSettings.tiles.customLayers]
   );
   const activeCustomTileLayer = customTileLayers.find((l) => l.id === selectedTileLayerId);
-  const activeTileLayerSettings: MapTerrainTileLayerSettings = activeCustomTileLayer
+  const activeTileLayerSettings: TerrainTileLayerSettings = activeCustomTileLayer
     ? {
         procedural: activeCustomTileLayer.procedural,
         sprites: activeCustomTileLayer.sprites,
@@ -1391,7 +1391,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     hidePathLines,
   ]);
 
-  const hoveredObject = useMemo<SelectedMapEntity | null>(() => {
+  const hoveredObject = useMemo<SelectedEntity | null>(() => {
     if (
       activeTool !== 'select' ||
       editorMode !== 'objects' ||
@@ -1437,7 +1437,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     audioSamples,
     soundtrack,
     frameAnimations,
-    mapScripts,
+    gameScripts,
     getPackedScriptsZip,
     uiFlow,
     controlBindings,
@@ -1446,7 +1446,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     mirrorSymmetry,
     mirrorAxis,
     selectedImageSpriteKey,
-    saveMapName,
+    saveGameName,
     fileInputRef,
     latestCustomSpritesRef,
     latestAtlasImageDataUrlRef,
@@ -1494,7 +1494,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setSelectedFrameAnimationId,
     setSelectedFrameTrackId,
     setSelectedFrameKeyframeId,
-    setMapScripts,
+    setGameScripts,
     onEditGameChange: (nextEditGame) => {
       if (!nextEditGame && activeSpriteCollectionRef.current === 'game') {
         const firstMapKey = mapAtlasManifest.sprites[0]?.key ?? '';
@@ -1514,11 +1514,11 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       setOpenScriptTabs((prev) => {
         const kept = prev.filter(
           (p) =>
-            scriptStore.hasFile(p) && (allowGameFiles || p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX))
+            scriptStore.hasFile(p) && (allowGameFiles || p.startsWith(SCRIPTS_FOLDER_PREFIX))
         );
         const nextMapPaths = scriptStore
           .getEditablePaths()
-          .filter((p) => p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX) && !kept.includes(p));
+          .filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX) && !kept.includes(p));
         const merged = [...nextMapPaths.slice(0, 3), ...kept];
         return merged.length > 0 ? merged : defaults;
       });
@@ -1526,13 +1526,13 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         if (
           curr &&
           scriptStore.hasFile(curr) &&
-          (allowGameFiles || curr.startsWith(MAP_SCRIPTS_FOLDER_PREFIX))
+          (allowGameFiles || curr.startsWith(SCRIPTS_FOLDER_PREFIX))
         ) {
           return curr;
         }
         const firstMapScript = scriptStore
           .getEditablePaths()
-          .find((p) => p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX));
+          .find((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX));
         return firstMapScript ?? defaults[0] ?? '';
       });
       setScriptRevision((r) => r + 1);
@@ -1551,13 +1551,13 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setPendingConnectSourceId,
     setSelectedEntity,
     setStatusMessage,
-    setInGameMaps,
+    setInGames,
     setEditorPanel,
-    setSaveMapName,
-    setSaveMapError,
+    setSaveGameName,
+    setSaveGameError,
     setPendingImportFile,
-    onSavedMap,
-    onTestMap,
+    onSavedGame,
+    onTestGame,
   });
 
   const atlasActions = useAtlasEditorActions({
@@ -1888,8 +1888,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     graph: UiFlowGraph,
     options?: { syncGlobalGameUi?: boolean }
   ) => {
-    scriptStore.writeFile(MAP_UI_SCRIPT_PATH, serializeGameUiFlowToScript(graph));
-    setMapScripts(scriptStore.extractMapScripts());
+    scriptStore.writeFile(GAME_UI_SCRIPT_PATH, serializeGameUiFlowToScript(graph));
+    setGameScripts(scriptStore.extractScripts());
     if (options?.syncGlobalGameUi) {
       saveLiveUiFlowGraph(graph);
       scriptStore.writeFile('src/ui.json', serializeUiFlowToJsonText(graph));
@@ -2265,7 +2265,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     if (endpoint === 'origin') {
       if (isUiConnectionOriginLocked(curConn, editGame)) {
         setStatusMessage(
-          'Arrow origin is locked for Choose Game (map_load) while "Edit Game" is off.'
+          'Arrow origin is locked for Choose Game (game_load) while "Edit Game" is off.'
         );
         return;
       }
@@ -2533,7 +2533,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     );
   };
 
-  const isBoxSelected = (source: SelectedMapEntity['source'], id: string | undefined) =>
+  const isBoxSelected = (source: SelectedEntity['source'], id: string | undefined) =>
     Boolean(
       id && boxSelectedEntities.some((entity) => entity.source === source && entity.id === id)
     );
@@ -2586,7 +2586,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     () => audioSamples.find((s) => s.id === selectedSampleId) ?? audioSamples[0] ?? null,
     [audioSamples, selectedSampleId]
   );
-  const sampleSynth = useMemo<MapAudioSampleSynthParams>(
+  const sampleSynth = useMemo<AudioSampleSynthParams>(
     () => selectedSample?.synth ?? createDefaultSynthParams(),
     [selectedSample]
   );
@@ -2760,7 +2760,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   }, [editorMode]);
 
   const computeEffectiveSampleBuffer = async (
-    target: MapAudioSample
+    target: AudioSample
   ): Promise<AudioBuffer | null> => {
     const synth = target.synth ?? createDefaultSynthParams();
     if (target.source === 'recorded') {
@@ -2941,7 +2941,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   };
 
   const handleCreateRecordedSample = () => {
-    const next: MapAudioSample = {
+    const next: AudioSample = {
       id: createSampleId('rec'),
       name: `Recording ${audioSamples.filter((s) => s.source === 'recorded').length + 1}`,
       source: 'recorded',
@@ -2960,8 +2960,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const handleDuplicateSample = (sampleId: string) => {
     const src = audioSamples.find((s) => s.id === sampleId);
     if (!src) return;
-    const copy: MapAudioSample = {
-      ...(JSON.parse(JSON.stringify(src)) as MapAudioSample),
+    const copy: AudioSample = {
+      ...(JSON.parse(JSON.stringify(src)) as AudioSample),
       id: createSampleId(src.source === 'recorded' ? 'rec' : 'sfx'),
       name: `${src.name} Copy`,
     };
@@ -2990,7 +2990,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
 
   const handleUpdateSampleMeta = (
     sampleId: string,
-    patch: Partial<Pick<MapAudioSample, 'id' | 'name'>>
+    patch: Partial<Pick<AudioSample, 'id' | 'name'>>
   ) => {
     const nextId = patch.id?.trim();
     if (nextId && nextId !== sampleId && audioSamples.some((s) => s.id === nextId)) {
@@ -3009,16 +3009,16 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     }
   };
 
-  const handleChangeSampleSynth = (nextSynth: MapAudioSampleSynthParams) => {
+  const handleChangeSampleSynth = (nextSynth: AudioSampleSynthParams) => {
     if (!selectedSample) return;
     setAudioSamples((curr) =>
       curr.map((s) => (s.id === selectedSample.id ? { ...s, synth: nextSynth } : s))
     );
   };
 
-  const handleApplySamplePreset = (presetId: string, presetSynth: MapAudioSampleSynthParams) => {
+  const handleApplySamplePreset = (presetId: string, presetSynth: AudioSampleSynthParams) => {
     if (!selectedSample) {
-      const created: MapAudioSample = {
+      const created: AudioSample = {
         id: createSampleId(presetId),
         name: `Synth ${presetId}`,
         source: 'synth',
@@ -3056,7 +3056,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         return;
       }
       const webmDataUrl = await encodeAudioBufferToWebmDataUrl(buf);
-      const cleanEditSynth: MapAudioSampleSynthParams = {
+      const cleanEditSynth: AudioSampleSynthParams = {
         ...(selectedSample.synth ?? createDefaultSynthParams()),
         ...(selectedSample.source === 'recorded'
           ? {
@@ -3128,7 +3128,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     // Record into active empty recording slot, or create a fresh recorded sample slot
     let targetId = selectedSample?.id ?? null;
     if (!selectedSample || selectedSample.source === 'synth' || selectedSample.audioWebmBase64) {
-      const created: MapAudioSample = {
+      const created: AudioSample = {
         id: createSampleId('rec'),
         name: `Recording ${audioSamples.filter((s) => s.source === 'recorded').length + 1}`,
         source: 'recorded',
@@ -3301,7 +3301,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         decoded = await decodeAudioDataUrl(webmDataUrl);
       }
       const baseName = file.name.replace(/\.[^.]+$/, '') || 'Custom Audio';
-      const nextSample: MapAudioSample = {
+      const nextSample: AudioSample = {
         id: createSampleId('rec'),
         name: baseName,
         source: 'recorded',
@@ -3326,7 +3326,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   };
 
   // ---- MIDI Mode State, Playback Sequencer, Quantized MIDI Input & Song Editing ----
-  const activeMidiSong = useMemo<MapMidiSong>(
+  const activeMidiSong = useMemo<MidiSong>(
     () =>
       soundtrack.songs.find((s) => s.id === activeMidiSongId) ??
       soundtrack.songs[0] ??
@@ -3442,7 +3442,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   }, []);
 
   const commitSoundtrackChange = (
-    updater: (cur: MapSoundtrack) => MapSoundtrack,
+    updater: (cur: GameSoundtrack) => GameSoundtrack,
     pushUndo = true
   ) => {
     setSoundtrack((prev) => {
@@ -3456,7 +3456,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   };
 
   const handleUpdateActiveMidiSong = (
-    updater: (cur: MapMidiSong) => MapMidiSong,
+    updater: (cur: MidiSong) => MidiSong,
     pushUndo = true
   ) => {
     const targetId = activeMidiSongRef.current.id;
@@ -3597,7 +3597,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         const startCycle = Math.floor(Math.max(0, fromLinear) / stepsTotal);
         const endCycle = Math.floor(Math.max(0, windowEnd) / stepsTotal);
         const anySolo = curSong.instruments.some((i) => i.solo);
-        const instById = new Map<string, MapMidiInstrument>();
+        const instById = new Map<string, MidiInstrument>();
         for (const i of curSong.instruments) instById.set(i.id, i);
 
         for (let cycle = startCycle; cycle <= endCycle; cycle++) {
@@ -3805,7 +3805,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   }, [editorMode]);
 
   // ── Frame Mode (Godot AnimationPlayer Timeline) ───────────────────────────
-  const activeFrameAnimation = useMemo<MapFrameAnimation | null>(() => {
+  const activeFrameAnimation = useMemo<FrameAnimation | null>(() => {
     if (frameAnimations.animations.length === 0) return null;
     return (
       frameAnimations.animations.find((a) => a.id === selectedFrameAnimationId) ??
@@ -3835,7 +3835,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   };
 
   const commitFrameChange = (
-    updater: (cur: MapFrameAnimationLibrary) => MapFrameAnimationLibrary,
+    updater: (cur: FrameAnimationLibrary) => FrameAnimationLibrary,
     pushUndo = true
   ) => {
     setFrameAnimations((prev) => {
@@ -3978,7 +3978,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const handleCreateFrameAnimation = () => {
     const newId = createFrameId('anim');
     const spriteKey = activeFrameAnimation?.unitId || selectedImageSpriteKey || 'hero_heracles_blue_1';
-    const created: MapFrameAnimation = {
+    const created: FrameAnimation = {
       id: newId,
       name: `Animation ${frameAnimations.animations.length + 1}`,
       unitId: spriteKey,
@@ -4074,7 +4074,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
 
   const handleUpdateFrameAnimationMeta = (
     animId: string,
-    patch: Partial<Pick<MapFrameAnimation, 'name' | 'unitId' | 'duration' | 'step' | 'fps' | 'loopMode' | 'autoplay'>>
+    patch: Partial<Pick<FrameAnimation, 'name' | 'unitId' | 'duration' | 'step' | 'fps' | 'loopMode' | 'autoplay'>>
   ) => {
     commitFrameChange((lib) => ({
       ...lib,
@@ -4552,7 +4552,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
 
   const handleLoadStarterKondoSong = () => {
     const starter = createStarterKondoSong();
-    const copy: MapMidiSong = {
+    const copy: MidiSong = {
       ...starter,
       id: `song_${Date.now().toString(36)}`,
     };
@@ -4772,7 +4772,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const handleOpenScriptFile = (path: string) => {
     const clean = normalizeProjectPath(path);
     if (!clean || !scriptStore.hasFile(clean)) return;
-    if (!editGame && !clean.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)) {
+    if (!editGame && !clean.startsWith(SCRIPTS_FOLDER_PREFIX)) {
       setStatusMessage('Enable "Edit Game" in Game Settings to open game source files.');
       return;
     }
@@ -4802,8 +4802,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       );
       if (matched) return matched;
     }
-    if (getUiScreenScope(screen) === 'map' && scriptStore.hasFile(MAP_UI_SCRIPT_PATH)) {
-      return MAP_UI_SCRIPT_PATH;
+    if (getUiScreenScope(screen) === 'map' && scriptStore.hasFile(GAME_UI_SCRIPT_PATH)) {
+      return GAME_UI_SCRIPT_PATH;
     }
     return null;
   };
@@ -4857,11 +4857,11 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     }
   };
 
-  const syncMapScriptsStateFromStore = () => {
-    const nextScripts = scriptStore.extractMapScripts();
-    setMapScripts(nextScripts);
-    if (scriptStore.hasFile(MAP_UI_SCRIPT_PATH)) {
-      const parsedMapUi = parseGameUiFlowFromScript(scriptStore.getFileContent(MAP_UI_SCRIPT_PATH));
+  const syncGameScriptsStateFromStore = () => {
+    const nextScripts = scriptStore.extractScripts();
+    setGameScripts(nextScripts);
+    if (scriptStore.hasFile(GAME_UI_SCRIPT_PATH)) {
+      const parsedMapUi = parseGameUiFlowFromScript(scriptStore.getFileContent(GAME_UI_SCRIPT_PATH));
       if (parsedMapUi) {
         const merged = mergeShellAndGameUiFlow(uiFlowRef.current, parsedMapUi);
         uiFlowRef.current = merged;
@@ -4875,8 +4875,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     scriptStore.writeFile(clean, nextContent);
     if (clean.toLowerCase() === 'src/ui.json' || clean.toLowerCase() === 'ui.json') {
       applyUiJsonTextIfValid(nextContent);
-    } else if (clean.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)) {
-      syncMapScriptsStateFromStore();
+    } else if (clean.startsWith(SCRIPTS_FOLDER_PREFIX)) {
+      syncGameScriptsStateFromStore();
     }
     setScriptRevision((r) => r + 1);
   };
@@ -4887,15 +4887,15 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   ): { ok: boolean; error?: string } => {
     let clean = normalizeProjectPath(rawPath);
     if (!clean || clean.endsWith('/')) {
-      return { ok: false, error: 'Enter a valid relative file path (e.g. map-scripts/custom_rules.js).' };
+      return { ok: false, error: 'Enter a valid relative file path (e.g. game-scripts/custom_rules.js).' };
     }
-    if (!editGame && !clean.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)) {
+    if (!editGame && !clean.startsWith(SCRIPTS_FOLDER_PREFIX)) {
       if (!clean.includes('/')) {
-        clean = `${MAP_SCRIPTS_FOLDER_PREFIX}${clean}`;
+        clean = `${SCRIPTS_FOLDER_PREFIX}${clean}`;
       } else {
         return {
           ok: false,
-          error: 'Enable "Edit Game" in Game Settings to create files outside map-scripts/.',
+          error: 'Enable "Edit Game" in Game Settings to create files outside game-scripts/.',
         };
       }
     }
@@ -4905,17 +4905,17 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     const stub =
       initialContent !== undefined
         ? initialContent
-        : clean.startsWith(MAP_SCRIPTS_FOLDER_PREFIX) &&
+        : clean.startsWith(SCRIPTS_FOLDER_PREFIX) &&
             (clean.endsWith('.js') || clean.endsWith('.ts'))
-          ? STARTER_MAP_SCRIPT_TEMPLATE
+          ? STARTER_GAME_SCRIPT_TEMPLATE
           : clean.toLowerCase().endsWith('.json')
             ? '{\n  \n}\n'
             : clean.endsWith('.css')
               ? '/* Custom stylesheet */\n'
               : `// ${clean}\nexport {};\n`;
     scriptStore.writeFile(clean, stub);
-    if (clean.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)) {
-      syncMapScriptsStateFromStore();
+    if (clean.startsWith(SCRIPTS_FOLDER_PREFIX)) {
+      syncGameScriptsStateFromStore();
     }
     setScriptRevision((r) => r + 1);
     setOpenScriptTabs((prev) => (prev.includes(clean) ? prev : [...prev, clean]));
@@ -4925,12 +4925,12 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   };
 
   const handleCreateStarterMapScript = () => {
-    let candidate = `${MAP_SCRIPTS_FOLDER_PREFIX}custom_rules.js`;
+    let candidate = `${SCRIPTS_FOLDER_PREFIX}custom_rules.js`;
     let suffix = 2;
     while (scriptStore.hasFile(candidate)) {
-      candidate = `${MAP_SCRIPTS_FOLDER_PREFIX}custom_rules_${suffix++}.js`;
+      candidate = `${SCRIPTS_FOLDER_PREFIX}custom_rules_${suffix++}.js`;
     }
-    handleCreateScriptFile(candidate, STARTER_MAP_SCRIPT_TEMPLATE);
+    handleCreateScriptFile(candidate, STARTER_GAME_SCRIPT_TEMPLATE);
   };
 
   const handleRenameScriptFile = (
@@ -4944,12 +4944,12 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     }
     if (
       !editGame &&
-      (!cleanOld.startsWith(MAP_SCRIPTS_FOLDER_PREFIX) ||
-        !cleanNew.startsWith(MAP_SCRIPTS_FOLDER_PREFIX))
+      (!cleanOld.startsWith(SCRIPTS_FOLDER_PREFIX) ||
+        !cleanNew.startsWith(SCRIPTS_FOLDER_PREFIX))
     ) {
       return {
         ok: false,
-        error: 'Enable "Edit Game" in Game Settings to move or rename files outside map-scripts/.',
+        error: 'Enable "Edit Game" in Game Settings to move or rename files outside game-scripts/.',
       };
     }
     if (cleanNew !== cleanOld && scriptStore.hasFile(cleanNew)) {
@@ -4961,10 +4961,10 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       return { ok: false, error: 'Could not rename file.' };
     }
     if (
-      cleanOld.startsWith(MAP_SCRIPTS_FOLDER_PREFIX) ||
-      renamed.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)
+      cleanOld.startsWith(SCRIPTS_FOLDER_PREFIX) ||
+      renamed.startsWith(SCRIPTS_FOLDER_PREFIX)
     ) {
-      syncMapScriptsStateFromStore();
+      syncGameScriptsStateFromStore();
     }
     setOpenScriptTabs((prev) => prev.map((p) => (p === oldPath ? renamed : p)));
     if (activeScriptPath === oldPath) {
@@ -4978,8 +4978,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const handleDeleteScriptFile = (path: string) => {
     const clean = normalizeProjectPath(path);
     if (!scriptStore.deleteFile(clean)) return;
-    if (clean.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)) {
-      syncMapScriptsStateFromStore();
+    if (clean.startsWith(SCRIPTS_FOLDER_PREFIX)) {
+      syncGameScriptsStateFromStore();
     }
     handleCloseScriptTab(path);
     setScriptRevision((r) => r + 1);
@@ -4991,8 +4991,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     if (!scriptStore.resetFile(clean)) return;
     if (clean.toLowerCase() === 'src/ui.json' || clean.toLowerCase() === 'ui.json') {
       applyUiJsonTextIfValid(scriptStore.getFileContent(clean));
-    } else if (clean.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)) {
-      syncMapScriptsStateFromStore();
+    } else if (clean.startsWith(SCRIPTS_FOLDER_PREFIX)) {
+      syncGameScriptsStateFromStore();
     }
     setScriptRevision((r) => r + 1);
     setScriptCacheResetNonce((n) => n + 1);
@@ -5004,16 +5004,16 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     if (scriptStore.hasFile('src/ui.json')) {
       applyUiJsonTextIfValid(scriptStore.getFileContent('src/ui.json'));
     }
-    syncMapScriptsStateFromStore();
+    syncGameScriptsStateFromStore();
     const defaults = getDefaultOpenScriptPaths(scriptStore);
     setOpenScriptTabs((prev) => {
       const remaining = prev.filter(
-        (p) => scriptStore.hasFile(p) && (editGame || p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX))
+        (p) => scriptStore.hasFile(p) && (editGame || p.startsWith(SCRIPTS_FOLDER_PREFIX))
       );
       return remaining.length > 0 ? remaining : defaults;
     });
     setActiveScriptPath((curr) =>
-      curr && scriptStore.hasFile(curr) && (editGame || curr.startsWith(MAP_SCRIPTS_FOLDER_PREFIX))
+      curr && scriptStore.hasFile(curr) && (editGame || curr.startsWith(SCRIPTS_FOLDER_PREFIX))
         ? curr
         : defaults[0] ?? ''
     );
@@ -5070,8 +5070,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       audioSamples,
       soundtrack,
       frameAnimations,
-      scripts: mapScripts,
-      scriptsZip: getPackedScriptsZip(mapScripts),
+      scripts: gameScripts,
+      scriptsZip: getPackedScriptsZip(gameScripts),
       uiFlow,
       controlBindings,
       colorPalette: imagePaletteColors,
@@ -5124,7 +5124,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setScriptBusyLabel('html');
     try {
       const packedZip =
-        getPackedScriptsZip(mapScripts) ?? (await packScriptsZipDataUrl(mapScripts));
+        getPackedScriptsZip(gameScripts) ?? (await packScriptsZipDataUrl(gameScripts));
       const serialized = serializeEditedGameData({
         baseData,
         customSprites,
@@ -5138,7 +5138,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         audioSamples,
         soundtrack,
         frameAnimations,
-        scripts: mapScripts,
+        scripts: gameScripts,
         scriptsZip: packedZip,
         uiFlow,
         controlBindings,
@@ -5174,7 +5174,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       if (scriptStore.hasFile('src/ui.json')) {
         applyUiJsonTextIfValid(scriptStore.getFileContent('src/ui.json'));
       }
-      syncMapScriptsStateFromStore();
+      syncGameScriptsStateFromStore();
       const defaults = getDefaultOpenScriptPaths(scriptStore);
       setOpenScriptTabs(defaults);
       setActiveScriptPath(defaults[0] ?? '');
@@ -5219,7 +5219,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
 
       <section
         data-gamepad-scope="screen"
-        className="rpg-window map-editor-window relative p-2.5 sm:p-3 flex flex-col gap-2 overflow-hidden"
+        className="rpg-window editor-window relative p-2.5 sm:p-3 flex flex-col gap-2 overflow-hidden"
       >
         <EditorHeaderToolbar
           icons={icons}
@@ -5241,8 +5241,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
           onZoomOut={() => setZoomIndexForCurrentMode((z) => z - 1)}
           onZoomIn={() => setZoomIndexForCurrentMode((z) => z + 1)}
           onZoomSelectIndex={(idx) => setZoomIndexForCurrentMode(idx)}
-          onOpenInGameMapDialog={persistence.handleOpenInGameMapDialog}
-          onOpenSaveMapDialog={persistence.handleOpenSaveMapDialog}
+          onOpenInGameDialog={persistence.handleOpenInGameDialog}
+          onOpenSaveMapDialog={persistence.handleOpenSaveGameDialog}
           onCut={() => canvasActions.handleCopyOrCutSelection(true)}
           onCopy={() => canvasActions.handleCopyOrCutSelection(false)}
           onPaste={canvasActions.handlePasteSelection}
@@ -5289,7 +5289,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             setStatusMessage('Reset edits back to current base map.');
           }}
           onTriggerLoad={persistence.handleTriggerLoad}
-          onExportMap={persistence.handleExportMap}
+          onExportMap={persistence.handleExportGame}
           onTest={persistence.handleTest}
           onBack={onBack}
         />
@@ -5445,7 +5445,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             getEditorSpriteDimensions={getEditorSpriteDimensions}
             renderMapSprite={renderMapSprite}
             isBoxSelected={isBoxSelected}
-            onSelectMapObject={canvasActions.handleSelectMapObject}
+            onSelectGameObject={canvasActions.handleSelectMapObject}
             scriptStore={scriptStore}
             openScriptTabs={openScriptTabs}
             activeScriptPath={activeScriptPath}
@@ -5471,7 +5471,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             uiFlow={displayUiFlow}
             allUiScreens={uiFlow.screens}
             controlBindings={controlBindings}
-            mapHudContext={activeMapHudContext}
+            hudContext={activeMapHudContext}
             uiDomZoom={zoom}
             uiDomCanZoomOut={zoomIndex > 0}
             uiDomCanZoomIn={zoomIndex < ZOOM_LEVELS.length - 1}
@@ -5720,7 +5720,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             onSetSelectedSpriteKeys={imageActions.handleSetSelectedSpriteKeys}
             onCreateCollectionSprite={atlasActions.handleCreateCollectionSprite}
             onDeleteCollectionSprites={atlasActions.handleDeleteCollectionSprites}
-            onCopyGameSpritesToMap={atlasActions.handleCopySpritesToGame}
+            onCopySpritesToGame={atlasActions.handleCopySpritesToGame}
             onRenameAtlasSprite={atlasActions.handleRenameAtlasSprite}
             onChangeAtlasSpritesCategory={atlasActions.handleChangeAtlasSpritesCategory}
             onFlipBatchHorizontal={imageActions.handleFlipBatchHorizontal}
@@ -5901,13 +5901,13 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             onExportProjectZip={() => void handleExportProjectZip()}
             onExportStandaloneIndex={() => void handleExportStandaloneIndex()}
             onTriggerImportZip={() => zipInputRef.current?.click()}
-            onSyncActiveMapJson={handleSyncActiveMapJson}
+            onSyncActiveGameJson={handleSyncActiveMapJson}
             onSyncUiJson={handleSyncUiJson}
-            onCreateStarterMapScript={handleCreateStarterMapScript}
+            onCreateStarterGameScript={handleCreateStarterMapScript}
             uiFlow={displayUiFlow}
             allUiScreens={uiFlow.screens}
             controlBindings={controlBindings}
-            mapHudContext={activeMapHudContext}
+            hudContext={activeMapHudContext}
             onUpdateControlBindings={(next) => {
               setControlBindings(cloneControlBindings(next));
               setStatusMessage('Updated map control bindings (save map to persist).');
@@ -5993,7 +5993,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
               const found = soundtrack.songs.find((s) => s.id === songId);
               setActiveMidiInstrumentId(found?.instruments[0]?.id ?? '');
             }}
-            onSetMapSoundtrackSong={(songId) => {
+            onSetGameSoundtrackSong={(songId) => {
               commitSoundtrackChange((st) => ({ ...st, activeSongId: songId }));
               const chosen = soundtrack.songs.find((s) => s.id === songId);
               setStatusMessage(`Set "${chosen?.name ?? songId}" as active Map Soundtrack.`);
@@ -6008,7 +6008,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             onDuplicateMidiSong={(songId) => {
               const src = soundtrack.songs.find((s) => s.id === songId);
               if (!src) return;
-              const copy: MapMidiSong = {
+              const copy: MidiSong = {
                 ...cloneMidiSong(src),
                 id: `song_${Date.now().toString(36)}`,
                 name: `${src.name} Copy`,
@@ -6043,7 +6043,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             onAddMidiInstrument={() => {
               const fallbackSample = audioSamples[0];
               if (!fallbackSample) return;
-              const newInst: MapMidiInstrument = {
+              const newInst: MidiInstrument = {
                 id: `inst_${Date.now().toString(36)}`,
                 name: fallbackSample.name,
                 sampleId: fallbackSample.id,
@@ -6110,15 +6110,15 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         <EditorPanelModal
           editorPanel={editorPanel}
           currentMapId={baseData.id}
-          inGameMaps={inGameMaps}
-          saveMapName={saveMapName}
-          saveMapError={saveMapError}
+          inGames={inGames}
+          saveGameName={saveGameName}
+          saveGameError={saveGameError}
           onClose={() => setEditorPanel(null)}
           onLoadInGameMap={persistence.handleLoadInGame}
-          onDeleteInGameMap={persistence.handleDeleteInGameCustomMap}
+          onDeleteInGameMap={persistence.HandleDeleteGame}
           onSaveMapNameChange={(name) => {
-            setSaveMapName(name);
-            if (saveMapError) setSaveMapError('');
+            setSaveGameName(name);
+            if (saveGameError) setSaveGameError('');
           }}
           onConfirmSaveInGame={persistence.handleConfirmSaveInGame}
         />
@@ -6167,11 +6167,11 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
                   setImageSelectionBox(null);
                 }
                 setOpenScriptTabs((prev) => {
-                  const filtered = prev.filter((p) => p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX));
+                  const filtered = prev.filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX));
                   return filtered.length > 0 ? filtered : getDefaultOpenScriptPaths(scriptStore);
                 });
                 setActiveScriptPath((curr) =>
-                  curr.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)
+                  curr.startsWith(SCRIPTS_FOLDER_PREFIX)
                     ? curr
                     : getDefaultOpenScriptPaths(scriptStore)[0] ?? ''
                 );
@@ -6270,13 +6270,13 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
                               ? scriptStore.getEditablePaths().length
                               : scriptStore
                                   .getEditablePaths()
-                                  .filter((p) => p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)).length
+                                  .filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX)).length
                           } · TABS: ${openScriptTabs.length} · MODIFIED: ${
                             editGame
                               ? scriptStore.getModifiedPaths().length
                               : scriptStore
                                   .getModifiedPaths()
-                                  .filter((p) => p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)).length
+                                  .filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX)).length
                           }`
                         : `TOOL: ${activeTool.toUpperCase()} · ACTIVE: ${activeBrush.label.toUpperCase()} · TILES: ${
                             paintedTileEntries.length

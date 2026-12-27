@@ -99,7 +99,7 @@ canvas,
 video,
 .pixel-img,
 .sprite-preserve,
-.map-editor-svg,
+.editor-svg,
 svg image,
 .rpg-bar-track,
 .hud-bar-hp,
@@ -153,7 +153,7 @@ svg image,
 
 /* Do not scale up menu screens and panels that already have max screen height */
 .rpg-window.hero-select-window,
-.rpg-window.map-editor-window,
+.rpg-window.editor-window,
 .rpg-window.start-menu-window,
 .rpg-window.pause-menu-window,
 .rpg-window.hud-shop-drawer,
@@ -168,7 +168,7 @@ svg image,
   max-height: calc(100dvh - 24px);
 }
 
-.map-editor-window {
+.editor-window {
   width: 1320px;
   height: calc(100dvh - 20px);
   max-width: 98vw;

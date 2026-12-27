@@ -54,7 +54,7 @@ interface EditorHeaderToolbarProps {
   onZoomOut: () => void;
   onZoomIn: () => void;
   onZoomSelectIndex: (index: number) => void;
-  onOpenInGameMapDialog: () => void;
+  onOpenInGameDialog: () => void;
   onOpenSaveMapDialog: () => void;
   onCut: () => void;
   onCopy: () => void;
@@ -88,7 +88,7 @@ export const EditorHeaderToolbar: React.FC<EditorHeaderToolbarProps> = ({
   onZoomOut,
   onZoomIn,
   onZoomSelectIndex,
-  onOpenInGameMapDialog,
+  onOpenInGameDialog,
   onOpenSaveMapDialog,
   onCut,
   onCopy,
@@ -161,12 +161,12 @@ export const EditorHeaderToolbar: React.FC<EditorHeaderToolbarProps> = ({
     >
       <button
         type="button"
-        onClick={onOpenInGameMapDialog}
-        title="Open map from in-game list"
+        onClick={onOpenInGameDialog}
+        title="Open game from in-game list"
         className="rpg-btn px-2 py-1 text-[10px] inline-flex items-center gap-1"
       >
         <FolderOpen size={13} />
-        <span>Open map</span>
+        <span>Open game</span>
       </button>
       <button
         type="button"

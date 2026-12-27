@@ -5,14 +5,14 @@ import {
   CELL_SIZE,
   decodeCustomLayerTiles,
   getGameSettings,
-  MapAudioSample,
-  MapControlBindings,
-  MapCustomUnitDef,
+  AudioSample,
+  ControlBindings,
+  CustomUnitDef,
   GameData,
-  MapEditorLayerSettings,
-  MapFrameAnimationLibrary,
-  MapMirrorAxis,
-  MapSoundtrack,
+  EditorLayerSettings,
+  FrameAnimationLibrary,
+  MirrorAxis,
+  GameSoundtrack,
   syncHeroConfigsFromGameData,
   WORLD_TILES_X,
   WORLD_TILES_Y,
@@ -22,11 +22,11 @@ import {
   createStarterFrameAnimationLibrary,
 } from '../../../app/frameAnimations';
 import { cloneControlBindings } from '../../../app/keybindings';
-import { cloneGameActionRules, MapActionRule } from '../../../app/gameActions';
+import { cloneGameActionRules, ActionRule } from '../../../app/gameActions';
 import { resolveGameScripts } from '../../../app/gameScriptsZip';
 import {
   ensureUiScriptEntry,
-  MAP_UI_SCRIPT_FILENAME,
+  GAME_UI_SCRIPT_FILENAME,
   parseGameUiFlowFromScript,
 } from '../../../app/gameUiScripts';
 import { cloneSoundtrack, createStarterSoundtrack } from '../midi';
@@ -41,7 +41,7 @@ import {
   deleteCustomGame,
   extractGameCandidatesFromJsonText,
   getGames,
-  ImportedMapCandidate,
+  ImportedGameCandidate,
   InGameEntry,
   saveCustomGame,
 } from '../../../app/gameStorage';
@@ -66,7 +66,7 @@ import {
   ImageSpriteLayer,
   LayerKey,
   ObjectOverride,
-  SelectedMapEntity,
+  SelectedEntity,
   SelectionDrag,
   serializeEditedGameData,
 } from '../types';
@@ -76,24 +76,24 @@ interface UseMapPersistenceParams {
   baseData: GameData;
   customSprites: Record<string, string>;
   atlasManifest: SpriteCollectionManifest;
-  layerSettings: MapEditorLayerSettings;
+  layerSettings: EditorLayerSettings;
   objectOverrides: Record<string, ObjectOverride>;
-  customUnits: MapCustomUnitDef[];
+  customUnits: CustomUnitDef[];
   removedPaletteUnitIds: string[];
-  mapActions: MapActionRule[];
-  audioSamples: MapAudioSample[];
-  soundtrack: MapSoundtrack;
-  frameAnimations: MapFrameAnimationLibrary;
-  mapScripts: Record<string, string>;
+  mapActions: ActionRule[];
+  audioSamples: AudioSample[];
+  soundtrack: GameSoundtrack;
+  frameAnimations: FrameAnimationLibrary;
+  gameScripts: Record<string, string>;
   getPackedScriptsZip?: (scripts: Record<string, string>) => string | undefined;
   uiFlow: UiFlowGraph;
-  controlBindings?: MapControlBindings;
+  controlBindings?: ControlBindings;
   imagePaletteColors: string[];
   snapshot: EditorSnapshot;
   mirrorSymmetry: boolean;
-  mirrorAxis: MapMirrorAxis;
+  mirrorAxis: MirrorAxis;
   selectedImageSpriteKey: string;
-  saveMapName: string;
+  saveGameName: string;
   fileInputRef: React.MutableRefObject<HTMLInputElement | null>;
   latestCustomSpritesRef: React.MutableRefObject<Record<string, string>>;
   latestAtlasImageDataUrlRef?: React.MutableRefObject<string | undefined>;
@@ -101,8 +101,8 @@ interface UseMapPersistenceParams {
   selectionDragRef: React.MutableRefObject<SelectionDrag | null>;
   objectDragRef: React.MutableRefObject<ObjectDragState | null>;
   setBaseMap: React.Dispatch<React.SetStateAction<GameData>>;
-  setLayerSettings: React.Dispatch<React.SetStateAction<MapEditorLayerSettings>>;
-  setCustomUnits: React.Dispatch<React.SetStateAction<MapCustomUnitDef[]>>;
+  setLayerSettings: React.Dispatch<React.SetStateAction<EditorLayerSettings>>;
+  setCustomUnits: React.Dispatch<React.SetStateAction<CustomUnitDef[]>>;
   setRemovedPaletteUnitIds: React.Dispatch<React.SetStateAction<string[]>>;
   setObjectOverrides: React.Dispatch<React.SetStateAction<Record<string, ObjectOverride>>>;
   setAtlasManifest: React.Dispatch<React.SetStateAction<SpriteCollectionManifest>>;
@@ -130,26 +130,26 @@ interface UseMapPersistenceParams {
     React.SetStateAction<{ x1: number; y1: number; x2: number; y2: number } | null>
   >;
   setSelectedPathId: React.Dispatch<React.SetStateAction<string | null>>;
-  setBoxSelectedEntities: React.Dispatch<React.SetStateAction<SelectedMapEntity[]>>;
-  setMapActions: React.Dispatch<React.SetStateAction<MapActionRule[]>>;
-  setAudioSamples: React.Dispatch<React.SetStateAction<MapAudioSample[]>>;
+  setBoxSelectedEntities: React.Dispatch<React.SetStateAction<SelectedEntity[]>>;
+  setMapActions: React.Dispatch<React.SetStateAction<ActionRule[]>>;
+  setAudioSamples: React.Dispatch<React.SetStateAction<AudioSample[]>>;
   setSelectedSampleId: React.Dispatch<React.SetStateAction<string | null>>;
-  setSoundtrack: React.Dispatch<React.SetStateAction<MapSoundtrack>>;
+  setSoundtrack: React.Dispatch<React.SetStateAction<GameSoundtrack>>;
   setActiveMidiSongId: React.Dispatch<React.SetStateAction<string>>;
   setActiveMidiInstrumentId: React.Dispatch<React.SetStateAction<string>>;
-  setFrameAnimations: React.Dispatch<React.SetStateAction<MapFrameAnimationLibrary>>;
-  setFrameUndoStack: React.Dispatch<React.SetStateAction<MapFrameAnimationLibrary[]>>;
-  setFrameRedoStack: React.Dispatch<React.SetStateAction<MapFrameAnimationLibrary[]>>;
+  setFrameAnimations: React.Dispatch<React.SetStateAction<FrameAnimationLibrary>>;
+  setFrameUndoStack: React.Dispatch<React.SetStateAction<FrameAnimationLibrary[]>>;
+  setFrameRedoStack: React.Dispatch<React.SetStateAction<FrameAnimationLibrary[]>>;
   setSelectedFrameAnimationId: React.Dispatch<React.SetStateAction<string>>;
   setSelectedFrameTrackId: React.Dispatch<React.SetStateAction<string | null>>;
   setSelectedFrameKeyframeId: React.Dispatch<React.SetStateAction<string | null>>;
-  setMapScripts: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  setGameScripts: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onSyncMapScriptsToIde?: (scripts?: Record<string, string>, editGame?: boolean) => void;
   onEditGameChange?: (editGame: boolean) => void;
   setSelectedRuleId: React.Dispatch<React.SetStateAction<string | null>>;
   setPickTarget: React.Dispatch<React.SetStateAction<ActionPickTarget>>;
   setUiFlow: React.Dispatch<React.SetStateAction<UiFlowGraph>>;
-  setControlBindings?: React.Dispatch<React.SetStateAction<MapControlBindings>>;
+  setControlBindings?: React.Dispatch<React.SetStateAction<ControlBindings>>;
   setUiUndoStack: React.Dispatch<React.SetStateAction<UiFlowGraph[]>>;
   setUiRedoStack: React.Dispatch<React.SetStateAction<UiFlowGraph[]>>;
   setSelectedUiScreenId: React.Dispatch<React.SetStateAction<string | null>>;
@@ -157,17 +157,17 @@ interface UseMapPersistenceParams {
   setSelectedUiDomElementId?: React.Dispatch<React.SetStateAction<string | null>>;
   setSelectedUiConnectionId: React.Dispatch<React.SetStateAction<string | null>>;
   setPendingConnectSourceId: React.Dispatch<React.SetStateAction<string | null>>;
-  setSelectedEntity: React.Dispatch<React.SetStateAction<SelectedMapEntity>>;
+  setSelectedEntity: React.Dispatch<React.SetStateAction<SelectedEntity>>;
   setStatusMessage: React.Dispatch<React.SetStateAction<string>>;
-  setInGameMaps: React.Dispatch<React.SetStateAction<InGameEntry[]>>;
+  setInGames: React.Dispatch<React.SetStateAction<InGameEntry[]>>;
   setEditorPanel: React.Dispatch<React.SetStateAction<EditorPanel>>;
-  setSaveMapName: React.Dispatch<React.SetStateAction<string>>;
-  setSaveMapError: React.Dispatch<React.SetStateAction<string>>;
+  setSaveGameName: React.Dispatch<React.SetStateAction<string>>;
+  setSaveGameError: React.Dispatch<React.SetStateAction<string>>;
   setPendingImportFile: React.Dispatch<
-    React.SetStateAction<{ fileName: string; candidates: ImportedMapCandidate[] } | null>
+    React.SetStateAction<{ fileName: string; candidates: ImportedGameCandidate[] } | null>
   >;
-  onSavedMap?: (savedMap: GameData) => void;
-  onTestMap: (mapData: GameData) => void;
+  onSavedGame?: (savedMap: GameData) => void;
+  onTestGame: (mapData: GameData) => void;
 }
 
 export function useGamePersistence(params: UseMapPersistenceParams) {
@@ -183,7 +183,7 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
     audioSamples,
     soundtrack,
     frameAnimations,
-    mapScripts,
+    gameScripts,
     getPackedScriptsZip,
     uiFlow,
     controlBindings,
@@ -192,7 +192,7 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
     mirrorSymmetry,
     mirrorAxis,
     selectedImageSpriteKey,
-    saveMapName,
+    saveGameName,
     fileInputRef,
     latestCustomSpritesRef,
     latestAtlasImageDataUrlRef,
@@ -240,7 +240,7 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
     setSelectedFrameAnimationId,
     setSelectedFrameTrackId,
     setSelectedFrameKeyframeId,
-    setMapScripts,
+    setGameScripts,
     onSyncMapScriptsToIde,
     onEditGameChange,
     setSelectedRuleId,
@@ -256,16 +256,16 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
     setPendingConnectSourceId,
     setSelectedEntity,
     setStatusMessage,
-    setInGameMaps,
+    setInGames,
     setEditorPanel,
-    setSaveMapName,
-    setSaveMapError,
+    setSaveGameName,
+    setSaveGameError,
     setPendingImportFile,
-    onSavedMap,
-    onTestMap,
+    onSavedGame,
+    onTestGame,
   } = params;
 
-  const buildEditedMapData = (): GameData =>
+  const buildEditedGameData = (): GameData =>
     serializeEditedGameData({
       baseData,
       customSprites,
@@ -279,8 +279,8 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
       audioSamples,
       soundtrack,
       frameAnimations,
-      scripts: mapScripts,
-      scriptsZip: getPackedScriptsZip?.(mapScripts),
+      scripts: gameScripts,
+      scriptsZip: getPackedScriptsZip?.(gameScripts),
       uiFlow,
       controlBindings,
       colorPalette: imagePaletteColors,
@@ -288,7 +288,7 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
       getProceduralObjects: (m, s) => getProceduralGameObjects(m, s, mirrorSymmetry, mirrorAxis),
     });
 
-  const loadMapIntoEditor = (mapData: GameData, status: string) => {
+  const loadGameIntoEditor = (mapData: GameData, status: string) => {
     const hydrated = hydrateEditorGameData(mapData);
     syncHeroConfigsFromGameData(hydrated);
     const loadedCustomUnits = hydrated.customUnits?.map((unit) => ({ ...unit })) ?? [];
@@ -380,8 +380,8 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
     setSelectedFrameTrackId(initialFrameAnim?.tracks[0]?.id ?? null);
     setSelectedFrameKeyframeId(initialFrameAnim?.tracks[0]?.keyframes[0]?.id ?? null);
     const loadedScriptsRaw = resolveGameScripts(hydrated) ?? {};
-    const scriptParsedUiFlow = loadedScriptsRaw[MAP_UI_SCRIPT_FILENAME]
-      ? parseGameUiFlowFromScript(loadedScriptsRaw[MAP_UI_SCRIPT_FILENAME])
+    const scriptParsedUiFlow = loadedScriptsRaw[GAME_UI_SCRIPT_FILENAME]
+      ? parseGameUiFlowFromScript(loadedScriptsRaw[GAME_UI_SCRIPT_FILENAME])
       : null;
     const loadedUiFlow = mergeShellAndGameUiFlow(
       getLiveUiFlowGraph(),
@@ -390,7 +390,7 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
     const loadedScripts = ensureUiScriptEntry(loadedScriptsRaw, loadedUiFlow);
     const loadedEditGame = Boolean(getGameSettings(hydrated).editGame);
     onEditGameChange?.(loadedEditGame);
-    setMapScripts(loadedScripts);
+    setGameScripts(loadedScripts);
     onSyncMapScriptsToIde?.(loadedScripts, loadedEditGame);
     setSelectedRuleId(loadedActions[0]?.id ?? null);
     setPickTarget(null);
@@ -418,45 +418,45 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
     setStatusMessage(status);
   };
 
-  const handleOpenInGameMapDialog = () => {
-    setInGameMaps(getGames());
+  const handleOpenInGameDialog = () => {
+    setInGames(getGames());
     setEditorPanel('openGame');
   };
 
   const handleLoadInGame = (entry: InGameEntry) => {
-    loadMapIntoEditor(entry.mapData, `Opened game "${entry.mapData.name}".`);
+    loadGameIntoEditor(entry.mapData, `Opened game "${entry.mapData.name}".`);
     setEditorPanel(null);
   };
 
-  const handleDeleteInGameCustomMap = (gameId: string, gameName: string) => {
-    const nextMaps = deleteCustomGame(gameId);
-    setInGameMaps(nextMaps);
+  const HandleDeleteGame = (gameId: string, gameName: string) => {
+    const nextGames = deleteCustomGame(gameId);
+    setInGames(nextGames);
     setStatusMessage(`Deleted saved game "${gameName}".`);
   };
 
-  const handleOpenSaveMapDialog = () => {
-    setInGameMaps(getGames());
-    setSaveMapName(baseData.name || 'Custom Game');
-    setSaveMapError('');
+  const handleOpenSaveGameDialog = () => {
+    setInGames(getGames());
+    setSaveGameName(baseData.name || 'Custom Game');
+    setSaveGameError('');
     setEditorPanel('saveMap');
   };
 
   const handleConfirmSaveInGame = (event?: React.FormEvent) => {
     event?.preventDefault();
-    const edited = buildEditedMapData();
-    const res = saveCustomGame(edited, saveMapName, baseData.id);
+    const edited = buildEditedGameData();
+    const res = saveCustomGame(edited, saveGameName, baseData.id);
     if (!res.ok || !res.savedMap) {
-      setSaveMapError(res.error || 'Could not save game.');
+      setSaveGameError(res.error || 'Could not save game.');
       return;
     }
-    if (res.maps) setInGameMaps(res.maps);
-    loadMapIntoEditor(res.savedMap, `Saved "${res.savedMap.name}" to your games.`);
-    onSavedMap?.(res.savedMap);
+    if (res.maps) setInGames(res.maps);
+    loadGameIntoEditor(res.savedMap, `Saved "${res.savedMap.name}" to your games.`);
+    onSavedGame?.(res.savedMap);
     setEditorPanel(null);
   };
 
-  const handleExportMap = () => {
-    const edited = buildEditedMapData();
+  const handleExportGame = () => {
+    const edited = buildEditedGameData();
     try {
       window.localStorage.setItem(EDITOR_MAP_STORAGE_KEY, JSON.stringify(edited));
     } catch {
@@ -479,12 +479,12 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
     fileInputRef.current?.click();
   };
 
-  const loadImportedCandidateIntoEditor = (candidate: ImportedMapCandidate, fileName: string) => {
+  const loadImportedCandidateIntoEditor = (candidate: ImportedGameCandidate, fileName: string) => {
     const label =
       candidate.sourceKind === 'save'
         ? `Loaded game "${candidate.mapData.name}" from save "${candidate.sourceLabel}" (${fileName}).`
         : `Loaded game "${candidate.mapData.name}" from ${fileName}.`;
-    loadMapIntoEditor(candidate.mapData, label);
+    loadGameIntoEditor(candidate.mapData, label);
   };
 
   const handleLoadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -513,24 +513,24 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
   };
 
   const handleTest = () => {
-    const edited = buildEditedMapData();
+    const edited = buildEditedGameData();
     try {
       window.localStorage.setItem(EDITOR_MAP_STORAGE_KEY, JSON.stringify(edited));
     } catch {
       // Ignore storage failures
     }
-    onTestMap(edited);
+    onTestGame(edited);
   };
 
   return {
-    buildEditedMapData,
-    loadMapIntoEditor,
-    handleOpenInGameMapDialog,
+    buildEditedGameData,
+    loadGameIntoEditor,
+    handleOpenInGameDialog,
     handleLoadInGame,
-    handleDeleteInGameCustomMap,
-    handleOpenSaveMapDialog,
+    HandleDeleteGame,
+    handleOpenSaveGameDialog,
     handleConfirmSaveInGame,
-    handleExportMap,
+    handleExportGame,
     handleTriggerLoad,
     loadImportedCandidateIntoEditor,
     handleLoadFile,

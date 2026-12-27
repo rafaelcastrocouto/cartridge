@@ -272,7 +272,7 @@ export const UiFlowViewport: React.FC<UiFlowViewportProps> = ({
     return m;
   }, [fullScreenList]);
 
-  const fullScreenMap = useMemo(() => {
+  const fullScreenGame = useMemo(() => {
     const m = new Map<string, UiScreenNodeDef>();
     for (const s of fullScreenList) {
       m.set(s.id, s);
@@ -296,14 +296,14 @@ export const UiFlowViewport: React.FC<UiFlowViewportProps> = ({
   const visibleConnections = useMemo(() => {
     const visIds = new Set(visibleScreens.map((s) => s.id));
     return graph.connections.filter((c) => {
-      const srcScreen = fullScreenMap.get(c.sourceId);
-      const tgtScreen = fullScreenMap.get(c.targetId);
+      const srcScreen = fullScreenGame.get(c.sourceId);
+      const tgtScreen = fullScreenGame.get(c.targetId);
       if (!srcScreen || !tgtScreen) return false;
       const srcOk = screenMap.has(c.sourceId) ? visIds.has(c.sourceId) : !editGame;
       const tgtOk = screenMap.has(c.targetId) ? visIds.has(c.targetId) : !editGame;
       return srcOk && tgtOk;
     });
-  }, [graph.connections, visibleScreens, fullScreenMap, screenMap, editGame]);
+  }, [graph.connections, visibleScreens, fullScreenGame, screenMap, editGame]);
 
   const externalAnchorScreens = useMemo(() => {
     if (editGame) return [];
@@ -315,11 +315,11 @@ export const UiFlowViewport: React.FC<UiFlowViewportProps> = ({
     }
     const list: UiScreenNodeDef[] = [];
     for (const id of refs) {
-      const s = fullScreenMap.get(id);
+      const s = fullScreenGame.get(id);
       if (s) list.push(s);
     }
     return list;
-  }, [editGame, visibleScreens, visibleConnections, screenMap, fullScreenMap]);
+  }, [editGame, visibleScreens, visibleConnections, screenMap, fullScreenGame]);
 
   const anchorScreenMap = useMemo(() => {
     const m = new Map<string, UiScreenNodeDef>(screenMap);
@@ -581,7 +581,7 @@ export const UiFlowViewport: React.FC<UiFlowViewportProps> = ({
     if (locked) {
       onBlockedInteraction?.(
         endpoint === 'origin'
-          ? 'Arrow origin is locked for Choose Game (map_load) while "Edit Game" is off.'
+          ? 'Arrow origin is locked for Choose Game (game_load) while "Edit Game" is off.'
           : 'Arrow destination is locked for Pause Menu and Game Over connections while "Edit Game" is off.'
       );
       return;

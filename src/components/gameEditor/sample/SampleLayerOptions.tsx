@@ -1,13 +1,13 @@
 import React from 'react';
 import { Download, Sparkles, Upload } from 'lucide-react';
-import type { MapAudioSampleSynthParams } from '../../../app/constants';
+import type { AudioSampleSynthParams } from '../../../app/constants';
 import { SAMPLE_SYNTH_PRESETS } from './audioEngine';
 
 interface SampleLayerOptionsProps {
   hasSelectedSample: boolean;
   hasWebmPayload: boolean;
   isBaking: boolean;
-  onApplyPreset: (presetId: string, synth: MapAudioSampleSynthParams) => void;
+  onApplyPreset: (presetId: string, synth: AudioSampleSynthParams) => void;
   onBakeSelectedToWebm: () => void;
   onDownloadSelectedWebm: () => void;
   onTriggerImportAudioFile: () => void;
@@ -33,7 +33,7 @@ export const SampleLayerOptions: React.FC<SampleLayerOptionsProps> = ({
             onClick={() =>
               onApplyPreset(
                 preset.id,
-                JSON.parse(JSON.stringify(preset.synth)) as MapAudioSampleSynthParams
+                JSON.parse(JSON.stringify(preset.synth)) as AudioSampleSynthParams
               )
             }
             className="rpg-btn px-1.5 py-1 text-[8px] truncate text-left inline-flex items-center gap-1"

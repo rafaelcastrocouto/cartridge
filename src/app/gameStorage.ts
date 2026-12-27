@@ -1,14 +1,14 @@
 import {
-  BUILT_IN_MAPS,
+  BUILT_IN_GAMES,
   cloneGameData,
   CustomTileLayerDef,
-  DEFAULT_MAP_DATA,
+  DEFAULT_GAME_DATA,
   getGameDebris,
   getGameObstacles,
   HERO_CONFIGS,
-  MapBuildings,
+  GameBuildings,
   GameData,
-  MapTerrainTileLayerSettings,
+  TerrainTileLayerSettings,
   resolveHeroConfigsFromGameData,
   syncClosedRegionFlags,
 } from './constants';
@@ -35,7 +35,7 @@ export interface InGameEntry {
   builtIn: boolean;
 }
 
-export interface ImportedMapCandidate {
+export interface ImportedGameCandidate {
   id: string;
   mapData: GameData;
   sourceKind: 'map' | 'save';
@@ -43,7 +43,7 @@ export interface ImportedMapCandidate {
   subtitle: string;
 }
 
-const BUILT_IN_IDS = new Set(BUILT_IN_MAPS.map((m) => m.id));
+const BUILT_IN_IDS = new Set(BUILT_IN_GAMES.map((m) => m.id));
 
 function isRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
@@ -61,15 +61,15 @@ function validTileSettings(settings: unknown): boolean {
   if (settings === undefined) return true;
   if (!isRecord(settings)) return false;
   return (
-    Array.isArray((settings as unknown as MapTerrainTileLayerSettings).sprites) &&
-    typeof (settings as unknown as MapTerrainTileLayerSettings).procedural === 'boolean' &&
-    validPattern((settings as unknown as MapTerrainTileLayerSettings).pattern) &&
-    ((settings as unknown as MapTerrainTileLayerSettings).autotileSetId === undefined ||
-      typeof (settings as unknown as MapTerrainTileLayerSettings).autotileSetId === 'string') &&
-    ((settings as unknown as MapTerrainTileLayerSettings).blocksPathfinding === undefined ||
-      typeof (settings as unknown as MapTerrainTileLayerSettings).blocksPathfinding === 'boolean') &&
-    ((settings as unknown as MapTerrainTileLayerSettings).label === undefined ||
-      typeof (settings as unknown as MapTerrainTileLayerSettings).label === 'string')
+    Array.isArray((settings as unknown as TerrainTileLayerSettings).sprites) &&
+    typeof (settings as unknown as TerrainTileLayerSettings).procedural === 'boolean' &&
+    validPattern((settings as unknown as TerrainTileLayerSettings).pattern) &&
+    ((settings as unknown as TerrainTileLayerSettings).autotileSetId === undefined ||
+      typeof (settings as unknown as TerrainTileLayerSettings).autotileSetId === 'string') &&
+    ((settings as unknown as TerrainTileLayerSettings).blocksPathfinding === undefined ||
+      typeof (settings as unknown as TerrainTileLayerSettings).blocksPathfinding === 'boolean') &&
+    ((settings as unknown as TerrainTileLayerSettings).label === undefined ||
+      typeof (settings as unknown as TerrainTileLayerSettings).label === 'string')
   );
 }
 
@@ -317,7 +317,7 @@ export function isValidGameJson(raw: unknown): raw is GameData {
   );
 }
 
-function isValidStoredData(raw: unknown): raw is GameData {
+function isValidStoredGame(raw: unknown): raw is GameData {
   return isRecord(raw) && typeof raw.id === 'string' && raw.id.trim().length > 0 && isValidGameJson(raw);
 }
 
@@ -336,9 +336,9 @@ export function normalizeGameDataFromJson(raw: unknown): GameData {
   ]);
   const expandedObstacles = getGameObstacles(source as GameData);
   const expandedDebris = getGameDebris(source as GameData);
-  const hasLandmarks = Array.isArray((buildings as Partial<MapBuildings>).landmarks);
+  const hasLandmarks = Array.isArray((buildings as Partial<GameBuildings>).landmarks);
   const legacyLandmarks = hasLandmarks
-    ? (buildings as Partial<MapBuildings>).landmarks ?? []
+    ? (buildings as Partial<GameBuildings>).landmarks ?? []
     : expandedObstacles.filter((obstacle) => legacyBuildingKinds.has(obstacle.kind));
   const obstacles = hasLandmarks
     ? expandedObstacles
@@ -392,7 +392,7 @@ export function normalizeGameDataFromJson(raw: unknown): GameData {
     obstacles,
     floorDebris: expandedDebris,
     buildings: {
-      ...(cleanedBuildings as Omit<MapBuildings, 'landmarks'>),
+      ...(cleanedBuildings as Omit<GameBuildings, 'landmarks'>),
       landmarks: legacyLandmarks.map((building) => ({ ...building })),
     },
   } as GameData);
@@ -415,7 +415,7 @@ export function loadCustomGames(): GameData[] {
     if (!Array.isArray(parsed)) return [];
     const maps: GameData[] = [];
     for (const item of parsed) {
-      if (isValidStoredData(item) && !BUILT_IN_IDS.has(item.id)) {
+      if (isValidStoredGame(item) && !BUILT_IN_IDS.has(item.id)) {
         const cloned = cloneGameData(item);
         if (!cloned.scriptsZip && cloned.scripts) {
           const packed = packScriptsZipDataUrlSync(cloned.scripts);
@@ -449,23 +449,23 @@ function persistCustomInGameMaps(maps: GameData[]): { ok: boolean; error?: strin
 
 export function getGames(): InGameEntry[] {
   return [
-    ...BUILT_IN_MAPS.map((mapData) => ({ mapData: cloneGameData(mapData), builtIn: true })),
+    ...BUILT_IN_GAMES.map((mapData) => ({ mapData: cloneGameData(mapData), builtIn: true })),
     ...loadCustomGames().map((mapData) => ({ mapData, builtIn: false })),
   ];
 }
 
 export function findGameById(gameId: string): GameData | null {
-  const builtIn = BUILT_IN_MAPS.find((m) => m.id === gameId);
+  const builtIn = BUILT_IN_GAMES.find((m) => m.id === gameId);
   if (builtIn) return cloneGameData(builtIn);
   const custom = loadCustomGames().find((m) => m.id === gameId);
   return custom ? custom : null;
 }
 
 export function getGameById(gameId: string): GameData {
-  return findGameById(gameId) ?? cloneGameData(DEFAULT_MAP_DATA);
+  return findGameById(gameId) ?? cloneGameData(DEFAULT_GAME_DATA);
 }
 
-function extractSaveCandidate(saveRaw: unknown, index: number): ImportedMapCandidate | null {
+function extractSaveCandidate(saveRaw: unknown, index: number): ImportedGameCandidate | null {
   if (!isRecord(saveRaw) || !isRecord(saveRaw.state)) return null;
   const state = saveRaw.state;
   const meta = isRecord(saveRaw.meta) ? saveRaw.meta : null;
@@ -503,7 +503,7 @@ function extractSaveCandidate(saveRaw: unknown, index: number): ImportedMapCandi
 
 export function extractGameCandidatesFromJsonText(rawJsonText: string): {
   ok: boolean;
-  candidates?: ImportedMapCandidate[];
+  candidates?: ImportedGameCandidate[];
   error?: string;
 } {
   let parsed: unknown;
@@ -513,7 +513,7 @@ export function extractGameCandidatesFromJsonText(rawJsonText: string): {
     return { ok: false, error: 'Selected file is not valid JSON.' };
   }
 
-  const candidates: ImportedMapCandidate[] = [];
+  const candidates: ImportedGameCandidate[] = [];
 
   if (Array.isArray(parsed)) {
     parsed.forEach((item, index) => {

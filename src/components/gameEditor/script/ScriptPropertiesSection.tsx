@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Check, Code2, Pencil, RotateCcw, X } from 'lucide-react';
 import {
   getFileLanguageLabel,
-  MAP_SCRIPTS_FOLDER_PREFIX,
+  SCRIPTS_FOLDER_PREFIX,
   ProjectZipStore,
 } from './projectZipStore';
 
@@ -42,10 +42,10 @@ export const ScriptPropertiesSection: React.FC<ScriptPropertiesSectionProps> = (
   if (!exists) {
     const editableCount = editGame
       ? store.getEditablePaths().length
-      : store.getEditablePaths().filter((p) => p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)).length;
+      : store.getEditablePaths().filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX)).length;
     const modifiedCount = editGame
       ? store.getModifiedPaths().length
-      : store.getModifiedPaths().filter((p) => p.startsWith(MAP_SCRIPTS_FOLDER_PREFIX)).length;
+      : store.getModifiedPaths().filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX)).length;
     return (
       <div className="rpg-well p-2 flex flex-col gap-1.5 text-[9px] text-[#c7baaa]">
         <div className="flex items-center gap-2 text-[#ffe9b3]">

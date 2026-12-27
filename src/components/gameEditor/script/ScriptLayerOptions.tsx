@@ -10,9 +10,9 @@ interface ScriptLayerOptionsProps {
   onExportProjectZip: () => void;
   onExportStandaloneIndex: () => void;
   onTriggerImportZip: () => void;
-  onSyncActiveMapJson: () => void;
+  onSyncActiveGameJson: () => void;
   onSyncUiJson: () => void;
-  onCreateStarterMapScript: () => void;
+  onCreateStarterGameScript: () => void;
   onResetAllFiles: () => void;
 }
 
@@ -25,9 +25,9 @@ export const ScriptLayerOptions: React.FC<ScriptLayerOptionsProps> = ({
   onExportProjectZip,
   onExportStandaloneIndex,
   onTriggerImportZip,
-  onSyncActiveMapJson,
+  onSyncActiveGameJson,
   onSyncUiJson,
-  onCreateStarterMapScript,
+  onCreateStarterGameScript,
   onResetAllFiles,
 }) => (
   <div className="rpg-well p-1.5 flex flex-col gap-1.5 text-[9px] text-[#d4c3a2]">
@@ -59,18 +59,18 @@ export const ScriptLayerOptions: React.FC<ScriptLayerOptionsProps> = ({
     <div className="flex flex-col gap-1 border-t border-[#3b2d22] pt-1.5">
       <button
         type="button"
-        onClick={onCreateStarterMapScript}
-        title="Create a starter custom JS module in map-scripts/ attached to the active game JSON"
+        onClick={onCreateStarterGameScript}
+        title="Create a starter custom JS module in game-scripts/ attached to the active game JSON"
         className="rpg-btn w-full px-1.5 py-1 text-[8px] inline-flex items-center justify-center gap-1 text-[#fde68a]"
       >
         <FilePlus2 size={10} />
-        <span>+ New Game Script (map-scripts/)</span>
+        <span>+ New Game Script (game-scripts/)</span>
       </button>
       {editGame && (
         <div className="grid grid-cols-2 gap-1">
           <button
             type="button"
-            onClick={onSyncActiveMapJson}
+            onClick={onSyncActiveGameJson}
             title="Write current Editor state into its game JSON inside the zip"
             className="rpg-btn px-1.5 py-1 text-[8px] inline-flex items-center justify-center gap-1"
           >

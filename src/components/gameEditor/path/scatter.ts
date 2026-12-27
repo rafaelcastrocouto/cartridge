@@ -2,11 +2,11 @@ import {
   CELL_SIZE,
   getGamePaths,
   GameData,
-  MapEditorLayerSettings,
-  MapMirrorAxis,
+  EditorLayerSettings,
+  MirrorAxis,
   Path,
-  MapPathScatterSettings,
-  ProceduralMapObject,
+  PathScatterSettings,
+  ProceduralObject,
   WORLD_TILES_X,
   WORLD_TILES_Y,
 } from '../../../app/constants';
@@ -27,15 +27,15 @@ import { isPointInPolygon } from './geometry';
 export function scatterObjectsAlongPath(
   path: Path,
   pathIndex: number,
-  scatter: MapPathScatterSettings,
+  scatter: PathScatterSettings,
   pathWidth: number,
   worldW: number,
   worldH: number,
   validUnitIds?: Set<string>,
   cellSize: number = CELL_SIZE,
   mirrorSymmetry: boolean = false,
-  mirrorAxis: MapMirrorAxis = 'diagonal_point'
-): ProceduralMapObject[] {
+  mirrorAxis: MirrorAxis = 'diagonal_point'
+): ProceduralObject[] {
   const allowedIds =
     validUnitIds ??
     new Set([
@@ -80,14 +80,14 @@ export function scatterObjectsAlongPath(
     return unitTypes[unitIndex];
   };
 
-  const applyGridAndMirror = (rawObjects: ProceduralMapObject[]): ProceduralMapObject[] => {
+  const applyGridAndMirror = (rawObjects: ProceduralObject[]): ProceduralObject[] => {
     const snapped = rawObjects.map((obj) => ({
       ...obj,
       x: snapX(obj.x),
       y: snapY(obj.y),
     }));
     if (!mirrorSymmetry) return snapped;
-    const result: ProceduralMapObject[] = [];
+    const result: ProceduralObject[] = [];
     for (const obj of snapped) {
       result.push(obj);
       const mirrored = mirrorWorldPoint(obj.x, obj.y, worldW, worldH, mirrorAxis);
@@ -312,10 +312,10 @@ export function scatterObjectsAlongPath(
 
 export function getProceduralGameObjects(
   mapData: GameData,
-  settings: MapEditorLayerSettings,
+  settings: EditorLayerSettings,
   mirrorSymmetry: boolean = false,
-  mirrorAxis?: MapMirrorAxis
-): ProceduralMapObject[] {
+  mirrorAxis?: MirrorAxis
+): ProceduralObject[] {
   const paths = getGamePaths(mapData);
   const cellSize = mapData.world.cellSize || CELL_SIZE;
   const worldW = mapData.world.tilesX * cellSize;
@@ -371,10 +371,10 @@ export function getProceduralGameObjects(
 
 export function applyPathPaintSnapshot(params: {
   snapshot: EditorSnapshot;
-  layerSettings: MapEditorLayerSettings;
+  layerSettings: EditorLayerSettings;
   targetPaths: Path[];
   mirrorSymmetry: boolean;
-  mirrorAxis?: MapMirrorAxis;
+  mirrorAxis?: MirrorAxis;
   worldTilesX?: number;
   worldTilesY?: number;
   cellSize?: number;

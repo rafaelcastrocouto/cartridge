@@ -13,7 +13,7 @@ export type ChessColor = 'w' | 'b';
 export type GamePhase =
   | 'START_MENU'
   | 'LOAD_MENU'
-  | 'MAP_SELECT'
+  | 'GAME_SELECT'
   | 'MAP_EDITOR'
   | 'HERO_SELECT'
   | 'FACTION_SELECT'

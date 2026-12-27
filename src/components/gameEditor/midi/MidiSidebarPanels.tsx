@@ -11,10 +11,10 @@ import {
 } from 'lucide-react';
 import type { SpriteSheetEntry } from '../../../app/atlas';
 import type {
-  MapAudioSample,
-  MapMidiInstrument,
-  MapMidiSong,
-  MapSoundtrack,
+  AudioSample,
+  MidiInstrument,
+  MidiSong,
+  GameSoundtrack,
   MidiQuantizeGrid,
 } from '../../../app/constants';
 import { getSpriteDataUrl } from '../../../app/sprites';
@@ -23,9 +23,9 @@ import { midiToNoteName, QUANTIZE_OPTIONS } from './midiUtils';
 import type { ProceduralSongStyle } from './snesPresets';
 
 interface MidiPropertiesSectionProps {
-  song: MapMidiSong;
-  soundtrack: MapSoundtrack;
-  onUpdateSong: (updater: (cur: MapMidiSong) => MapMidiSong) => void;
+  song: MidiSong;
+  soundtrack: GameSoundtrack;
+  onUpdateSong: (updater: (cur: MidiSong) => MidiSong) => void;
   onToggleAutoPlayInGame: (autoPlay: boolean) => void;
   onClearSongNotes: () => void;
 }
@@ -128,12 +128,12 @@ export const MidiPropertiesSection: React.FC<MidiPropertiesSectionProps> = ({
 );
 
 interface MidiSongsBoxProps {
-  songs: MapMidiSong[];
+  songs: MidiSong[];
   activeSongId: string;
   soundtrackActiveSongId?: string;
   layersIconUrl?: string;
   onSelectSong: (songId: string) => void;
-  onSetMapSoundtrackSong: (songId: string) => void;
+  onSetGameSoundtrackSong: (songId: string) => void;
   onCreateSong: () => void;
   onDuplicateSong: (songId: string) => void;
   onDeleteSong: (songId: string) => void;
@@ -146,7 +146,7 @@ export const MidiSongsBox: React.FC<MidiSongsBoxProps> = ({
   soundtrackActiveSongId,
   layersIconUrl,
   onSelectSong,
-  onSetMapSoundtrackSong,
+  onSetGameSoundtrackSong,
   onCreateSong,
   onDuplicateSong,
   onDeleteSong,
@@ -208,7 +208,7 @@ export const MidiSongsBox: React.FC<MidiSongsBoxProps> = ({
             </span>
             <button
               type="button"
-              onClick={() => onSetMapSoundtrackSong(s.id)}
+              onClick={() => onSetGameSoundtrackSong(s.id)}
               title={isMapMain ? 'Active Game Soundtrack' : 'Set as Active Game Soundtrack'}
               className={`rpg-btn w-5 h-5 p-0 flex items-center justify-center shrink-0 ${
                 isMapMain ? 'text-[#fde08a] border-[#e6b85f]' : 'opacity-60'
@@ -324,8 +324,8 @@ export const MidiLayerOptions: React.FC<MidiLayerOptionsProps> = ({
 );
 
 interface MidiInstrumentsPanelProps {
-  song: MapMidiSong;
-  audioSamples: MapAudioSample[];
+  song: MidiSong;
+  audioSamples: AudioSample[];
   atlasSprites: SpriteSheetEntry[];
   activeInstrumentId: string;
   onSelectInstrument: (instrumentId: string) => void;
@@ -333,7 +333,7 @@ interface MidiInstrumentsPanelProps {
   onDeleteInstrument: (instrumentId: string) => void;
   onUpdateInstrument: (
     instrumentId: string,
-    patch: Partial<MapMidiInstrument>
+    patch: Partial<MidiInstrument>
   ) => void;
   onAuditionInstrument: (instrumentId: string) => void;
   editGame?: boolean;

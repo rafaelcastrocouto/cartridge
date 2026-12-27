@@ -1,9 +1,9 @@
 import type {
-  MapAudioSample,
-  MapAudioSampleSynthParams,
-  MapMidiInstrument,
-  MapMidiSong,
-  MapSoundtrack,
+  AudioSample,
+  AudioSampleSynthParams,
+  MidiInstrument,
+  MidiSong,
+  GameSoundtrack,
 } from './constants';
 import { AbilityKey } from './types';
 
@@ -30,14 +30,14 @@ class SoundFX {
   masterVolume = 0.85;
   sfxVolume = 0.85;
   musicVolume = 0.65;
-  private mapSamples = new Map<string, MapAudioSample>();
+  private gameSamples = new Map<string, AudioSample>();
   private decodedBufferCache = new Map<string, AudioBuffer>();
   private decodingPending = new Map<string, Promise<AudioBuffer | null>>();
   private noiseBuffer: AudioBuffer | null = null;
 
   // Map soundtrack sequencer state
-  private soundtrack: MapSoundtrack | null = null;
-  private activeSongOverride: MapMidiSong | null = null;
+  private soundtrack: GameSoundtrack | null = null;
+  private activeSongOverride: MidiSong | null = null;
   private musicTimerId: number | null = null;
   private musicRunning = false;
   private musicPaused = false;
@@ -88,15 +88,15 @@ class SoundFX {
     return buf;
   }
 
-  registerGameSamples(samples?: MapAudioSample[]): void {
-    this.mapSamples.clear();
+  registerGameSamples(samples?: AudioSample[]): void {
+    this.gameSamples.clear();
     if (!Array.isArray(samples)) return;
     for (const sample of samples) {
       if (sample?.id) {
-        this.mapSamples.set(sample.id, sample);
+        this.gameSamples.set(sample.id, sample);
       }
       if (sample?.name) {
-        this.mapSamples.set(sample.name.toLowerCase(), sample);
+        this.gameSamples.set(sample.name.toLowerCase(), sample);
       }
       if (sample?.audioWebmBase64 && this.ctx) {
         void this.decodeAudioDataUrl(sample.audioWebmBase64, this.ctx);
@@ -104,7 +104,7 @@ class SoundFX {
     }
   }
 
-  async preloadSample(sample: MapAudioSample): Promise<void> {
+  async preloadSample(sample: AudioSample): Promise<void> {
     const ctx = this.ensureContext();
     if (!ctx || !sample.audioWebmBase64) return;
     await this.decodeAudioDataUrl(sample.audioWebmBase64, ctx);
@@ -171,8 +171,8 @@ class SoundFX {
 
   async playSample(sampleIdOrName: string, vol = 1): Promise<boolean> {
     const sample =
-      this.mapSamples.get(sampleIdOrName) ??
-      this.mapSamples.get(sampleIdOrName.toLowerCase());
+      this.gameSamples.get(sampleIdOrName) ??
+      this.gameSamples.get(sampleIdOrName.toLowerCase());
     if (!sample) return false;
     if (sample.audioWebmBase64) {
       return this.playAudioDataUrl(sample.audioWebmBase64, vol);
@@ -184,7 +184,7 @@ class SoundFX {
   }
 
   playSynthParams(
-    rawSynth: MapAudioSampleSynthParams,
+    rawSynth: AudioSampleSynthParams,
     pitchRatio = 1,
     vol = 1,
     overrideDurationSec?: number,
@@ -292,14 +292,14 @@ class SoundFX {
     durationSec = 0.32,
     channel: 'sfx' | 'music' = 'music',
     startDelaySec = 0,
-    explicitSample?: MapAudioSample,
+    explicitSample?: AudioSample,
     baseMidiOverride?: number,
     bypassMute = false
   ): boolean {
     const sample =
       explicitSample ??
-      this.mapSamples.get(sampleIdOrName) ??
-      this.mapSamples.get(sampleIdOrName.toLowerCase());
+      this.gameSamples.get(sampleIdOrName) ??
+      this.gameSamples.get(sampleIdOrName.toLowerCase());
     if (!sample) return false;
 
     const baseMidi = baseMidiOverride ?? sample.baseMidiNote ?? 60;
@@ -372,9 +372,9 @@ class SoundFX {
 
   // ---- Map Soundtrack Sequencer ----
 
-  setSoundtrack(soundtrack?: MapSoundtrack): void {
+  setSoundtrack(soundtrack?: GameSoundtrack): void {
     this.soundtrack = soundtrack
-      ? (JSON.parse(JSON.stringify(soundtrack)) as MapSoundtrack)
+      ? (JSON.parse(JSON.stringify(soundtrack)) as GameSoundtrack)
       : null;
     if (this.musicRunning && !this.activeSongOverride) {
       const nextSong = this.getActiveSoundtrackSong();
@@ -384,7 +384,7 @@ class SoundFX {
     }
   }
 
-  getActiveSoundtrackSong(): MapMidiSong | null {
+  getActiveSoundtrackSong(): MidiSong | null {
     if (this.activeSongOverride) return this.activeSongOverride;
     const songs = this.soundtrack?.songs;
     if (!songs || songs.length === 0) return null;
@@ -405,7 +405,7 @@ class SoundFX {
     return this.musicRunning && !this.musicPaused;
   }
 
-  startMusic(songOverride?: MapMidiSong, fromStep = 0): void {
+  startMusic(songOverride?: MidiSong, fromStep = 0): void {
     this.activeSongOverride = songOverride ?? null;
     const song = this.getActiveSoundtrackSong();
     if (!song || song.notes.length === 0) {
@@ -417,7 +417,7 @@ class SoundFX {
 
     // Preload any WebM-backed instruments ahead of playback
     for (const inst of song.instruments) {
-      const smp = this.mapSamples.get(inst.sampleId);
+      const smp = this.gameSamples.get(inst.sampleId);
       if (smp) void this.preloadSample(smp);
     }
 
@@ -505,7 +505,7 @@ class SoundFX {
       : Math.min(totalSteps, rawCurrentStep);
 
     const anySolo = song.instruments.some((inst) => inst.solo);
-    const instById = new Map<string, MapMidiInstrument>();
+    const instById = new Map<string, MidiInstrument>();
     for (const inst of song.instruments) {
       instById.set(inst.id, inst);
     }
