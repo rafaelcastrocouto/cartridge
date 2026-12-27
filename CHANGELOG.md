@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-27
+
+### Added
+- Copies of all 7 built-in game thumbnail sprites (`moba-thumb`, `rts-thumb`, `td-thumb`, `chess-thumb`, `tetro-thumb`, `empty-thumb`, `life_thumb`) in `assets/sprite-collection.png/.json` for faster **Choose a Game** previews without decoding each game's full atlas.
+- Light-theme 9-slice frame sprites (`ui_window_frame_light`, `ui_panel_frame_light`, `ui_btn_normal_light`, `ui_hero_card_frame_light`, `ui_hero_card_selected_light`) packed into `assets/sprite-collection.png/.json`.
+
+### Changed
+- Standardized game terminology from legacy `map` identifiers/keys/copy to `game` across `src/`, `src/ui.json`, built-in games, scripts, and docs to avoid confusion with tile maps.
+- Updated `GamePreview` and `ScriptScreenHost` to resolve built-in thumbnails directly from `GAME_ASSET_CACHE` via `hasGameSheetSprite` / `getGameSheetSpriteDataUrl` (`src/app/sprites.ts`).
+- Replaced inline SVG light-theme border frames in `src/index.css` with CSS custom properties synced from `assets/sprite-collection.png`.
+
+### Fixed
+- Fixed misplaced built-in thumbnails (and shifted `background` / light-theme frame slices) by preserving explicit `(x, y, w, h)` sprite rects in `normalizeSpriteCollectionManifest` (`src/app/atlas.ts`) instead of silently realigning or repacking `version: 2` manifests in memory.
+- Fixed disappearing falling pieces in Tetro (`games/tetro/tetro.json`, `04_tetro_render.js`) by accepting numeric `(viewW, viewH)` arguments in `onRenderWorld` and computing offsets via `api.worldToScreen(0, 0, viewW, viewH)`.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

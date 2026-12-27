@@ -14,7 +14,7 @@ Game content lives declaratively inside per-game folders (`games/empty/empty.jso
 
 | Field | Purpose | Format / Notes |
 | :--- | :--- | :--- |
-| `id`, `name`, `description`, `version`, `thumbSprite` | Map identity & menu card preview | `thumbSprite` references a sprite key in `atlasLayout`. |
+| `id`, `name`, `description`, `version`, `thumbSprite` | Game identity & menu card preview | `thumbSprite` references a sprite key in `atlasLayout`; built-in thumbnails also live in `assets/sprite-collection.png/.json` for instant Choose a Game previews. |
 | `world` | Grid dimensions | `{ cellSize, tilesX, tilesY }` (default `48px`, `68×50`). |
 | `pathfinding` | Navigation defaults | `{ cellSize, laneBoundaryDistance, heroClearance, enforceLaneBoundary }`. |
 | `settings` | Gameplay, camera, physics, fog & economy | `Partial<GameSettings>` (defaults merged via `getSettings`). |
@@ -144,7 +144,7 @@ Non-MOBA games drive the shared React HUD (`GameHud.tsx`) declaratively via `eng
     ├── components/
     │   ├── StartMenu.tsx             # Title screen & banner logo + light/dark toggle -> New Game / Random Game / Load / Editor / Options
     │   ├── GameSelectMenu.tsx        # Game browser + import/export JSON + play/clone to Editor
-    │   ├── GamePreview.tsx           # Sprite-first game thumbnail renderer + explicit editor PNG capture helper
+    │   ├── GamePreview.tsx           # Fast sprite-first game thumbnail renderer (prefers global sheet for built-ins) + explicit editor PNG capture helper
     │   ├── GameImportPickerModal.tsx # Extract game data from JSON or save-bundle JSON
     │   ├── LoadMenu.tsx              # Saved matches list, JSON export/import, conflict resolution modal
     │   ├── OptionsModal.tsx          # Graphics, FPS/VSync, UI theme, bottom HUD scale/offset, audio, keyboard/gamepad bindings
@@ -192,7 +192,7 @@ Non-MOBA games drive the shared React HUD (`GameHud.tsx`) declaratively via `eng
         ├── camera.ts                 # Area-normalized viewport scaling (`getGameScale`) & screen<->world math
         ├── renderer/                 # `worldPass`, `fogLayer`, `minimap`, `helpers`, `index`
         ├── atlas.ts                  # Sprite categories & atlas layout types/normalizers
-        ├── sprites.ts                # Static sprite-collection sheet loader/slicer, cached data URLs, custom PNG overrides & CSS vars
+        ├── sprites.ts                # Static sprite-collection sheet loader/slicer (preserving explicit v2 rects), cached global/custom data URLs & CSS vars
         ├── sound.ts                  # `SoundFX` Web Audio synth singleton (`sfx`) + shared `dataUrlToArrayBuffer` decoder
         ├── keybindings.ts            # Keyboard/gamepad bindings & `UserOptionsPrefs` (`uiTheme`, `bottomHudScale`, `bottomHudOffset`)
         ├── gamepadInput.ts           # HTML5 Gamepad API polling, radial deadzone, D-pad action guard
@@ -253,7 +253,7 @@ Engine.update(dt)  ──► MapActionRules & ScriptRuntime hooks (`onUpdate`, `
 ## 11. Critical Checklists & Gotchas
 
 - **Save Serialization (`exportMatchState` / `restoreMatchState`):** Never leave `Set`/`Map`/functions unserialized on entities (e.g., `Projectile.hitIds` converts `Set<string> <-> string[]`). Keep `actionTimerState`, `liveTileWalkability`, `scriptState`, `fog`, and `uid` synchronized.
-- **Light/Dark Theme Parity (`src/index.css`):** Keep identical `border-width`, padding, and box dimensions between dark and light themes (light mode uses inline SVG `border-image` layers on `.rpg-window`, `.rpg-panel`, `.rpg-btn`, `.match-log-entry`, and `.hero-card`) so toggling `uiTheme` never shifts layout. Intentionally dark custom-themed panels set `data-dark-surface="true"`.
+- **Light/Dark Theme Parity (`src/index.css`):** Keep identical `border-width`, padding, and box dimensions between dark and light themes (light mode uses 9-slice `ui_*_light` frames packed in `assets/sprite-collection.png` and synced to CSS custom properties in `syncCssUiSprites()`) so toggling `uiTheme` never shifts layout. Intentionally dark custom-themed panels set `data-dark-surface="true"`.
 - **Game Rebuild Trigger:** Any change to blocking obstacles, blocking tile layers, or paths must invoke `engine.rebuildGame()`.
 - **Gamepad Navigation (`gamepadUiNav.ts`):** New modals require `data-gamepad-scope="modal"`, primary focus `[data-gamepad-default="true"]`, and cancel button `[data-gamepad-back="true"]`. Non-modal HUD overlays set `data-gamepad-ignore="true"`.
 - **Options Preferences (`UserOptionsPrefs`):** `uiTheme` (`system` | `light` | `dark`), `bottomHudScale` (`0.2..3`, default `1`), and `bottomHudOffset` (`-20..300px`, default `-2`) apply CSS vars (`--hud-bottom-scale`, `--hud-bottom-offset`) to corner-anchored bottom control boxes.

@@ -1,7 +1,7 @@
 {
   "version": 2,
   "sheetWidth": 696,
-  "sheetHeight": 894,
+  "sheetHeight": 1614,
   "grid": {
     "cols": 12,
     "cellW": 32,
@@ -866,6 +866,90 @@
       "row": 16,
       "spanCols": 1,
       "spanRows": 1
+    },
+    {
+      "key": "moba-thumb",
+      "category": "ui",
+      "x": 12,
+      "y": 894,
+      "w": 330,
+      "h": 184,
+      "col": 0,
+      "row": 17,
+      "spanCols": 8,
+      "spanRows": 4
+    },
+    {
+      "key": "rts-thumb",
+      "category": "ui",
+      "x": 354,
+      "y": 894,
+      "w": 330,
+      "h": 184,
+      "col": 6,
+      "row": 17,
+      "spanCols": 8,
+      "spanRows": 4
+    },
+    {
+      "key": "td-thumb",
+      "category": "ui",
+      "x": 12,
+      "y": 1092,
+      "w": 330,
+      "h": 186,
+      "col": 0,
+      "row": 18,
+      "spanCols": 8,
+      "spanRows": 4
+    },
+    {
+      "key": "chess-thumb",
+      "category": "ui",
+      "x": 354,
+      "y": 1092,
+      "w": 330,
+      "h": 186,
+      "col": 6,
+      "row": 18,
+      "spanCols": 8,
+      "spanRows": 4
+    },
+    {
+      "key": "tetro-thumb",
+      "category": "ui",
+      "x": 12,
+      "y": 1290,
+      "w": 326,
+      "h": 180,
+      "col": 0,
+      "row": 19,
+      "spanCols": 8,
+      "spanRows": 3
+    },
+    {
+      "key": "empty-thumb",
+      "category": "ui",
+      "x": 354,
+      "y": 1290,
+      "w": 256,
+      "h": 144,
+      "col": 6,
+      "row": 19,
+      "spanCols": 6,
+      "spanRows": 3
+    },
+    {
+      "key": "life_thumb",
+      "category": "ui",
+      "x": 12,
+      "y": 1482,
+      "w": 160,
+      "h": 120,
+      "col": 0,
+      "row": 20,
+      "spanCols": 4,
+      "spanRows": 2
     }
   ]
 }

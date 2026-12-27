@@ -1068,6 +1068,45 @@ export function normalizeSpriteCollectionManifest(
     raw?.sprites as SpriteSheetEntry[] | Record<string, SpriteSheetEntry> | undefined
   );
   if (raw?.version === 2 && raw.grid && sprites.every((s) => Number.isFinite(s.col))) {
+    const hasExplicitRects =
+      sprites.length > 0 &&
+      sprites.every(
+        (s) =>
+          Number.isFinite(s.x) &&
+          Number.isFinite(s.y) &&
+          Number.isFinite(s.w) &&
+          Number.isFinite(s.h) &&
+          s.x >= 0 &&
+          s.y >= 0 &&
+          s.w > 0 &&
+          s.h > 0
+      );
+    if (hasExplicitRects) {
+      const fallbackDims = computeAtlasSheetDimensions(sprites, grid);
+      const sheetWidth =
+        Number.isFinite(raw.sheetWidth) && (raw.sheetWidth as number) > 0
+          ? (raw.sheetWidth as number)
+          : fallbackDims.sheetWidth;
+      const sheetHeight =
+        Number.isFinite(raw.sheetHeight) && (raw.sheetHeight as number) > 0
+          ? (raw.sheetHeight as number)
+          : fallbackDims.sheetHeight;
+      return {
+        version: 2,
+        sheetWidth,
+        sheetHeight,
+        grid,
+        autotileSets,
+        sprites: sprites.map((s) => ({
+          ...s,
+          category: normalizeSpriteCategory(
+            typeof s.category === 'string' ? s.category : undefined,
+            s.key,
+            s.autotileSlot
+          ),
+        })),
+      };
+    }
     return realignSpritesToGrid(sprites, grid, autotileSets);
   }
   return packSpritesFixedGrid(

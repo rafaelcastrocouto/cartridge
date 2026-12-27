@@ -14,7 +14,7 @@ import {
   type ScriptVNode,
 } from '../app/engine/scripts';
 import { formatKeyShort } from '../app/keybindings';
-import { getSpriteDataUrl } from '../app/sprites';
+import { getGameSheetSpriteDataUrl, getSpriteDataUrl, hasGameSheetSprite } from '../app/sprites';
 import type { KeyBindings } from '../app/types';
 import { resolveUiElementOverride } from '../app/uiDomRuntime';
 import { type UiScreenNodeDef, uiSignalBus } from '../app/uiFlow';
@@ -219,11 +219,19 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
   controlledRef.current = controlledState ?? {};
 
   const thumbKey = gameData.thumbSprite?.trim() ?? '';
+  const hasCustomOverride = Boolean(thumbKey && gameData.customSprites?.[thumbKey]);
+  const useGlobalSheetThumb = Boolean(
+    thumbKey && !hasCustomOverride && isBuiltInGameId(gameData.id) && hasGameSheetSprite(thumbKey)
+  );
   const directThumbSrc = thumbKey
-    ? (gameData.customSprites?.[thumbKey] ?? getSpriteDataUrl(thumbKey))
+    ? hasCustomOverride
+      ? gameData.customSprites![thumbKey]
+      : useGlobalSheetThumb
+        ? getGameSheetSpriteDataUrl(thumbKey)
+        : getSpriteDataUrl(thumbKey)
     : '';
   const atlasCacheKey =
-    !directThumbSrc && thumbKey && gameData.atlasImageDataUrl
+    !directThumbSrc && !useGlobalSheetThumb && thumbKey && gameData.atlasImageDataUrl
       ? `${gameData.id}:${thumbKey}:${gameData.atlasImageDataUrl.length}`
       : '';
   const [atlasThumbSrc, setAtlasThumbSrc] = useState<string>(() =>

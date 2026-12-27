@@ -8,7 +8,7 @@ import {
   WORLD_TILES_X,
   WORLD_TILES_Y,
 } from '../app/constants';
-import { getSpriteDataUrl } from '../app/sprites';
+import { getGameSheetSpriteDataUrl, getSpriteDataUrl, hasGameSheetSprite } from '../app/sprites';
 
 const BUILT_IN_GAME_IDS = new Set(BUILT_IN_GAMES.map((m) => m.id));
 const ATLAS_THUMB_CACHE = new Map<string, string>();
@@ -213,11 +213,19 @@ interface GamePreviewProps {
  */
 export const GamePreview: React.FC<GamePreviewProps> = ({ gameData, className = '' }) => {
   const thumbKey = gameData.thumbSprite?.trim() ?? '';
+  const hasCustomOverride = Boolean(thumbKey && gameData.customSprites?.[thumbKey]);
+  const useGlobalSheetThumb = Boolean(
+    thumbKey && !hasCustomOverride && isBuiltInGameId(gameData.id) && hasGameSheetSprite(thumbKey)
+  );
   const directThumbUrl = thumbKey
-    ? (gameData.customSprites?.[thumbKey] ?? getSpriteDataUrl(thumbKey))
+    ? hasCustomOverride
+      ? gameData.customSprites![thumbKey]
+      : useGlobalSheetThumb
+        ? getGameSheetSpriteDataUrl(thumbKey)
+        : getSpriteDataUrl(thumbKey)
     : '';
   const atlasCacheKey =
-    !directThumbUrl && thumbKey && gameData.atlasImageDataUrl
+    !directThumbUrl && !useGlobalSheetThumb && thumbKey && gameData.atlasImageDataUrl
       ? `${gameData.id}:${thumbKey}:${gameData.atlasImageDataUrl.length}`
       : '';
   const [atlasThumbUrl, setAtlasThumbUrl] = useState<string>(() =>

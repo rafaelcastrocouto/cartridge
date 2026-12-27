@@ -59,6 +59,7 @@ const DATA_URL_CACHE: Record<string, string> = {};
 const CUSTOM_ASSET_CACHE: Record<string, HTMLCanvasElement> = {};
 const CUSTOM_DATA_URL_CACHE: Record<string, string> = {};
 const ATLAS_DATA_URL_CACHE: Record<string, string> = {};
+const GAME_SHEET_DATA_URL_CACHE: Record<string, string> = {};
 const UPDATE_LISTENERS = new Set<() => void>();
 let gameCustomSpriteGeneration = 0;
 let gameAtlasSheetGeneration = 0;
@@ -77,6 +78,14 @@ export const NORMALIZED_GAME_SPRITE_COLLECTION: SpriteCollectionManifest =
 
 export const NORMALIZED_PARTICLE_SPRITE_COLLECTION: SpriteCollectionManifest =
   normalizeSpriteCollectionManifest(PARTICLE_SPRITE_COLLECTION as Partial<SpriteCollectionManifest>);
+
+const GAME_SHEET_SPRITE_KEYS = new Set(
+  NORMALIZED_GAME_SPRITE_COLLECTION.sprites.map((entry) => entry.key)
+);
+
+export function hasGameSheetSprite(key: string): boolean {
+  return Boolean(key && GAME_SHEET_SPRITE_KEYS.has(key));
+}
 
 export function getGameSpriteManifest(): SpriteCollectionManifest {
   return NORMALIZED_GAME_SPRITE_COLLECTION;
@@ -158,6 +167,7 @@ export function clearSpriteDataUrlCacheKey(key?: string): void {
     delete DATA_URL_CACHE[key];
     delete CUSTOM_DATA_URL_CACHE[key];
     delete ATLAS_DATA_URL_CACHE[key];
+    delete GAME_SHEET_DATA_URL_CACHE[key];
     return;
   }
   for (const existing of Object.keys(DATA_URL_CACHE)) {
@@ -168,6 +178,9 @@ export function clearSpriteDataUrlCacheKey(key?: string): void {
   }
   for (const existing of Object.keys(ATLAS_DATA_URL_CACHE)) {
     delete ATLAS_DATA_URL_CACHE[existing];
+  }
+  for (const existing of Object.keys(GAME_SHEET_DATA_URL_CACHE)) {
+    delete GAME_SHEET_DATA_URL_CACHE[existing];
   }
 }
 
@@ -387,18 +400,20 @@ export function populateAllSprites<TCanvas extends SpriteCanvasLike>(
   }
 
   if (options?.gameSourceImage) {
-    sliceSpritesFromImage(gameEntries, options.gameSourceImage, createCanvas, (k, cat, cv) =>
-      onRegister?.(k, cat, cv, 'game')
-    );
+    sliceSpritesFromImage(gameEntries, options.gameSourceImage, createCanvas, (k, cat, cv) => {
+      delete GAME_SHEET_DATA_URL_CACHE[k];
+      onRegister?.(k, cat, cv, 'game');
+    });
     gameSpritesSheetLoaded = true;
   } else {
     const gameSheetUrl = options?.gameSheetUrl ?? defaultGameSpriteCollectionUrl;
     if (typeof Image !== 'undefined' && gameSheetUrl) {
       const gameImg = new Image();
       gameImg.onload = () => {
-        sliceSpritesFromImage(gameEntries, gameImg, createCanvas, (k, cat, cv) =>
-          onRegister?.(k, cat, cv, 'game')
-        );
+        sliceSpritesFromImage(gameEntries, gameImg, createCanvas, (k, cat, cv) => {
+          delete GAME_SHEET_DATA_URL_CACHE[k];
+          onRegister?.(k, cat, cv, 'game');
+        });
         gameSpritesSheetLoaded = true;
         options?.onLoaded?.();
       };
@@ -555,4 +570,16 @@ export function ensureSpritesInitialized(
 export function getSpriteDataUrl(key: string): string {
   ensureSpritesInitialized();
   return getSpriteDataUrlRaw(key);
+}
+
+export function getGameSheetSpriteDataUrl(key: string): string {
+  if (!key) return '';
+  ensureSpritesInitialized();
+  if (GAME_SHEET_DATA_URL_CACHE[key]) return GAME_SHEET_DATA_URL_CACHE[key];
+  const sp = GAME_ASSET_CACHE[key];
+  if (sp && gameSpritesSheetLoaded) {
+    GAME_SHEET_DATA_URL_CACHE[key] = sp.toDataURL();
+    return GAME_SHEET_DATA_URL_CACHE[key];
+  }
+  return '';
 }

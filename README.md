@@ -63,7 +63,7 @@ See [`documentation.md`](documentation.md) for full game-content schemas, custom
 
 ```text
 index.html        Standalone root singleton (automatically generated)
-assets/           Shared platform sprite collection (`sprite-collection`), banner, and favicon.ico
+assets/           Shared platform sprite collection (`sprite-collection.png/.json` incl. UI frames & built-in game thumbs), banner, and favicon.ico
 games/            Per-game folders (`empty`, `moba`, `rts`, `td`, `chess`, `tetro`, `life-sim`)
                   each containing `<id>.json` and `<id>-sprite-collection.png/.json`
 scripts/game-generation/  Generic game-generation helpers & `sprites:update` CLI
@@ -81,7 +81,7 @@ The production build bundles the game into the root `index.html` for standalone 
 
 ![pixel-art sprite collection](games/moba/moba-sprite-collection.png)
 
-Each game stores its own sprite sheet inside `games/<id>/<id>-sprite-collection.png/.json` for characters, terrain, structures, icons, and UI props not defined in CSS.
+Each game stores its own sprite sheet inside `games/<id>/<id>-sprite-collection.png/.json` for characters, terrain, structures, icons, and UI props not defined in CSS. The shared `assets/sprite-collection.png/.json` sheet holds platform UI frames (dark and light themes), common icons, and copies of the built-in game preview thumbnails for fast loading on the Choose a Game screen.
 
 Sprite sheets are generated automatically in the Editor and can be edited with any external image editor or directly inside our built-in pixel-art image editor.
 
