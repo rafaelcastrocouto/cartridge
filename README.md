@@ -1,8 +1,8 @@
-# 🎮 [2DMOBA][1]
+# [CARDRIDGE][1]
 
 [![pixel-art sprite collection](assets/banner.jpg)][1]
 
-A 90s-inspired pixel-art, open source game editor. 
+A 90s-inspired pixel-art, open source game editor. Build your own 2d browser games!
 
 Support for editing sprites, atlas, tiles, paths, units and all kinds of game mechanics, allowing the user to build MOBA, RTS, RPG, dungeon crawler, beat em up, side scroller, car racer, space ship battle, survival, farming, tycoon, cards, dating simulator or any kind of 2D game they might imagine.
 
@@ -77,15 +77,8 @@ src/
 
 The production build bundles the game into the root `index.html` for standalone hosting. Edit source files under `src/`; running `npm run build` regenerates the root HTML.
 
-## 🎨 Artwork
-
-![pixel-art sprite collection](games/moba/moba-sprite-collection.png)
-
-Each game stores its own sprite sheet inside `games/<id>/<id>-sprite-collection.png/.json` for characters, terrain, structures, icons, and UI props not defined in CSS. The shared `assets/sprite-collection.png/.json` sheet holds platform UI frames (dark and light themes), common icons, and copies of the built-in game preview thumbnails for fast loading on the Choose a Game screen.
-
-Sprite sheets are generated automatically in the Editor and can be edited with any external image editor or directly inside our built-in pixel-art image editor.
 
 
-[1]: https://rafaelcastrocouto.github.io/2dmoba
+[1]: https://rafaelcastrocouto.github.io/cardridge
 
 
