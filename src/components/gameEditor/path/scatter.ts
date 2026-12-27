@@ -311,21 +311,21 @@ export function scatterObjectsAlongPath(
 }
 
 export function getProceduralGameObjects(
-  mapData: GameData,
+  gameData: GameData,
   settings: EditorLayerSettings,
   mirrorSymmetry: boolean = false,
   mirrorAxis?: MirrorAxis
 ): ProceduralObject[] {
-  const paths = getGamePaths(mapData);
-  const cellSize = mapData.world.cellSize || CELL_SIZE;
-  const worldW = mapData.world.tilesX * cellSize;
-  const worldH = mapData.world.tilesY * cellSize;
-  const resolvedMirrorAxis = mirrorAxis ?? mapData.settings?.mirrorAxis ?? 'diagonal_point';
+  const paths = getGamePaths(gameData);
+  const cellSize = gameData.world.cellSize || CELL_SIZE;
+  const worldW = gameData.world.tilesX * cellSize;
+  const worldH = gameData.world.tilesY * cellSize;
+  const resolvedMirrorAxis = mirrorAxis ?? gameData.settings?.mirrorAxis ?? 'diagonal_point';
   const validUnitIds = new Set<string>([
     ...UNIT_ITEMS.map((item) => item.id),
     ...PROP_ITEMS.map((item) => item.id),
     ...DEBRIS_ITEMS.map((item) => item.id),
-    ...(mapData.customUnits ?? []).map((u) => u.id),
+    ...(gameData.customUnits ?? []).map((u) => u.id),
   ]);
   const hasPerPathScatter = paths.some((path) => path.scatter !== undefined);
 
@@ -352,7 +352,7 @@ export function getProceduralGameObjects(
   const fallbackPath: Path = paths[0] ?? {
     id: 'mid-lane',
     name: 'Mid Lane',
-    points: [mapData.lane.start, mapData.lane.end],
+    points: [gameData.lane.start, gameData.lane.end],
     closed: false,
   };
   return scatterObjectsAlongPath(

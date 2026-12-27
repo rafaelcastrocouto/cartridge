@@ -58,19 +58,19 @@ export const EditorPanelModal: React.FC<EditorPanelModalProps> = ({
             </p>
             <div className="flex flex-col gap-1.5 max-h-[55vh] overflow-y-auto pr-1">
               {inGames.map((entry, index) => (
-                <div key={entry.mapData.id} className="flex items-stretch gap-1.5">
+                <div key={entry.gameData.id} className="flex items-stretch gap-1.5">
                   <button
                     type="button"
                     onClick={() => onLoadInGameMap(entry)}
                     data-gamepad-default={index === 0 ? 'true' : undefined}
                     className={`rpg-btn flex-1 p-2.5 text-left flex items-center justify-between gap-3 ${
-                      currentMapId === entry.mapData.id ? 'rpg-btn-active' : ''
+                      currentMapId === entry.gameData.id ? 'rpg-btn-active' : ''
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="text-[12px] text-[#ffe9b3] truncate">{entry.mapData.name}</div>
+                      <div className="text-[12px] text-[#ffe9b3] truncate">{entry.gameData.name}</div>
                       <div className="text-[9px] text-[#c7baaa] truncate">
-                        {entry.mapData.description}
+                        {entry.gameData.description}
                       </div>
                     </div>
                     <span className="text-[9px] text-[#d4c3a2] whitespace-nowrap">
@@ -80,9 +80,9 @@ export const EditorPanelModal: React.FC<EditorPanelModalProps> = ({
                   {!entry.builtIn && (
                     <button
                       type="button"
-                      onClick={() => onDeleteInGameMap(entry.mapData.id, entry.mapData.name)}
-                      title={`Delete ${entry.mapData.name}`}
-                      aria-label={`Delete ${entry.mapData.name}`}
+                      onClick={() => onDeleteInGameMap(entry.gameData.id, entry.gameData.name)}
+                      title={`Delete ${entry.gameData.name}`}
+                      aria-label={`Delete ${entry.gameData.name}`}
                       className="rpg-btn px-2.5 flex items-center justify-center shrink-0"
                     >
                       <Trash2 size={14} />
@@ -94,7 +94,7 @@ export const EditorPanelModal: React.FC<EditorPanelModalProps> = ({
           </div>
         )}
 
-        {editorPanel === 'saveMap' && (
+        {editorPanel === 'saveGame' && (
           <form onSubmit={onConfirmSaveInGame} className="flex flex-col gap-3">
             <label className="text-[10px] text-[#ffe9b3] flex flex-col gap-1.5">
               Game name
@@ -112,7 +112,7 @@ export const EditorPanelModal: React.FC<EditorPanelModalProps> = ({
               {inGames.some(
                 (entry) =>
                   !entry.builtIn &&
-                  entry.mapData.name.trim().toLowerCase() === saveGameName.trim().toLowerCase()
+                  entry.gameData.name.trim().toLowerCase() === saveGameName.trim().toLowerCase()
               )
                 ? 'A saved custom game with this name already exists and will be updated.'
                 : 'Saves this game to your library for editing and play.'}

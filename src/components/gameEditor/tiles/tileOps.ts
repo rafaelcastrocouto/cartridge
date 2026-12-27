@@ -24,9 +24,9 @@ export interface TileArea {
   row2: number;
 }
 
-export function getDefaultTileKindFromGame(mapData: GameData, col: number, row: number): string {
-  if (mapData.editorLayers?.tiles?.laneDeleted) return 'grass0';
-  const line = mapData.terrain[row];
+export function getDefaultTileKindFromGame(gameData: GameData, col: number, row: number): string {
+  if (gameData.editorLayers?.tiles?.laneDeleted) return 'grass0';
+  const line = gameData.terrain[row];
   const ch = line ? line[col] : 'g';
   return ch === 'l' ? 'stone0' : 'grass0';
 }

@@ -276,7 +276,7 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
   const obstacles = useMemo(() => getGameObstacles(gameData), [gameData]);
   const worldTilesX = gameData.world?.tilesX || gameData.terrain[0]?.length || WORLD_TILES_X;
   const worldTilesY = gameData.world?.tilesY || gameData.terrain.length || WORLD_TILES_Y;
-  const isBuiltInMap = isBuiltInGameId(gameData.id);
+  const isBuiltInGame = isBuiltInGameId(gameData.id);
 
   const setState = useCallback(
     (
@@ -332,10 +332,10 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
       h: createVNode,
       screenId,
       screenNode,
-      mapData: gameData,
+      gameData,
       data: (gameData.data ?? {}) as Record<string, unknown>,
       isEditorTest,
-      isBuiltInMap,
+      isBuiltInGame,
       state: stateSnapshot,
       setState,
       keyBindings: keyBindings as unknown as Record<string, string>,
@@ -359,7 +359,7 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
       screenNode,
       gameData,
       isEditorTest,
-      isBuiltInMap,
+      isBuiltInGame,
       setState,
       keyBindings,
       isFullscreen,

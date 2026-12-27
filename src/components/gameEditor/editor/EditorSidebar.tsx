@@ -177,11 +177,11 @@ interface EditorSidebarProps {
   imageSpriteSearch: string;
   selectedRule: ActionRule | null;
   selectedRuleId: string | null;
-  mapActions: ActionRule[];
+  gameActions: ActionRule[];
   pickTarget: ActionPickTarget;
   selectedPathId: string | null;
   selectedPathObj: Path | null;
-  mapPaths: Path[];
+  gamePaths: Path[];
   snapPathsToGrid: boolean;
   showLanePath: boolean;
   hidePathLines: boolean;
@@ -539,11 +539,11 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   imageSpriteSearch,
   selectedRule,
   selectedRuleId,
-  mapActions,
+  gameActions,
   pickTarget,
   selectedPathId,
   selectedPathObj,
-  mapPaths,
+  gamePaths,
   snapPathsToGrid,
   showLanePath,
   hidePathLines,
@@ -1187,7 +1187,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
 
       {editorMode === 'paths' && (
         <PathLayersBox
-          paths={mapPaths}
+          paths={gamePaths}
           selectedPathId={selectedPathId}
           eyeIconUrl={icons.eye}
           layersIconUrl={icons.layers}
@@ -1215,7 +1215,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
 
       {editorMode === 'actions' && (
         <ActionLayersBox
-          rules={mapActions}
+          rules={gameActions}
           selectedRuleId={selectedRuleId}
           eyeIconUrl={icons.eye}
           layersIconUrl={icons.layers}
@@ -1603,7 +1603,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
       ) : editorMode === 'actions' ? (
         <ActionRuleEditorBox
           rule={selectedRule}
-          mapPaths={mapPaths}
+          gamePaths={gamePaths}
           availableTileIds={availableTileIds}
           placedObjectIds={snapshot.placedItems.map((p) => ({ id: p.id, label: p.label }))}
           uiScreens={allUiScreens ?? uiFlow.screens}

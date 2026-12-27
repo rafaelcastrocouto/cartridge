@@ -71,7 +71,7 @@ export type EditorMode =
   | 'midi'
   | 'ui'
   | 'script';
-export type EditorPanel = 'openGame' | 'saveMap' | 'mapSettings' | null;
+export type EditorPanel = 'openGame' | 'saveGame' | 'gameSettings' | null;
 
 export type ActionPickTarget =
   | {
@@ -497,12 +497,12 @@ export function getDefaultUnitStats(item: PaletteItem): UnitStats {
 }
 
 export function hydrateObjectOverridesFromGame(
-  mapData: GameData | null | undefined,
+  gameData: GameData | null | undefined,
   paletteItems: PaletteItem[]
 ): Record<string, ObjectOverride> {
   const result: Record<string, ObjectOverride> = {};
-  if (!mapData?.unitOverrides) return result;
-  for (const [itemId, raw] of Object.entries(mapData.unitOverrides)) {
+  if (!gameData?.unitOverrides) return result;
+  for (const [itemId, raw] of Object.entries(gameData.unitOverrides)) {
     const item = paletteItems.find((candidate) => candidate.id === itemId);
     const { label, spriteKey, drawSize, particleEmitter, ...stats } = raw;
     result[itemId] = {
@@ -514,7 +514,7 @@ export function hydrateObjectOverridesFromGame(
       ...(particleEmitter ? { particleEmitter: cloneParticleEmitter(particleEmitter) } : {}),
     };
   }
-  if (mapData?.buildings) {
+  if (gameData?.buildings) {
     const hydrateBuilding = (itemId: string, stats: UnitStats) => {
       const cleaned = Object.fromEntries(
         Object.entries(stats).filter(([, v]) => v !== undefined)
@@ -530,7 +530,7 @@ export function hydrateObjectOverridesFromGame(
         stats: { ...cleaned, ...(existing?.stats ?? {}) },
       };
     };
-    const bt = mapData.buildings.towers.blue;
+    const bt = gameData.buildings.towers.blue;
     hydrateBuilding('towerblue', {
       hp: bt.hp,
       ad: bt.ad,
@@ -539,7 +539,7 @@ export function hydrateObjectOverridesFromGame(
       attackSpeed: bt.attackSpeed,
       sightRange: bt.sightRange,
     });
-    const rt = mapData.buildings.towers.red;
+    const rt = gameData.buildings.towers.red;
     hydrateBuilding('towerred', {
       hp: rt.hp,
       ad: rt.ad,
@@ -549,18 +549,18 @@ export function hydrateObjectOverridesFromGame(
       sightRange: rt.sightRange,
     });
     hydrateBuilding('fountainblue', {
-      healingMultiplier: mapData.buildings.fountains.blue.healingMultiplier,
-      shopInteractRange: mapData.buildings.fountains.blue.shopInteractRange,
+      healingMultiplier: gameData.buildings.fountains.blue.healingMultiplier,
+      shopInteractRange: gameData.buildings.fountains.blue.shopInteractRange,
     });
     hydrateBuilding('fountainred', {
-      healingMultiplier: mapData.buildings.fountains.red.healingMultiplier,
-      shopInteractRange: mapData.buildings.fountains.red.shopInteractRange,
+      healingMultiplier: gameData.buildings.fountains.red.healingMultiplier,
+      shopInteractRange: gameData.buildings.fountains.red.shopInteractRange,
     });
     hydrateBuilding('forgeblue', {
-      shopInteractRange: mapData.buildings.forges.blue.shopInteractRange,
+      shopInteractRange: gameData.buildings.forges.blue.shopInteractRange,
     });
     hydrateBuilding('forgered', {
-      shopInteractRange: mapData.buildings.forges.red.shopInteractRange,
+      shopInteractRange: gameData.buildings.forges.red.shopInteractRange,
     });
   }
   return result;
@@ -632,14 +632,14 @@ export function cloneSnapshot(s: EditorSnapshot): EditorSnapshot {
   };
 }
 
-export function getLayerSettings(mapData?: GameData | null): EditorLayerSettings {
+export function getLayerSettings(gameData?: GameData | null): EditorLayerSettings {
   const getTerrainSettings = (
     kind: 'grass' | 'lane',
     defaults: TerrainTileLayerSettings
   ): TerrainTileLayerSettings => {
-    const saved = mapData?.editorLayers?.tiles?.[kind];
+    const saved = gameData?.editorLayers?.tiles?.[kind];
     if (saved) return { ...saved, sprites: [...saved.sprites] };
-    const legacy = mapData?.editorLayers?.tiles;
+    const legacy = gameData?.editorLayers?.tiles;
     if (legacy) {
       const groupIds = kind === 'grass' ? ['grass0', 'grass1', 'grass2'] : ['stone0', 'stone1'];
       return {
@@ -650,7 +650,7 @@ export function getLayerSettings(mapData?: GameData | null): EditorLayerSettings
       };
     }
     const character = kind === 'grass' ? 'g' : 'l';
-    const legend = mapData?.terrainLegend.find((entry) => entry.character === character);
+    const legend = gameData?.terrainLegend.find((entry) => entry.character === character);
     if (legend) {
       return {
         procedural: legend.variants.length > 0 || legend.pattern === 'autotile',
@@ -664,11 +664,11 @@ export function getLayerSettings(mapData?: GameData | null): EditorLayerSettings
   return {
     tiles: {
       ...DEFAULT_LAYER_SETTINGS.tiles,
-      ...mapData?.editorLayers?.tiles,
-      sprites: [...(mapData?.editorLayers?.tiles.sprites ?? DEFAULT_LAYER_SETTINGS.tiles.sprites)],
+      ...gameData?.editorLayers?.tiles,
+      sprites: [...(gameData?.editorLayers?.tiles.sprites ?? DEFAULT_LAYER_SETTINGS.tiles.sprites)],
       grass: getTerrainSettings('grass', DEFAULT_LAYER_SETTINGS.tiles.grass),
       lane: getTerrainSettings('lane', DEFAULT_LAYER_SETTINGS.tiles.lane),
-      customLayers: (mapData?.editorLayers?.tiles?.customLayers ?? []).map((layer) => ({
+      customLayers: (gameData?.editorLayers?.tiles?.customLayers ?? []).map((layer) => ({
         ...layer,
         sprites: [...layer.sprites],
         tiles: [...layer.tiles],
@@ -676,33 +676,33 @@ export function getLayerSettings(mapData?: GameData | null): EditorLayerSettings
     },
     path: {
       ...DEFAULT_LAYER_SETTINGS.path,
-      width: mapData?.lane.halfWidth
-        ? mapData.lane.halfWidth * 2
+      width: gameData?.lane.halfWidth
+        ? gameData.lane.halfWidth * 2
         : DEFAULT_LAYER_SETTINGS.path.width,
-      ...mapData?.editorLayers?.path,
-      sprites: [...(mapData?.editorLayers?.path.sprites ?? DEFAULT_LAYER_SETTINGS.path.sprites)],
+      ...gameData?.editorLayers?.path,
+      sprites: [...(gameData?.editorLayers?.path.sprites ?? DEFAULT_LAYER_SETTINGS.path.sprites)],
     },
     objects: {
       ...DEFAULT_LAYER_SETTINGS.objects,
-      ...mapData?.editorLayers?.objects,
-      unitTypes: [...(mapData?.editorLayers?.objects?.unitTypes ?? DEFAULT_LAYER_SETTINGS.objects.unitTypes)],
+      ...gameData?.editorLayers?.objects,
+      unitTypes: [...(gameData?.editorLayers?.objects?.unitTypes ?? DEFAULT_LAYER_SETTINGS.objects.unitTypes)],
     },
   };
 }
 
-export function syncLaneFromPaths(mapData: GameData, paths: Path[]): GameData {
-  mapData.paths = paths;
+export function syncLaneFromPaths(gameData: GameData, paths: Path[]): GameData {
+  gameData.paths = paths;
   if (paths.length > 0 && paths[0].points.length > 0) {
     const first = paths[0].points[0];
     const last = paths[0].points[paths[0].points.length - 1];
-    mapData.lane.start = { x: first.x, y: first.y };
-    mapData.lane.end = { x: last.x, y: last.y };
+    gameData.lane.start = { x: first.x, y: first.y };
+    gameData.lane.end = { x: last.x, y: last.y };
   }
-  return mapData;
+  return gameData;
 }
 
-export function hydrateEditorGameData(mapData: GameData): GameData {
-  const cloned = cloneGameData(mapData);
+export function hydrateEditorGameData(gameData: GameData): GameData {
+  const cloned = cloneGameData(gameData);
   cloned.obstacles = getGameObstacles(cloned);
   cloned.floorDebris = getGameDebris(cloned);
   cloned.paths = getGamePaths(cloned);
@@ -725,14 +725,14 @@ export function hydrateEditorGameData(mapData: GameData): GameData {
 }
 
 export function hydratePlacedItemsFromGameData(
-  mapData: GameData,
+  gameData: GameData,
   customUnits?: CustomUnitDef[]
 ): PlacedMapItem[] {
-  const objects = mapData.proceduralObjects ?? [];
+  const objects = gameData.proceduralObjects ?? [];
   if (objects.length === 0) return [];
   const paletteItems: PaletteItem[] = [
     ...ALL_PALETTE_ITEMS,
-    ...(customUnits ?? mapData.customUnits ?? []).map(customUnitDefToPaletteItem),
+    ...(customUnits ?? gameData.customUnits ?? []).map(customUnitDefToPaletteItem),
   ];
   const byId = new Map(paletteItems.map((item) => [item.id, item] as const));
   const result: PlacedMapItem[] = [];
@@ -779,7 +779,7 @@ export function serializeEditedGameData(params: {
   uiFlow?: UiFlowGraph;
   controlBindings?: ControlBindings;
   snapshot: EditorSnapshot;
-  getProceduralObjects: (mapData: GameData, settings: EditorLayerSettings) => GameData['proceduralObjects'];
+  getProceduralObjects: (gameData: GameData, settings: EditorLayerSettings) => GameData['proceduralObjects'];
 }): GameData {
   const {
     baseData,

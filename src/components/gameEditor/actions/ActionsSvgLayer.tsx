@@ -6,7 +6,7 @@ import { ActionPickTarget, EditorSnapshot } from '../types';
 interface ActionsSvgLayerProps {
   baseData: GameData;
   snapshot: EditorSnapshot;
-  mapPaths: Path[];
+  gamePaths: Path[];
   selectedRule: ActionRule | null;
   pickTarget: ActionPickTarget;
 }
@@ -14,7 +14,7 @@ interface ActionsSvgLayerProps {
 export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
   baseData,
   snapshot,
-  mapPaths,
+  gamePaths,
   selectedRule,
   pickTarget,
 }) => {
@@ -32,7 +32,7 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
     selectedRule.actions.forEach((a) => {
       if (a.regionPathId) referencedRegionIds.add(a.regionPathId);
       if (a.pathId) {
-        const pathObj = mapPaths.find((p) => p.id === a.pathId);
+        const pathObj = gamePaths.find((p) => p.id === a.pathId);
         if (pathObj && pathObj.points.length > 0) {
           const idx = Math.max(0, Math.min(pathObj.points.length - 1, a.pointIndex ?? 0));
           const pt = pathObj.points[idx];
@@ -65,7 +65,7 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
   return (
     <g pointerEvents="none">
       {/* Closed region highlights (active when picking closedPath or when rule references one) */}
-      {mapPaths
+      {gamePaths
         .filter(
           (p) =>
             p.closed &&
@@ -105,7 +105,7 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
 
       {/* Path point targets when picking a path point */}
       {pickTarget?.kind === 'pathPoint' &&
-        mapPaths.map((p) => (
+        gamePaths.map((p) => (
           <g key={`act-pick-path-${p.id}`}>
             {p.points.length >= 2 && (
               <polyline

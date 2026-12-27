@@ -39,19 +39,19 @@ export function buildLaneFlowFields(
   return cache;
 }
 
-export function buildNavigationGrid(mapData: GameData = GAME_DATA): {
+export function buildNavigationGrid(gameData: GameData = GAME_DATA): {
   jps: JumpPointFinder;
   obstacles: Obstacle[];
   floorDebris: FloorDebris[];
 } {
-  const cellSize = mapData.world?.cellSize || CELL_SIZE;
-  const cols = mapData.world?.tilesX || GRID_COLS;
-  const rows = mapData.world?.tilesY || GRID_ROWS;
+  const cellSize = gameData.world?.cellSize || CELL_SIZE;
+  const cols = gameData.world?.tilesX || GRID_COLS;
+  const rows = gameData.world?.tilesY || GRID_ROWS;
   const worldW = cols * cellSize;
   const worldH = rows * cellSize;
   const jps = new JumpPointFinder(cols, rows, worldW, worldH);
-  const mapObstacles = getGameObstacles(mapData);
-  const obstacles = [...mapObstacles, ...mapData.buildings.landmarks].map(
+  const mapObstacles = getGameObstacles(gameData);
+  const obstacles = [...mapObstacles, ...gameData.buildings.landmarks].map(
     ({ blocksPathfinding: _blocksPathfinding, ...obstacle }) => obstacle
   );
   const proceduralBuildingKinds: Record<string, { kind: Obstacle['kind']; radius: number }> = {
@@ -72,9 +72,9 @@ export function buildNavigationGrid(mapData: GameData = GAME_DATA): {
     roStump: { kind: 'roStump', radius: 17 },
     roBush: { kind: 'roBush', radius: 17 },
   };
-  const floorDebris = getGameDebris(mapData);
+  const floorDebris = getGameDebris(gameData);
   const proceduralDebrisKinds = new Set(['debrisLeaves', 'debrisFlowers', 'debrisStones']);
-  for (const object of mapData.proceduralObjects ?? []) {
+  for (const object of gameData.proceduralObjects ?? []) {
     if (proceduralDebrisKinds.has(object.itemId)) {
       floorDebris.push({
         kind: object.itemId as FloorDebris['kind'],
@@ -105,24 +105,24 @@ export function buildNavigationGrid(mapData: GameData = GAME_DATA): {
       jps.setBlockedRect(object.x, object.y, 18, 18);
     }
   }
-  const lane = mapData.lane;
-  const pathfinding = mapData.pathfinding;
+  const lane = gameData.lane;
+  const pathfinding = gameData.pathfinding;
   const enforceLaneBoundary = pathfinding.enforceLaneBoundary === true;
-  const laneDeleted = Boolean(mapData.editorLayers?.tiles?.laneDeleted);
-  const openPaths = getGamePaths(mapData).filter((p) => !p.closed && p.points.length >= 2);
+  const laneDeleted = Boolean(gameData.editorLayers?.tiles?.laneDeleted);
+  const openPaths = getGamePaths(gameData).filter((p) => !p.closed && p.points.length >= 2);
   const blockedTerrainChars = new Set<string>();
-  for (const entry of mapData.terrainLegend ?? []) {
+  for (const entry of gameData.terrainLegend ?? []) {
     if (entry.blocksPathfinding) blockedTerrainChars.add(entry.character);
   }
-  if (mapData.editorLayers?.tiles?.grass?.blocksPathfinding) {
+  if (gameData.editorLayers?.tiles?.grass?.blocksPathfinding) {
     blockedTerrainChars.add('g');
   }
-  if (!laneDeleted && mapData.editorLayers?.tiles?.lane?.blocksPathfinding) {
+  if (!laneDeleted && gameData.editorLayers?.tiles?.lane?.blocksPathfinding) {
     blockedTerrainChars.add('l');
   }
 
   for (let r = 0; r < rows; r++) {
-    const terrainRow = mapData.terrain[r] ?? '';
+    const terrainRow = gameData.terrain[r] ?? '';
     for (let c = 0; c < cols; c++) {
       const rawCh = terrainRow[c] ?? 'g';
       const ch = laneDeleted && rawCh === 'l' ? 'g' : rawCh;
@@ -154,7 +154,7 @@ export function buildNavigationGrid(mapData: GameData = GAME_DATA): {
     }
   }
 
-  for (const customLayer of mapData.editorLayers?.tiles?.customLayers ?? []) {
+  for (const customLayer of gameData.editorLayers?.tiles?.customLayers ?? []) {
     if (customLayer.visible === false || !customLayer.blocksPathfinding) continue;
     for (const tileKey of decodeCustomLayerTiles(customLayer.tiles)) {
       const [colStr, rowStr] = tileKey.split(',');
@@ -166,7 +166,7 @@ export function buildNavigationGrid(mapData: GameData = GAME_DATA): {
     }
   }
 
-  const hasPropGrid = Array.isArray(mapData.props) && Array.isArray(mapData.propsLegend);
+  const hasPropGrid = Array.isArray(gameData.props) && Array.isArray(gameData.propsLegend);
   for (const obstacle of mapObstacles) {
     if (!obstacle.blocksPathfinding) continue;
     if (hasPropGrid && obstacle.radius <= cellSize * 0.55) {
@@ -177,20 +177,20 @@ export function buildNavigationGrid(mapData: GameData = GAME_DATA): {
     }
   }
 
-  for (const camp of mapData.camps) {
+  for (const camp of gameData.camps) {
     if ((camp as { blocksPathfinding?: boolean }).blocksPathfinding) {
       const campRadius = camp.kind === 'lion' ? 32 : 22;
       jps.setBlockedRect(camp.x, camp.y, campRadius, campRadius);
     }
   }
 
-  for (const landmark of mapData.buildings.landmarks) {
+  for (const landmark of gameData.buildings.landmarks) {
     if (landmark.blocksPathfinding) {
       jps.setBlockedRect(landmark.x, landmark.y, landmark.radius, landmark.radius);
     }
   }
 
-  for (const fountain of Object.values(mapData.buildings.fountains)) {
+  for (const fountain of Object.values(gameData.buildings.fountains)) {
     if (fountain.deleted) continue;
     jps.setBlockedRect(
       fountain.x,
@@ -200,12 +200,12 @@ export function buildNavigationGrid(mapData: GameData = GAME_DATA): {
     );
   }
 
-  for (const tower of Object.values(mapData.buildings.towers)) {
+  for (const tower of Object.values(gameData.buildings.towers)) {
     if (tower.deleted) continue;
     jps.setBlockedRect(tower.x, tower.y, tower.radius, tower.radius);
   }
 
-  for (const forge of Object.values(mapData.buildings.forges)) {
+  for (const forge of Object.values(gameData.buildings.forges)) {
     if (forge.deleted) continue;
     const half = forge.radius || 34;
     jps.setBlockedRect(forge.x, forge.y, half, half);
@@ -215,13 +215,13 @@ export function buildNavigationGrid(mapData: GameData = GAME_DATA): {
   return { jps, obstacles, floorDebris };
 }
 
-export function buildGameObstaclesAndJPS(mapData: GameData = GAME_DATA): {
+export function buildGameObstaclesAndJPS(gameData: GameData = GAME_DATA): {
   jps: JumpPointFinder;
   obstacles: Obstacle[];
   floorDebris: FloorDebris[];
   laneFlowFields: Map<UnitLane, VectorFlowField[]>;
 } {
-  const { jps, obstacles, floorDebris } = buildNavigationGrid(mapData);
-  const laneFlowFields = buildLaneFlowFields(jps, getGamePaths(mapData));
+  const { jps, obstacles, floorDebris } = buildNavigationGrid(gameData);
+  const laneFlowFields = buildLaneFlowFields(jps, getGamePaths(gameData));
   return { jps, obstacles, floorDebris, laneFlowFields };
 }

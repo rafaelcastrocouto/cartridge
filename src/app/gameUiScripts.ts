@@ -42,22 +42,22 @@ export function serializeGameUiFlowToScript(graph: UiFlowGraph): string {
 // Edit classes, element order, text, or custom signal hooks below.
 
 ${FLOW_MARKER_START}
-export const MAP_UI_FLOW = ${jsonBlock};
+export const GAME_UI_FLOW = ${jsonBlock};
 ${FLOW_MARKER_END}
 
 export function getGameUiScreens() {
-  return MAP_UI_FLOW.screens;
+  return GAME_UI_FLOW.screens;
 }
 
 export function getGameUiConnections() {
-  return MAP_UI_FLOW.connections;
+  return GAME_UI_FLOW.connections;
 }
 
 export function findGameUiScreen(screenId) {
-  return MAP_UI_FLOW.screens.find((screen) => screen.id === screenId) ?? null;
+  return GAME_UI_FLOW.screens.find((screen) => screen.id === screenId) ?? null;
 }
 
-export function onMapUiSignal(api, sourceId, signal, payload) {
+export function onGameUiSignal(api, sourceId, signal, payload) {
   // Optional custom map script hook triggered when gameplay UI emits signals.
   if (!sourceId || !signal) return;
   if (signal === 'back_to_editor_pressed') {
@@ -77,7 +77,7 @@ export function parseGameUiFlowFromScript(code: string): UiFlowGraph | null {
       ? code.slice(startIdx + FLOW_MARKER_START.length, endIdx)
       : code;
 
-  const assignMatch = /MAP_UI_FLOW\s*=\s*(\{[\s\S]*\})\s*;?/.exec(slice);
+  const assignMatch = /GAME_UI_FLOW\s*=\s*(\{[\s\S]*\})\s*;?/.exec(slice);
   if (!assignMatch) return null;
 
   try {

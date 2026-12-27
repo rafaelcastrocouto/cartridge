@@ -120,10 +120,10 @@ export interface ScriptScreenContext {
   ) => ScriptVNode;
   screenId: string;
   screenNode?: unknown;
-  mapData: typeof GAME_DATA;
+  gameData: typeof GAME_DATA;
   data: Record<string, unknown>;
   isEditorTest: boolean;
-  isBuiltInMap: boolean;
+  isBuiltInGame: boolean;
   state: Record<string, unknown>;
   setState: (
     patch: Record<string, unknown> | ((prev: Record<string, unknown>) => Record<string, unknown>)
@@ -163,7 +163,7 @@ export interface ScriptScreenContext {
 
 export interface CompiledScriptModule {
   name: string;
-  onMapStart?: (api: GameScriptApi) => void;
+  onGameStart?: (api: GameScriptApi) => void;
   onRestoreMatch?: (api: GameScriptApi) => void;
   onUpdate?: (api: GameScriptApi, dt: number) => { skipDefaultUpdate?: boolean } | boolean | void;
   onAfterUpdate?: (api: GameScriptApi, dt: number) => void;
@@ -556,9 +556,9 @@ export class ScriptRuntime {
       try {
         const transformed = transpileMapScriptSource(source);
         const moduleObj: { exports: Record<string, unknown> } = { exports: {} };
-        const mapData = (GAME_DATA.data ?? {}) as Record<string, unknown>;
-        const factory = new Function('module', 'exports', 'mapData', transformed);
-        factory(moduleObj, moduleObj.exports, mapData);
+        const gameData = (GAME_DATA.data ?? {}) as Record<string, unknown>;
+        const factory = new Function('module', 'exports', 'gameData', transformed);
+        factory(moduleObj, moduleObj.exports, gameData);
 
         const defaultExport =
           moduleObj.exports.default && typeof moduleObj.exports.default === 'object'
@@ -568,7 +568,7 @@ export class ScriptRuntime {
 
         const compiled: CompiledScriptModule = { name };
         const hookKeys: (keyof Omit<CompiledScriptModule, 'name'>)[] = [
-          'onMapStart',
+          'onGameStart',
           'onRestoreMatch',
           'onUpdate',
           'onAfterUpdate',
@@ -645,10 +645,10 @@ export class ScriptRuntime {
     return results;
   }
 
-  onMapStart(engine: EngineInternals): void {
+  onGameStart(engine: EngineInternals): void {
     if (this.modules.length === 0) return;
     const api = buildScriptApi(engine);
-    this.callHook('onMapStart', (mod) => mod.onMapStart?.(api));
+    this.callHook('onGameStart', (mod) => mod.onGameStart?.(api));
   }
 
   onRestoreMatch(engine: EngineInternals): void {

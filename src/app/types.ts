@@ -14,12 +14,12 @@ export type GamePhase =
   | 'START_MENU'
   | 'LOAD_MENU'
   | 'GAME_SELECT'
-  | 'MAP_EDITOR'
+  | 'EDITOR'
   | 'HERO_SELECT'
   | 'FACTION_SELECT'
   | 'STAGE_SELECT'
   | 'CHESS_SETUP'
-  | 'MAP_SETUP'
+  | 'GAME_SETUP'
   | 'PLAYING'
   | 'PAUSED'
   | 'GAME_OVER';
@@ -669,7 +669,7 @@ export interface SerializedProjectile extends Omit<Projectile, 'hitIds'> {
 
 export interface SerializedMatchState {
   gameId: string;
-  mapData?: GameData;
+  gameData?: GameData;
   difficulty: Difficulty;
   playerHeroId?: HeroId;
   matchTime: number;

@@ -28,17 +28,17 @@ import type { HeroId } from './types';
 import { isValidFrameAnimationLibrary } from './frameAnimations';
 import { isValidUiFlowGraph } from './uiFlow';
 
-export const CUSTOM_MAPS_STORAGE_KEY = '2dmoba_custom_maps_v1';
+export const CUSTOM_GAMES_STORAGE_KEY = '2dmoba_custom_games_v1';
 
 export interface InGameEntry {
-  mapData: GameData;
+  gameData: GameData;
   builtIn: boolean;
 }
 
 export interface ImportedGameCandidate {
   id: string;
-  mapData: GameData;
-  sourceKind: 'map' | 'save';
+  gameData: GameData;
+  sourceKind: 'game' | 'save';
   sourceLabel: string;
   subtitle: string;
 }
@@ -323,7 +323,7 @@ function isValidStoredGame(raw: unknown): raw is GameData {
 
 export function normalizeGameDataFromJson(raw: unknown): GameData {
   if (!isValidGameJson(raw)) {
-    throw new Error('File does not contain valid map data.');
+    throw new Error('File does not contain valid game data.');
   }
   const source = raw as Partial<GameData> & { structures?: GameData['structures'] };
   const buildings = source.buildings ?? source.structures;
@@ -349,7 +349,7 @@ export function normalizeGameDataFromJson(raw: unknown): GameData {
   const resolvedId =
     typeof source.id === 'string' && source.id.trim().length > 0
       ? source.id.trim()
-      : slugifyMapName(resolvedName);
+      : slugifyGameName(resolvedName);
 
   const normalizedAtlasLayout: SpriteCollectionManifest | undefined = rest.atlasLayout
     ? {
@@ -409,7 +409,7 @@ function formatSaveClock(seconds: number): string {
 
 export function loadCustomGames(): GameData[] {
   try {
-    const raw = window.localStorage.getItem(CUSTOM_MAPS_STORAGE_KEY);
+    const raw = window.localStorage.getItem(CUSTOM_GAMES_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
@@ -432,25 +432,25 @@ export function loadCustomGames(): GameData[] {
   }
 }
 
-function persistCustomInGameMaps(maps: GameData[]): { ok: boolean; error?: string } {
+function persistCustomInGames(maps: GameData[]): { ok: boolean; error?: string } {
   try {
-    window.localStorage.setItem(CUSTOM_MAPS_STORAGE_KEY, JSON.stringify(maps));
+    window.localStorage.setItem(CUSTOM_GAMES_STORAGE_KEY, JSON.stringify(maps));
     return { ok: true };
   } catch (err) {
     return {
       ok: false,
       error:
         err instanceof Error
-          ? `Could not save map to browser storage: ${err.message}`
-          : 'Could not save map to browser storage.',
+          ? `Could not save game to browser storage: ${err.message}`
+          : 'Could not save game to browser storage.',
     };
   }
 }
 
 export function getGames(): InGameEntry[] {
   return [
-    ...BUILT_IN_GAMES.map((mapData) => ({ mapData: cloneGameData(mapData), builtIn: true })),
-    ...loadCustomGames().map((mapData) => ({ mapData, builtIn: false })),
+    ...BUILT_IN_GAMES.map((gameData) => ({ gameData: cloneGameData(gameData), builtIn: true })),
+    ...loadCustomGames().map((gameData) => ({ gameData, builtIn: false })),
   ];
 }
 
@@ -471,8 +471,8 @@ function extractSaveCandidate(saveRaw: unknown, index: number): ImportedGameCand
   const meta = isRecord(saveRaw.meta) ? saveRaw.meta : null;
 
   let resolvedMap: GameData | null = null;
-  if (state.mapData !== undefined && isValidGameJson(state.mapData)) {
-    resolvedMap = normalizeGameDataFromJson(state.mapData);
+  if (state.gameData !== undefined && isValidGameJson(state.gameData)) {
+    resolvedMap = normalizeGameDataFromJson(state.gameData);
   } else if (typeof state.gameId === 'string' && state.gameId.trim().length > 0) {
     resolvedMap = findGameById(state.gameId.trim());
   }
@@ -494,7 +494,7 @@ function extractSaveCandidate(saveRaw: unknown, index: number): ImportedGameCand
 
   return {
     id: `save-${index}-${typeof saveRaw.id === 'string' ? saveRaw.id : resolvedMap.id}`,
-    mapData: resolvedMap,
+    gameData: resolvedMap,
     sourceKind: 'save',
     sourceLabel: saveName,
     subtitle: subtitleParts.join(' · '),
@@ -523,9 +523,9 @@ export function extractGameCandidatesFromJsonText(rawJsonText: string): {
       } else if (isValidGameJson(item)) {
         const normalized = normalizeGameDataFromJson(item);
         candidates.push({
-          id: `map-${index}-${normalized.id}`,
-          mapData: normalized,
-          sourceKind: 'map',
+          id: `game-${index}-${normalized.id}`,
+          gameData: normalized,
+          sourceKind: 'game',
           sourceLabel: normalized.name,
           subtitle: normalized.description,
         });
@@ -540,7 +540,7 @@ export function extractGameCandidatesFromJsonText(rawJsonText: string): {
       if (candidates.length === 0) {
         return {
           ok: false,
-          error: 'No valid custom maps were found inside this saved game file.',
+          error: 'No valid custom games were found inside this saved game file.',
         };
       }
     } else if (Array.isArray(parsed.maps)) {
@@ -548,9 +548,9 @@ export function extractGameCandidatesFromJsonText(rawJsonText: string): {
         if (isValidGameJson(item)) {
           const normalized = normalizeGameDataFromJson(item);
           candidates.push({
-            id: `map-${index}-${normalized.id}`,
-            mapData: normalized,
-            sourceKind: 'map',
+            id: `game-${index}-${normalized.id}`,
+            gameData: normalized,
+            sourceKind: 'game',
             sourceLabel: normalized.name,
             subtitle: normalized.description,
           });
@@ -564,8 +564,8 @@ export function extractGameCandidatesFromJsonText(rawJsonText: string): {
         const normalized = normalizeGameDataFromJson(parsed);
         candidates.push({
           id: `map-0-${normalized.id}`,
-          mapData: normalized,
-          sourceKind: 'map',
+          gameData: normalized,
+          sourceKind: 'game',
           sourceLabel: normalized.name,
           subtitle: normalized.description,
         });
@@ -583,20 +583,20 @@ export function extractGameCandidatesFromJsonText(rawJsonText: string): {
   return { ok: true, candidates };
 }
 
-function slugifyMapName(name: string): string {
+function slugifyGameName(name: string): string {
   const base = name
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  return base || 'custom-map';
+  return base || 'custom-game';
 }
 
 export function saveCustomGame(
-  mapData: GameData,
+  gameData: GameData,
   desiredName: string,
   sourceMapId?: string
-): { ok: boolean; savedMap?: GameData; maps?: InGameEntry[]; error?: string } {
+): { ok: boolean; savedGame?: GameData; games?: InGameEntry[]; error?: string } {
   const trimmedName = desiredName.trim();
   if (!trimmedName) {
     return { ok: false, error: 'Please enter a game name.' };
@@ -614,7 +614,7 @@ export function saveCustomGame(
   if (matchingIndex >= 0) {
     nextId = existingCustom[matchingIndex].id;
   } else {
-    const baseSlug = slugifyMapName(trimmedName);
+    const baseSlug = slugifyGameName(trimmedName);
     const candidateBase = BUILT_IN_IDS.has(baseSlug) ? `custom-${baseSlug}` : baseSlug;
     const usedIds = new Set([...BUILT_IN_IDS, ...existingCustom.map((m) => m.id)]);
     nextId = candidateBase;
@@ -624,36 +624,36 @@ export function saveCustomGame(
     }
   }
 
-  const savedMap = cloneGameData(mapData);
-  savedMap.id = nextId;
-  savedMap.name = trimmedName;
-  if (!savedMap.description || savedMap.description.trim().length === 0) {
-    savedMap.description = 'Custom game created in Editor.';
+  const savedGame = cloneGameData(gameData);
+  savedGame.id = nextId;
+  savedGame.name = trimmedName;
+  if (!savedGame.description || savedGame.description.trim().length === 0) {
+    savedGame.description = 'Custom game created in Editor.';
   }
-  syncClosedRegionFlags(savedMap);
+  syncClosedRegionFlags(savedGame);
 
   const nextCustom = [...existingCustom];
   if (matchingIndex >= 0) {
-    nextCustom[matchingIndex] = savedMap;
+    nextCustom[matchingIndex] = savedGame;
   } else {
-    nextCustom.unshift(savedMap);
+    nextCustom.unshift(savedGame);
   }
 
-  const writeRes = persistCustomInGameMaps(nextCustom);
+  const writeRes = persistCustomInGames(nextCustom);
   if (!writeRes.ok) {
     return { ok: false, error: writeRes.error };
   }
 
   return {
     ok: true,
-    savedMap: cloneGameData(savedMap),
-    maps: getGames(),
+    savedGame: cloneGameData(savedGame),
+    games: getGames(),
   };
 }
 
 export function deleteCustomGame(gameId: string): InGameEntry[] {
   if (BUILT_IN_IDS.has(gameId)) return getGames();
   const next = loadCustomGames().filter((m) => m.id !== gameId);
-  persistCustomInGameMaps(next);
+  persistCustomInGames(next);
   return getGames();
 }

@@ -51,8 +51,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   editGame: false,
 };
 
-export function getGameSettings(mapData: Pick<GameData, 'settings'> = GAME_DATA): GameSettings {
-  const raw = mapData?.settings;
+export function getGameSettings(gameData: Pick<GameData, 'settings'> = GAME_DATA): GameSettings {
+  const raw = gameData?.settings;
   if (!raw) return { ...DEFAULT_SETTINGS };
   return {
     ...DEFAULT_SETTINGS,
@@ -220,30 +220,30 @@ export let CLOSED_REGIONS_CHECK = false;
 export let CLOSED_REGIONS_TRIGGER_CHECK = false;
 
 export function computeClosedRegionFlags(
-  mapData: Pick<GameData, 'paths' | 'actions'>
+  gameData: Pick<GameData, 'paths' | 'actions'>
 ): {
   closedRegions: boolean;
   closedRegionsCheck: boolean;
   closedRegionsTriggerCheck: boolean;
 } {
-  const closedRegions = Array.isArray(mapData.paths)
-    ? mapData.paths.some((p) => Boolean(p?.closed) && Array.isArray(p.points) && p.points.length >= 3)
+  const closedRegions = Array.isArray(gameData.paths)
+    ? gameData.paths.some((p) => Boolean(p?.closed) && Array.isArray(p.points) && p.points.length >= 3)
     : false;
-  const closedRegionsTriggerCheck = actionRulesRequireRegionTriggerCheck(mapData.actions);
+  const closedRegionsTriggerCheck = actionRulesRequireRegionTriggerCheck(gameData.actions);
   const closedRegionsCheck =
-    closedRegionsTriggerCheck || actionRulesRequireRegionCheck(mapData.actions);
+    closedRegionsTriggerCheck || actionRulesRequireRegionCheck(gameData.actions);
   return { closedRegions, closedRegionsCheck, closedRegionsTriggerCheck };
 }
 
-export function syncClosedRegionFlags(mapData: GameData = GAME_DATA): {
+export function syncClosedRegionFlags(gameData: GameData = GAME_DATA): {
   closedRegions: boolean;
   closedRegionsCheck: boolean;
   closedRegionsTriggerCheck: boolean;
 } {
-  const flags = computeClosedRegionFlags(mapData);
-  mapData.closedRegions = flags.closedRegions;
-  mapData.closedRegionsCheck = flags.closedRegionsCheck;
-  if (mapData === GAME_DATA) {
+  const flags = computeClosedRegionFlags(gameData);
+  gameData.closedRegions = flags.closedRegions;
+  gameData.closedRegionsCheck = flags.closedRegionsCheck;
+  if (gameData === GAME_DATA) {
     HAS_CLOSED_REGIONS = flags.closedRegions;
     CLOSED_REGIONS_CHECK = flags.closedRegionsCheck;
     CLOSED_REGIONS_TRIGGER_CHECK = flags.closedRegionsTriggerCheck;

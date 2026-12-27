@@ -133,7 +133,7 @@ interface EditorViewportProps {
   snapshot: EditorSnapshot;
   paintedTileEntries: [string, string][];
   paintedDebrisEntries: [string, string][];
-  mapPaths: Path[];
+  gamePaths: Path[];
   selectedPathId: string | null;
   hoveredPathTarget: { pathId: string | null; pointId: string | null };
   hoveredObject: SelectedEntity | null;
@@ -427,7 +427,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
   snapshot,
   paintedTileEntries,
   paintedDebrisEntries,
-  mapPaths,
+  gamePaths,
   selectedPathId,
   hoveredPathTarget,
   hoveredObject,
@@ -1482,7 +1482,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                   {!isProjectedTilesView && (
                   <PathSvgLayer
                     baseData={baseData}
-                    mapPaths={mapPaths}
+                    gamePaths={gamePaths}
                     showPathRegions={showPathRegions}
                     showLanePath={showLanePath}
                     hidePathLines={hidePathLines}
@@ -1604,7 +1604,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                     <ActionsSvgLayer
                       baseData={baseData}
                       snapshot={snapshot}
-                      mapPaths={mapPaths}
+                      gamePaths={gamePaths}
                       selectedRule={selectedRule}
                       pickTarget={pickTarget}
                     />

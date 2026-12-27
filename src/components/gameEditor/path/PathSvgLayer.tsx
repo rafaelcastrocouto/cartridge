@@ -11,7 +11,7 @@ import { buildPathEntity, buildPathPointEntity } from './geometry';
 
 interface PathSvgLayerProps {
   baseData: GameData;
-  mapPaths: Path[];
+  gamePaths: Path[];
   showPathRegions: boolean;
   showLanePath: boolean;
   hidePathLines: boolean;
@@ -33,7 +33,7 @@ interface PathSvgLayerProps {
 }
 
 export const PathSvgLayer: React.FC<PathSvgLayerProps> = ({
-  mapPaths,
+  gamePaths,
   showPathRegions,
   showLanePath,
   hidePathLines,
@@ -85,7 +85,7 @@ export const PathSvgLayer: React.FC<PathSvgLayerProps> = ({
       </g>
     )}
     {showPathRegions &&
-      mapPaths
+      gamePaths
         .filter((path) => path.visible !== false)
         .map((path) => {
           if (!path.closed || path.points.length < 3) return null;
@@ -114,7 +114,7 @@ export const PathSvgLayer: React.FC<PathSvgLayerProps> = ({
         })}
     {showLanePath && (
       <>
-        {mapPaths
+        {gamePaths
           .filter((path) => path.visible !== false)
           .map((path, pathIdx) => {
             const hasLine = path.points.length >= 2;

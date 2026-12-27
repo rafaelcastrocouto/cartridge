@@ -575,12 +575,12 @@ export async function packScriptsZipDataUrl(
 }
 
 export function resolveGameScripts(
-  mapData?: { scriptsZip?: string; scripts?: Record<string, string> } | null
+  gameData?: { scriptsZip?: string; scripts?: Record<string, string> } | null
 ): Record<string, string> | undefined {
-  if (!mapData) return undefined;
-  if (mapData.scriptsZip) {
-    const unpacked = unzipScriptsDataUrlSync(mapData.scriptsZip);
+  if (!gameData) return undefined;
+  if (gameData.scriptsZip) {
+    const unpacked = unzipScriptsDataUrlSync(gameData.scriptsZip);
     if (unpacked) return unpacked;
   }
-  return cloneGameScripts(mapData.scripts);
+  return cloneGameScripts(gameData.scripts);
 }

@@ -297,8 +297,8 @@ export const LoadMenu: React.FC<LoadMenuProps> = ({
                 const heroName = heroCfg?.name ?? rec.meta.playerHeroId;
                 const enemyName = enemyCfg?.name ?? rec.meta.enemyHeroId;
                 const portraitSrc = heroCfg?.portrait ? getSpriteDataUrl(heroCfg.portrait) : undefined;
-                const mapLabel =
-                  rec.state.mapData?.name ??
+                const gameLabel =
+                  rec.state.gameData?.name ??
                   (rec.meta.gameId === GAME_DATA.id ? GAME_DATA.name : rec.meta.gameId);
 
                 return (
@@ -329,7 +329,7 @@ export const LoadMenu: React.FC<LoadMenuProps> = ({
 
                         <div className="text-[10px] text-[#d6cab7] mt-1 font-rpg-num">
                           {heroName} Lv{rec.meta.playerLevel} vs {enemyName} ·{' '}
-                          {mapLabel} · {formatDifficulty(rec.meta.difficulty)}
+                          {gameLabel} · {formatDifficulty(rec.meta.difficulty)}
                         </div>
 
                         <div className="text-[10px] text-[#e4ba67] mt-1 font-rpg-num">

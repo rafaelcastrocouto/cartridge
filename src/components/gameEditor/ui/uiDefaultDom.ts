@@ -63,13 +63,13 @@ function isValidHudBoxDef(raw: unknown): raw is HudBoxDef {
 }
 
 export function resolveGameHudContext(
-  mapData?: GameData | null,
+  gameData?: GameData | null,
   inGameScreen?: UiScreenNodeDef | null
 ): HudContext {
   const params = inGameScreen?.params ?? {};
-  const dataObj = (mapData?.data ?? {}) as Record<string, unknown>;
+  const dataObj = (gameData?.data ?? {}) as Record<string, unknown>;
   const screenIds = new Set(
-    (mapData?.uiFlow?.screens ?? []).map((s) => s.id)
+    (gameData?.uiFlow?.screens ?? []).map((s) => s.id)
   );
 
   const explicitLayout = params.hudLayout;
@@ -81,7 +81,7 @@ export function resolveGameHudContext(
   const hasCommandFlow =
     screenIds.has('choose_faction') || screenIds.has('choose_stage');
 
-  const coreBuildings = mapData?.buildings;
+  const coreBuildings = gameData?.buildings;
   const allMobaBuildingsDeleted = Boolean(
     coreBuildings &&
       coreBuildings.fountains?.blue?.deleted &&
@@ -130,7 +130,7 @@ export function resolveGameHudContext(
   const modeTitle =
     typeof params.modeTitle === 'string' && params.modeTitle.trim()
       ? params.modeTitle.trim()
-      : mapData?.name;
+      : gameData?.name;
 
   const statusText =
     typeof params.statusText === 'string' && params.statusText.trim()
@@ -177,8 +177,8 @@ export function resolveGameHudContext(
   }));
 
   return {
-    gameId: mapData?.id,
-    gameName: mapData?.name,
+    gameId: gameData?.id,
+    gameName: gameData?.name,
     modeTitle,
     statusText,
     layout,
@@ -600,34 +600,34 @@ export function createDefaultScreenDomElements(
 
     case 'choose_game':
       return [
-        el('el_map_window', 'section', 'rpg-window w-[760px] max-w-full p-5 flex flex-col gap-4 mx-auto', {
+        el('el_game_window', 'section', 'rpg-window w-[760px] max-w-full p-5 flex flex-col gap-4 mx-auto', {
           label: 'Choose Game Window',
           children: [
-            el('el_map_header', 'header', 'flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#4d3c2b] pb-3', {
+            el('el_game_header', 'header', 'flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#4d3c2b] pb-3', {
               label: 'Header',
               children: [
-                el('el_map_header_titles', 'div', 'flex flex-col', {
+                el('el_game_header_titles', 'div', 'flex flex-col', {
                   label: 'Title Group',
                   children: [
-                    el('el_map_title', 'h1', 'font-rpg-title text-[20px] text-[#fff5db] m-0', {
+                    el('el_game_title', 'h1', 'font-rpg-title text-[20px] text-[#fff5db] m-0', {
                       label: 'Screen Title',
                       text: 'CHOOSE A GAME',
                     }),
-                    el('el_map_subtitle', 'p', 'text-[11px] text-[#c7baaa] mt-1 mb-0', {
+                    el('el_game_subtitle', 'p', 'text-[11px] text-[#c7baaa] mt-1 mb-0', {
                       label: 'Subtitle',
                       text: 'Select a game to play.',
                     }),
                   ],
                 }),
-                el('el_map_header_actions', 'div', 'flex items-center gap-2', {
+                el('el_game_header_actions', 'div', 'flex items-center gap-2', {
                   label: 'Header Buttons',
                   children: [
-                    el('el_map_btn_load', 'button', 'rpg-btn px-3 py-2 text-[11px] whitespace-nowrap inline-flex items-center gap-1.5', {
+                    el('el_game_btn_load', 'button', 'rpg-btn px-3 py-2 text-[11px] whitespace-nowrap inline-flex items-center gap-1.5', {
                       label: 'Load Game Button',
                       text: 'Load',
                       onClickSignal: 'import_pressed',
                     }),
-                    el('el_map_btn_back', 'button', 'rpg-btn px-3 py-2 text-[11px] whitespace-nowrap', {
+                    el('el_game_btn_back', 'button', 'rpg-btn px-3 py-2 text-[11px] whitespace-nowrap', {
                       label: 'Back Button',
                       text: 'Back',
                       onClickSignal: 'back_pressed',
@@ -636,25 +636,25 @@ export function createDefaultScreenDomElements(
                 }),
               ],
             }),
-            el('el_map_cards_grid', 'div', 'grid grid-cols-1 sm:grid-cols-2 gap-3', {
+            el('el_game_cards_grid', 'div', 'grid grid-cols-1 sm:grid-cols-2 gap-3', {
               label: 'Games Grid',
               children: [
-                el('el_map_card_1', 'button', 'rpg-btn rpg-btn-active flex flex-col gap-2 p-3 text-left', {
+                el('el_game_card_1', 'button', 'rpg-btn rpg-btn-active flex flex-col gap-2 p-3 text-left', {
                   label: 'Default Game Card',
                   text: 'Mythic Arena MOBA · Built-in',
                   onClickSignal: 'game_selected',
                 }),
-                el('el_map_card_2', 'button', 'rpg-btn flex flex-col gap-2 p-3 text-left', {
+                el('el_game_card_2', 'button', 'rpg-btn flex flex-col gap-2 p-3 text-left', {
                   label: 'RTS Game Card',
                   text: 'Crown & Crypt RTS · Built-in',
                   onClickSignal: 'game_selected',
                 }),
               ],
             }),
-            el('el_map_footer', 'div', 'flex items-center justify-end gap-2 pt-2 border-t border-[#4d3c2b]', {
+            el('el_game_footer', 'div', 'flex items-center justify-end gap-2 pt-2 border-t border-[#4d3c2b]', {
               label: 'Footer',
               children: [
-                el('el_map_btn_continue', 'button', 'rpg-btn rpg-btn-gold px-6 py-2.5 text-[12px] disabled:opacity-50', {
+                el('el_game_btn_continue', 'button', 'rpg-btn rpg-btn-gold px-6 py-2.5 text-[12px] disabled:opacity-50', {
                   label: 'Play Game Button',
                   text: 'Play Game',
                   onClickSignal: 'game_load',
@@ -683,7 +683,7 @@ export function createDefaultScreenDomElements(
                           label: 'Screen Title',
                           text: 'CHOOSE YOUR CHAMPION',
                         }),
-                        el('el_hero_map_label', 'span', 'text-[10px] text-[#e4ba67] truncate max-w-full', {
+                        el('el_hero_game_label', 'span', 'text-[10px] text-[#e4ba67] truncate max-w-full', {
                           label: 'Active Game Label',
                           text: 'Game: Mythic Arena MOBA',
                         }),
@@ -735,22 +735,22 @@ export function createDefaultScreenDomElements(
                 el('el_hero_body', 'div', 'flex-1 min-h-0 overflow-y-auto pt-4 pr-1', {
                   label: 'Scrollable Roster Body',
                   children: [
-                    el('el_hero_map_summary', 'div', 'rpg-panel p-2.5 mb-3 flex items-center gap-3', {
+                    el('el_hero_game_summary', 'div', 'rpg-panel p-2.5 mb-3 flex items-center gap-3', {
                       label: 'Map Summary Card',
                       children: [
-                        el('el_hero_map_thumb', 'img', 'rpg-well w-24 h-[72px] sm:w-32 sm:h-20 shrink-0 bg-[#4f7328] object-contain pixel-img p-1', {
+                        el('el_hero_game_thumb', 'img', 'rpg-well w-24 h-[72px] sm:w-32 sm:h-20 shrink-0 bg-[#4f7328] object-contain pixel-img p-1', {
                           label: 'Map Preview',
                           spriteKey: 'ui_icon_map',
                         }),
-                        el('el_hero_map_meta', 'div', 'min-w-0 flex-1', {
+                        el('el_hero_game_meta', 'div', 'min-w-0 flex-1', {
                           children: [
-                            el('el_hero_map_name', 'h2', 'text-[13px] text-[#ffe9b3] m-0 truncate', {
+                            el('el_hero_game_name', 'h2', 'text-[13px] text-[#ffe9b3] m-0 truncate', {
                               text: 'Olympus Single Lane',
                             }),
-                            el('el_hero_map_desc', 'p', 'text-[10px] text-[#c7baaa] my-1', {
+                            el('el_hero_game_desc', 'p', 'text-[10px] text-[#c7baaa] my-1', {
                               text: 'Classic 3v3 single-lane mythic arena.',
                             }),
-                            el('el_hero_map_stats', 'div', 'font-rpg-num text-[9px] text-[#d6cab7] flex flex-wrap gap-x-3 gap-y-0.5', {
+                            el('el_hero_game_stats', 'div', 'font-rpg-num text-[9px] text-[#d6cab7] flex flex-wrap gap-x-3 gap-y-0.5', {
                               text: '68×50 Tiles · 2 Towers · 4 Camps',
                             }),
                           ],
@@ -877,7 +877,7 @@ export function createDefaultScreenDomElements(
                           label: 'Screen Title',
                           text: 'CHOOSE YOUR FACTION',
                         }),
-                        el('el_faction_map_label', 'span', 'text-[10px] text-[#e4ba67] truncate max-w-full', {
+                        el('el_faction_game_label', 'span', 'text-[10px] text-[#e4ba67] truncate max-w-full', {
                           label: 'Active Game Label',
                           text: 'Game: Crown & Crypt RTS',
                         }),
@@ -929,19 +929,19 @@ export function createDefaultScreenDomElements(
                 el('el_faction_body', 'div', 'flex-1 min-h-0 overflow-y-auto pt-4 pr-1', {
                   label: 'Scrollable Faction Body',
                   children: [
-                    el('el_faction_map_summary', 'div', 'rpg-panel p-2.5 mb-3 flex items-center gap-3', {
+                    el('el_faction_game_summary', 'div', 'rpg-panel p-2.5 mb-3 flex items-center gap-3', {
                       label: 'Map Summary Card',
                       children: [
-                        el('el_faction_map_thumb', 'img', 'rpg-well w-24 h-[72px] sm:w-32 sm:h-20 shrink-0 bg-[#4f7328] object-contain pixel-img p-1', {
+                        el('el_faction_game_thumb', 'img', 'rpg-well w-24 h-[72px] sm:w-32 sm:h-20 shrink-0 bg-[#4f7328] object-contain pixel-img p-1', {
                           label: 'Map Preview',
                           spriteKey: 'bld_castle_hall',
                         }),
-                        el('el_faction_map_meta', 'div', 'min-w-0 flex-1', {
+                        el('el_faction_game_meta', 'div', 'min-w-0 flex-1', {
                           children: [
-                            el('el_faction_map_name', 'h2', 'text-[13px] text-[#ffe9b3] m-0 truncate', {
+                            el('el_faction_game_name', 'h2', 'text-[13px] text-[#ffe9b3] m-0 truncate', {
                               text: 'Crown & Crypt RTS',
                             }),
-                            el('el_faction_map_desc', 'p', 'text-[10px] text-[#c7baaa] my-1', {
+                            el('el_faction_game_desc', 'p', 'text-[10px] text-[#c7baaa] my-1', {
                               text: 'Human City vs. Undead Necropolis RTS skirmish.',
                             }),
                           ],
@@ -1030,7 +1030,7 @@ export function createDefaultScreenDomElements(
         }),
       ];
 
-    case 'choose_map_mode':
+    case 'choose_game_mode':
       return [
         el('el_mapmode_backdrop', 'div', 'fixed inset-0 z-20 flex items-center justify-center bg-[#101319]/80 p-4', {
           label: 'Map Setup Backdrop',
@@ -1885,15 +1885,15 @@ export function createDefaultScreenDomElements(
                   children: [
                     el('el_editor_btn_open', 'button', 'rpg-btn px-2.5 py-1 text-[10px]', {
                       text: 'Open',
-                      onClickSignal: 'open_map_pressed',
+                      onClickSignal: 'open_game_pressed',
                     }),
                     el('el_editor_btn_save', 'button', 'rpg-btn px-2.5 py-1 text-[10px]', {
                       text: 'Save',
-                      onClickSignal: 'save_map_pressed',
+                      onClickSignal: 'save_game_pressed',
                     }),
                     el('el_editor_btn_test', 'button', 'rpg-btn rpg-btn-gold px-3 py-1 text-[10px]', {
                       text: 'Play Test',
-                      onClickSignal: 'test_map_pressed',
+                      onClickSignal: 'test_game_pressed',
                     }),
                     el('el_editor_btn_back', 'button', 'rpg-btn px-2.5 py-1 text-[10px]', {
                       text: 'Back',

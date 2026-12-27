@@ -121,7 +121,7 @@ function validateSavedMatchRecord(raw: unknown): SavedMatchRecord | null {
   const state = raw.state;
   const meta = raw.meta;
   if (!isRecordObject(state) || !isRecordObject(meta)) return null;
-  if (state.mapData !== undefined && !isValidSnapshot(state.mapData)) return null;
+  if (state.gameData !== undefined && !isValidSnapshot(state.gameData)) return null;
   if (
     state.fog !== undefined &&
     (!Array.isArray(state.fog) || !state.fog.every((row) => typeof row === 'string'))
@@ -151,7 +151,7 @@ function validateSavedMatchRecord(raw: unknown): SavedMatchRecord | null {
     name:
       typeof raw.name === 'string' && raw.name.trim().length > 0
         ? raw.name
-        : `${HERO_CONFIGS[clonedMeta.playerHeroId]?.name ?? clonedState.mapData?.name ?? 'Match'} · ${formatClock(clonedMeta.matchTime || 0)}`,
+        : `${HERO_CONFIGS[clonedMeta.playerHeroId]?.name ?? clonedState.gameData?.name ?? 'Match'} · ${formatClock(clonedMeta.matchTime || 0)}`,
     createdAt,
     updatedAt,
     schemaVersion: 1,

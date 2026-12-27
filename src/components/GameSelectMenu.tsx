@@ -45,11 +45,11 @@ export const GameSelectMenu: React.FC<GameSelectMenuProps> = ({
     candidates: ImportedGameCandidate[];
   } | null>(null);
 
-  const hasSelectedMap = games.some((entry) => entry.mapData.id === selectedGameId);
+  const hasSelectedGame = games.some((entry) => entry.gameData.id === selectedGameId);
 
   const importCandidates = (candidates: ImportedGameCandidate[], fileName: string) => {
     if (!onImportGames) return;
-    const outcome = onImportGames(candidates.map((c) => c.mapData));
+    const outcome = onImportGames(candidates.map((c) => c.gameData));
     if (!outcome.ok) {
       setNotice({ text: outcome.error ?? 'Could not load custom game.', isError: true });
       return;
@@ -57,7 +57,7 @@ export const GameSelectMenu: React.FC<GameSelectMenuProps> = ({
     const count = outcome.importedCount ?? candidates.length;
     if (count === 1) {
       const only = candidates[0];
-      const name = outcome.lastSavedName ?? only.mapData.name;
+      const name = outcome.lastSavedName ?? only.gameData.name;
       setNotice({
         text:
           only.sourceKind === 'save'
@@ -100,27 +100,27 @@ export const GameSelectMenu: React.FC<GameSelectMenuProps> = ({
     }
   };
 
-  const titleCtrl = resolveUiElementOverride(screenNode, 'el_map_title', {
+  const titleCtrl = resolveUiElementOverride(screenNode, 'el_game_title', {
     className: 'font-rpg-title text-[20px] sm:text-[22px] text-[#fff5db] m-0',
     text: 'CHOOSE A GAME',
   });
-  const subtitleCtrl = resolveUiElementOverride(screenNode, 'el_map_subtitle', {
+  const subtitleCtrl = resolveUiElementOverride(screenNode, 'el_game_subtitle', {
     className: 'text-[11px] text-[#c7baaa] mt-1 mb-0',
     text: 'Select a game to play.',
   });
-  const loadBtnCtrl = resolveUiElementOverride(screenNode, 'el_map_btn_load', {
+  const loadBtnCtrl = resolveUiElementOverride(screenNode, 'el_game_btn_load', {
     className: 'rpg-btn px-3 py-2 text-[11px] whitespace-nowrap inline-flex items-center gap-1.5',
     text: 'Load',
     signal: 'import_pressed',
     defaultAction: handleLoadClick,
   });
-  const backBtnCtrl = resolveUiElementOverride(screenNode, 'el_map_btn_back', {
+  const backBtnCtrl = resolveUiElementOverride(screenNode, 'el_game_btn_back', {
     className: 'rpg-btn px-3 py-2 text-[11px] whitespace-nowrap',
     text: 'Back',
     signal: 'back_pressed',
     defaultAction: onBack,
   });
-  const continueBtnCtrl = resolveUiElementOverride(screenNode, 'el_map_btn_continue', {
+  const continueBtnCtrl = resolveUiElementOverride(screenNode, 'el_game_btn_continue', {
     className: 'rpg-btn rpg-btn-gold px-4 py-2 text-[11px] whitespace-nowrap disabled:opacity-50',
     text: 'Play Game',
     signal: 'game_load',
@@ -170,7 +170,7 @@ export const GameSelectMenu: React.FC<GameSelectMenuProps> = ({
               <button
                 type="button"
                 onClick={continueBtnCtrl.onClick}
-                disabled={!hasSelectedMap}
+                disabled={!hasSelectedGame}
                 data-gamepad-default="true"
                 data-gamepad-start="true"
                 className={continueBtnCtrl.className}
@@ -193,7 +193,7 @@ export const GameSelectMenu: React.FC<GameSelectMenuProps> = ({
         )}
 
         <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto pr-1 min-h-0">
-          {games.map(({ mapData: gameData, builtIn }) => {
+          {games.map(({ gameData, builtIn }) => {
             const isSelected = selectedGameId === gameData.id;
 
             return (

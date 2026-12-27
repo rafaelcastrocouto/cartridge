@@ -67,7 +67,7 @@ Scripts execute in `ScriptRuntime` (`src/app/engine/scripts.ts`) with `export fu
 
 | Hook | Arguments | Return / Behavior |
 | :--- | :--- | :--- |
-| `onMapStart` | `(api)` | Runs at end of `startNewMatch()` and after `restoreMatchState()`. |
+| `onGameStart` | `(api)` | Runs at end of `startNewMatch()` and after `restoreMatchState()`. |
 | `onRestoreMatch` | `(api)` | Runs after `restoreMatchState()` finishes restoring saved entities. |
 | `onUpdate` | `(api, dt)` | Runs every simulation tick. Return `{ skipDefaultUpdate: true }` or `true` to bypass default hero/minion/creep/tower loops. |
 | `onAfterUpdate` | `(api, dt)` | Runs after default simulation tick completes. |
@@ -117,7 +117,7 @@ Non-MOBA games drive the shared React HUD (`GameHud.tsx`) declaratively via `eng
 ## 6. UI Flow Schema (`src/ui.json` & `GameData.uiFlow`)
 
 `src/ui.json` defines **global shell and Editor screens only** (`start_menu`, `choose_game` "Choose Game", `load_menu`, `save_conflict_modal`, `options_modal`, `gamepad_simulator`, `editor` "Editor", `editor_open_save_modal`, `settings_modal`, `import_picker_modal`) with their directional event connections (`sourceId.signal -> targetId.method`, optional `condition`, `payloadJson`, `deferred`, `oneShot`).
-- **Game-Scoped UI Flow:** Gameplay and setup screens (`choose_hero`, `shop_drawer`, `buyback_banner`, `choose_faction`, `choose_stage`, `choose_chess_mode`, `choose_map_mode`, `in_game`, `pause_modal`, `game_over_modal`) and per-game `in_game` HUD edits (`data.hudBoxes`) live strictly inside each game's `uiFlow` / `scriptsZip` (`ui_screens.js` parsed by `src/app/gameUiScripts.ts`). Blank starter game `games/empty/empty.json` ("Empty Starter") is the default Editor template and opens directly into `in_game` without a hero picker.
+- **Game-Scoped UI Flow:** Gameplay and setup screens (`choose_hero`, `shop_drawer`, `buyback_banner`, `choose_faction`, `choose_stage`, `choose_chess_mode`, `choose_game_mode`, `in_game`, `pause_modal`, `game_over_modal`) and per-game `in_game` HUD edits (`data.hudBoxes`) live strictly inside each game's `uiFlow` / `scriptsZip` (`ui_screens.js` parsed by `src/app/gameUiScripts.ts`). Blank starter game `games/empty/empty.json` ("Empty Starter") is the default Editor template and opens directly into `in_game` without a hero picker.
 - **UI Mode Editor:** Renders flowchart and maximized per-screen WYSIWYG DOM previews (`resolveMapHudContext`) showing only the HUD defined for that game, with independent per-screen zoom (`uiDomZoomIndexByScreenId`). Executed at runtime by `uiSignalBus` + `uiDomRuntime.ts`.
 
 ---

@@ -582,7 +582,7 @@ export class Engine implements EngineInternals {
         : { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2 };
     this.camX = p ? p.x : fallbackCam.x;
     this.camY = p ? p.y : fallbackCam.y;
-    this.scriptRuntime.onMapStart(this);
+    this.scriptRuntime.onGameStart(this);
     if (HAS_CLOSED_REGIONS && CLOSED_REGIONS_CHECK && CLOSED_REGIONS_TRIGGER_CHECK) {
       baselineActionRegionOccupancy(this);
     } else {

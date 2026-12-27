@@ -26,42 +26,42 @@ export function cloneGameTileMap(tileMap: GameTileMap): GameTileMap {
   };
 }
 
-export function synthesizeSingleTileMap(mapData: GameData): GameTileMap {
-  const cellSize = mapData.world?.cellSize || 48;
-  const tilesX = mapData.world?.tilesX || Math.max(1, mapData.terrain[0]?.length || 16);
-  const tilesY = mapData.world?.tilesY || Math.max(1, mapData.terrain.length || 12);
+export function synthesizeSingleTileMap(gameData: GameData): GameTileMap {
+  const cellSize = gameData.world?.cellSize || 48;
+  const tilesX = gameData.world?.tilesX || Math.max(1, gameData.terrain[0]?.length || 16);
+  const tilesY = gameData.world?.tilesY || Math.max(1, gameData.terrain.length || 12);
   const terrain =
-    mapData.terrain && mapData.terrain.length > 0
-      ? [...mapData.terrain]
+    gameData.terrain && gameData.terrain.length > 0
+      ? [...gameData.terrain]
       : Array.from({ length: tilesY }, () => 'g'.repeat(tilesX));
   return {
     id: 'main',
-    name: mapData.name ? `${mapData.name}` : 'Main Map',
+    name: gameData.name ? `${gameData.name}` : 'Main Map',
     projection: 'orthogonal',
     cellSize,
     tilesX,
     tilesY,
     terrain,
-    terrainLegend: mapData.terrainLegend.map((entry) => ({
+    terrainLegend: gameData.terrainLegend.map((entry) => ({
       ...entry,
       variants: [...entry.variants],
     })),
-    ...(mapData.props ? { props: [...mapData.props] } : {}),
-    ...(mapData.debris ? { debris: [...mapData.debris] } : {}),
+    ...(gameData.props ? { props: [...gameData.props] } : {}),
+    ...(gameData.debris ? { debris: [...gameData.debris] } : {}),
   };
 }
 
-export function getGameTileMaps(mapData: GameData): GameTileMap[] {
-  if (Array.isArray(mapData.maps) && mapData.maps.length > 0) {
-    return mapData.maps.map(cloneGameTileMap);
+export function getGameTileMaps(gameData: GameData): GameTileMap[] {
+  if (Array.isArray(gameData.maps) && gameData.maps.length > 0) {
+    return gameData.maps.map(cloneGameTileMap);
   }
-  return [synthesizeSingleTileMap(mapData)];
+  return [synthesizeSingleTileMap(gameData)];
 }
 
-export function getActiveTileMapId(mapData: GameData, maps?: GameTileMap[]): string {
-  const list = maps && maps.length > 0 ? maps : getGameTileMaps(mapData);
-  if (mapData.activeMapId && list.some((m) => m.id === mapData.activeMapId)) {
-    return mapData.activeMapId;
+export function getActiveTileMapId(gameData: GameData, maps?: GameTileMap[]): string {
+  const list = maps && maps.length > 0 ? maps : getGameTileMaps(gameData);
+  if (gameData.activeMapId && list.some((m) => m.id === gameData.activeMapId)) {
+    return gameData.activeMapId;
   }
   return list[0].id;
 }
@@ -125,11 +125,11 @@ export function createDefaultTileMap(opts: {
   };
 }
 
-export function applyActiveTileMapToMapData(mapData: GameData, activeMap: GameTileMap): GameData {
+export function applyActiveTileMapToMapData(gameData: GameData, activeMap: GameTileMap): GameData {
   return {
-    ...mapData,
+    ...gameData,
     world: {
-      ...mapData.world,
+      ...gameData.world,
       cellSize: activeMap.cellSize,
       tilesX: activeMap.tilesX,
       tilesY: activeMap.tilesY,
@@ -145,19 +145,19 @@ export function applyActiveTileMapToMapData(mapData: GameData, activeMap: GameTi
 }
 
 export function syncPrimaryMapFields(
-  mapData: GameData,
+  gameData: GameData,
   maps: GameTileMap[],
   activeMapId: string
 ): GameData {
-  const safeMaps = maps.length > 0 ? maps.map(cloneGameTileMap) : [synthesizeSingleTileMap(mapData)];
+  const safeMaps = maps.length > 0 ? maps.map(cloneGameTileMap) : [synthesizeSingleTileMap(gameData)];
   const primary = safeMaps[0];
   const resolvedActiveId = safeMaps.some((m) => m.id === activeMapId) ? activeMapId : primary.id;
   return {
-    ...mapData,
+    ...gameData,
     maps: safeMaps,
     activeMapId: resolvedActiveId,
     world: {
-      ...mapData.world,
+      ...gameData.world,
       cellSize: primary.cellSize,
       tilesX: primary.tilesX,
       tilesY: primary.tilesY,
@@ -229,7 +229,7 @@ export function syncMapsToUiFlow(graph: UiFlowGraph, maps: GameTileMap[]): UiFlo
         ...prev,
         label: tileMap.name,
         phase: `${badge} · ${gridLabel}`,
-        scope: 'map',
+        scope: 'game',
         params: {
           ...prev.params,
           mapId: tileMap.id,
@@ -244,7 +244,7 @@ export function syncMapsToUiFlow(graph: UiFlowGraph, maps: GameTileMap[]): UiFlo
         id: screenId,
         label: tileMap.name,
         category: 'gameplay',
-        scope: 'map',
+        scope: 'game',
         componentName: 'TileMapScreen',
         phase: `${badge} · ${gridLabel}`,
         visible: true,

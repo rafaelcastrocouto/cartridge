@@ -21,7 +21,7 @@ export function isBuiltInGameId(gameId: string): boolean {
 }
 
 /**
- * Returns a sanitized sprite collection key for storing a map's thumbnail image.
+ * Returns a sanitized sprite collection key for storing a game's thumbnail image.
  */
 export function getDefaultGameThumbSpriteKey(gameId: string): string {
   const slug = gameId
@@ -83,14 +83,14 @@ export function generateGamePreviewDataUrl(
   }
 
   // Paths / lanes
-  const mapPaths = getGamePaths(gameData);
+  const gamePaths = getGamePaths(gameData);
   const showPaths =
     (gameData.editorLayers?.path.sprites.length ?? 1) > 0 || (gameData.paths?.length ?? 0) > 0;
   if (showPaths) {
     const strokeW = Math.max(24, (gameData.lane?.halfWidth ?? 70) * 2);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    for (const path of mapPaths) {
+    for (const path of gamePaths) {
       if (path.points.length < 2) continue;
       ctx.beginPath();
       path.points.forEach((pt, idx) => {
@@ -111,8 +111,8 @@ export function generateGamePreviewDataUrl(
   }
 
   // Obstacles / props
-  const mapProps = getGameObstacles(gameData);
-  for (const prop of mapProps) {
+  const gameProps = getGameObstacles(gameData);
+  for (const prop of gameProps) {
     ctx.beginPath();
     ctx.arc(prop.x, prop.y, Math.max(18, prop.radius), 0, Math.PI * 2);
     ctx.fillStyle =

@@ -34,7 +34,7 @@ const PARTICLE_TARGET_KIND_OPTIONS: Array<[ParticleTargetKind, string]> = [
 
 interface ActionRuleEditorBoxProps {
   rule: ActionRule | null;
-  mapPaths: Path[];
+  gamePaths: Path[];
   availableTileIds: string[];
   placedObjectIds?: Array<{ id: string; label: string }>;
   uiScreens?: UiScreenNodeDef[];
@@ -46,7 +46,7 @@ interface ActionRuleEditorBoxProps {
 
 export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
   rule,
-  mapPaths,
+  gamePaths,
   availableTileIds,
   placedObjectIds = [],
   uiScreens = [],
@@ -66,11 +66,11 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
     );
   }
 
-  const closedPaths = mapPaths.filter((p) => p.closed && p.points.length >= 3);
+  const closedPaths = gamePaths.filter((p) => p.closed && p.points.length >= 3);
   const pathNameOf = (pathId?: string) =>
-    pathId ? mapPaths.find((p) => p.id === pathId)?.name ?? pathId : 'Auto (match lanes)';
+    pathId ? gamePaths.find((p) => p.id === pathId)?.name ?? pathId : 'Auto (match lanes)';
   const regionNameOf = (regionId?: string) =>
-    regionId ? mapPaths.find((p) => p.id === regionId)?.name ?? regionId : 'None picked';
+    regionId ? gamePaths.find((p) => p.id === regionId)?.name ?? regionId : 'None picked';
 
   const isPicking = (scope: 'trigger' | 'condition' | 'action', itemId: string) =>
     pickTarget?.ruleId === rule.id && pickTarget.scope === scope && pickTarget.itemId === itemId;
@@ -594,7 +594,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
               const kind: ParticleTargetKind = cond.particleTargetKind ?? 'path';
               const targetId = cond.particleTargetId ?? '';
               const selectedPath =
-                kind === 'pathPoint' ? mapPaths.find((p) => p.id === targetId) : undefined;
+                kind === 'pathPoint' ? gamePaths.find((p) => p.id === targetId) : undefined;
               const selectedScreen =
                 kind === 'uiElement' ? uiScreens.find((s) => s.id === targetId) : undefined;
               return (
@@ -653,7 +653,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                       className="rpg-well px-1 py-0.5 text-[#ffe9b3]"
                     >
                       <option value="">Select path...</option>
-                      {mapPaths.map((p) => (
+                      {gamePaths.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name} ({p.id})
                         </option>
@@ -952,7 +952,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                     className="rpg-well flex-1 px-1 py-0.5 text-[8px] text-[#ffe9b3]"
                   >
                     <option value="">All lane paths (auto)</option>
-                    {mapPaths.map((p) => (
+                    {gamePaths.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
                       </option>
@@ -1015,7 +1015,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                     className="rpg-well flex-1 px-1 py-0.5 text-[8px] text-[#ffe9b3]"
                   >
                     <option value="">Wave / nearest lane path</option>
-                    {mapPaths.map((p) => (
+                    {gamePaths.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
                       </option>
@@ -1340,7 +1340,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
               const targetId = act.particleTargetId ?? '';
               const mode = act.particleState ?? 'toggle';
               const selectedPath =
-                kind === 'pathPoint' ? mapPaths.find((p) => p.id === targetId) : undefined;
+                kind === 'pathPoint' ? gamePaths.find((p) => p.id === targetId) : undefined;
               return (
                 <div className="flex flex-col gap-1 text-[#d4c3a2]">
                   <div className="grid grid-cols-2 gap-1">
@@ -1399,7 +1399,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                       className="rpg-well px-1 py-0.5 text-[#ffe9b3]"
                     >
                       <option value="">Select path...</option>
-                      {mapPaths.map((p) => (
+                      {gamePaths.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name} ({p.id})
                         </option>

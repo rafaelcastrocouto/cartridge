@@ -8,8 +8,8 @@ export interface GameEditorMenuProps {
   uiTheme?: ResolvedUiTheme;
   onToggleUiTheme?: () => void;
   onBack: () => void;
-  onTestGame: (mapData: GameData) => void;
-  onSavedGame?: (savedMap: GameData) => void;
+  onTestGame: (gameData: GameData) => void;
+  onSavedGame?: (savedGame: GameData) => void;
   onGameNameChange?: (gameName: string) => void;
   initialMap?: GameData | null;
 }

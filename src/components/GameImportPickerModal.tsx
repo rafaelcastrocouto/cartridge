@@ -70,7 +70,7 @@ export const GameImportPickerModal: React.FC<GameImportPickerModalProps> = ({
               className="rpg-btn p-2.5 text-left flex items-center gap-3 w-full"
             >
               <GamePreview
-                gameData={candidate.mapData}
+                gameData={candidate.gameData}
                 className="rpg-well w-24 h-16 shrink-0 bg-[#4f7328]"
               />
               <div className="min-w-0 flex-1">

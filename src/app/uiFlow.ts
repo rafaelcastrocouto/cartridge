@@ -3,7 +3,7 @@ import rawUiJsonText from '../ui.json?raw';
 
 export type UiScreenCategory = 'menu' | 'gameplay' | 'modal' | 'panel' | 'editor';
 
-export type UiScreenScope = 'map' | 'game';
+export type UiScreenScope = 'shell' | 'game';
 
 export type UiScreenParamValue = string | number | boolean;
 
@@ -403,7 +403,7 @@ export const GAME_UI_SCREEN_IDS = new Set<string>([
   'choose_faction',
   'choose_stage',
   'choose_chess_mode',
-  'choose_map_mode',
+  'choose_game_mode',
   'in_game',
   'shop_drawer',
   'buyback_banner',
@@ -411,7 +411,7 @@ export const GAME_UI_SCREEN_IDS = new Set<string>([
   'game_over_modal',
 ]);
 
-export const MAP_EDITOR_UI_SCREEN_ID = 'editor';
+export const EDITOR_UI_SCREEN_ID = 'editor';
 
 export const LOCKED_MAP_UI_ELEMENT_IDS: Record<string, ReadonlySet<string>> = {
   pause_modal: new Set(['el_pause_btn_resume', 'el_pause_btn_menu']),
@@ -439,10 +439,10 @@ export function getUiScreenScope(
   if (screen.id === 'options_modal') {
     return 'game';
   }
-  if (screen.scope === 'map' || screen.scope === 'game') {
+  if (screen.scope === 'shell' || screen.scope === 'game') {
     return screen.scope;
   }
-  return GAME_UI_SCREEN_IDS.has(screen.id) ? 'map' : 'game';
+  return GAME_UI_SCREEN_IDS.has(screen.id) ? 'game' : 'shell';
 }
 
 export function isChooseGameLoadConnection(
@@ -461,10 +461,10 @@ export function isGameOwnedUiConnection(
   scopeById: Map<string, UiScreenScope>
 ): boolean {
   const srcScope =
-    scopeById.get(conn.sourceId) ?? (GAME_UI_SCREEN_IDS.has(conn.sourceId) ? 'map' : 'game');
+    scopeById.get(conn.sourceId) ?? (GAME_UI_SCREEN_IDS.has(conn.sourceId) ? 'game' : 'shell');
   const tgtScope =
-    scopeById.get(conn.targetId) ?? (GAME_UI_SCREEN_IDS.has(conn.targetId) ? 'map' : 'game');
-  return srcScope === 'map' && tgtScope === 'map';
+    scopeById.get(conn.targetId) ?? (GAME_UI_SCREEN_IDS.has(conn.targetId) ? 'game' : 'shell');
+  return srcScope === 'game' && tgtScope === 'game';
 }
 
 export function isGameBoundaryUiConnection(
@@ -472,21 +472,21 @@ export function isGameBoundaryUiConnection(
   scopeById: Map<string, UiScreenScope>
 ): boolean {
   if (
-    conn.sourceId === MAP_EDITOR_UI_SCREEN_ID ||
-    conn.targetId === MAP_EDITOR_UI_SCREEN_ID
+    conn.sourceId === EDITOR_UI_SCREEN_ID ||
+    conn.targetId === EDITOR_UI_SCREEN_ID
   ) {
     return false;
   }
   const srcScope =
-    scopeById.get(conn.sourceId) ?? (GAME_UI_SCREEN_IDS.has(conn.sourceId) ? 'map' : 'game');
+    scopeById.get(conn.sourceId) ?? (GAME_UI_SCREEN_IDS.has(conn.sourceId) ? 'game' : 'shell');
   const tgtScope =
-    scopeById.get(conn.targetId) ?? (GAME_UI_SCREEN_IDS.has(conn.targetId) ? 'map' : 'game');
-  if (isChooseGameLoadConnection(conn) && tgtScope === 'map') {
+    scopeById.get(conn.targetId) ?? (GAME_UI_SCREEN_IDS.has(conn.targetId) ? 'game' : 'shell');
+  if (isChooseGameLoadConnection(conn) && tgtScope === 'game') {
     return true;
   }
   if (
-    srcScope === 'map' &&
-    tgtScope === 'game' &&
+    srcScope === 'game' &&
+    tgtScope === 'shell' &&
     (conn.sourceId === 'pause_modal' ||
       conn.sourceId === 'game_over_modal' ||
       conn.targetId === 'start_menu' ||
@@ -533,8 +533,8 @@ export function isUiConnectionDestinationLocked(
     return true;
   }
   const tgtScope =
-    scopeById?.get(conn.targetId) ?? (GAME_UI_SCREEN_IDS.has(conn.targetId) ? 'map' : 'game');
-  return tgtScope === 'game';
+    scopeById?.get(conn.targetId) ?? (GAME_UI_SCREEN_IDS.has(conn.targetId) ? 'game' : 'shell');
+  return tgtScope === 'shell';
 }
 
 export function isUiBoundaryConnectionLockedFromDelete(
@@ -551,8 +551,8 @@ export function isUiBoundaryConnectionLockedFromDelete(
     return true;
   }
   const tgtScope =
-    scopeById?.get(conn.targetId) ?? (GAME_UI_SCREEN_IDS.has(conn.targetId) ? 'map' : 'game');
-  return tgtScope === 'game';
+    scopeById?.get(conn.targetId) ?? (GAME_UI_SCREEN_IDS.has(conn.targetId) ? 'game' : 'shell');
+  return tgtScope === 'shell';
 }
 
 export function extractGameUiFlow(graph: UiFlowGraph): UiFlowGraph {
@@ -562,19 +562,19 @@ export function extractGameUiFlow(graph: UiFlowGraph): UiFlowGraph {
     scopeById.set(s.id, getUiScreenScope(s));
   }
   const screens = cloned.screens
-    .filter((s) => scopeById.get(s.id) === 'map')
-    .map((s) => ({ ...s, scope: 'map' as const }));
+    .filter((s) => scopeById.get(s.id) === 'game')
+    .map((s) => ({ ...s, scope: 'game' as const }));
   const mapIds = new Set(screens.map((s) => s.id));
   const connections = cloned.connections
     .filter((c) => {
       if (!isGameFlowVisibleConnection(c, scopeById)) return false;
       const srcScope =
-        scopeById.get(c.sourceId) ?? (GAME_UI_SCREEN_IDS.has(c.sourceId) ? 'map' : 'game');
+        scopeById.get(c.sourceId) ?? (GAME_UI_SCREEN_IDS.has(c.sourceId) ? 'game' : 'shell');
       const tgtScope =
-        scopeById.get(c.targetId) ?? (GAME_UI_SCREEN_IDS.has(c.targetId) ? 'map' : 'game');
-      const srcValid = srcScope === 'map' ? mapIds.has(c.sourceId) : isChooseGameLoadConnection(c);
+        scopeById.get(c.targetId) ?? (GAME_UI_SCREEN_IDS.has(c.targetId) ? 'game' : 'shell');
+      const srcValid = srcScope === 'game' ? mapIds.has(c.sourceId) : isChooseGameLoadConnection(c);
       const tgtValid =
-        tgtScope === 'map'
+        tgtScope === 'game'
           ? mapIds.has(c.targetId) || c.targetId === 'options_modal'
           : c.targetId === 'start_menu' ||
             c.targetId === 'options_modal' ||
@@ -595,8 +595,8 @@ export function extractShellUiFlow(graph: UiFlowGraph): UiFlowGraph {
     scopeById.set(s.id, getUiScreenScope(s));
   }
   const screens = cloned.screens
-    .filter((s) => scopeById.get(s.id) === 'game')
-    .map((s) => ({ ...s, scope: 'game' as const }));
+    .filter((s) => scopeById.get(s.id) === 'shell')
+    .map((s) => ({ ...s, scope: 'shell' as const }));
   const connections = cloned.connections.filter(
     (c) => !isGameOwnedUiConnection(c, scopeById)
   );
@@ -624,7 +624,7 @@ export function mergeShellAndGameUiFlow(
   const mapSource = hasCustomGameFlow
     ? cloneUiFlowGraph(mapUiFlow)
     : cloneUiFlowGraph(
-        normalizedGame.screens.some((s) => getUiScreenScope(s) === 'map')
+        normalizedGame.screens.some((s) => getUiScreenScope(s) === 'game')
           ? normalizedGame
           : fallback
       );
@@ -639,15 +639,15 @@ export function mergeShellAndGameUiFlow(
 
   const screenById = new Map<string, UiScreenNodeDef>();
   for (const s of gamePart.screens) {
-    screenById.set(s.id, { ...s, scope: 'game' });
+    screenById.set(s.id, { ...s, scope: 'shell' });
   }
   for (const s of mapPart.screens) {
-    screenById.set(s.id, { ...s, scope: 'map' });
+    screenById.set(s.id, { ...s, scope: 'game' });
   }
   if (!screenById.has('options_modal')) {
     const fallbackOpts = fallback.screens.find((s) => s.id === 'options_modal');
     if (fallbackOpts) {
-      screenById.set('options_modal', { ...fallbackOpts, scope: 'game' });
+      screenById.set('options_modal', { ...fallbackOpts, scope: 'shell' });
     }
   }
   const screens = Array.from(screenById.values());
@@ -712,7 +712,7 @@ export function filterUiFlowGraphForEditor(
     };
   }
   const allScreenIds = new Set(annotatedScreens.map((s) => s.id));
-  const visibleScreens = annotatedScreens.filter((s) => s.scope === 'map');
+  const visibleScreens = annotatedScreens.filter((s) => s.scope === 'game');
   const visibleIds = new Set(visibleScreens.map((s) => s.id));
   const visibleConnections = graph.connections
     .filter((c) => {
@@ -720,8 +720,8 @@ export function filterUiFlowGraphForEditor(
       if (!isGameFlowVisibleConnection(c, scopeById)) return false;
       const srcScope = scopeById.get(c.sourceId);
       const tgtScope = scopeById.get(c.targetId);
-      if (srcScope === 'map' && !visibleIds.has(c.sourceId)) return false;
-      if (tgtScope === 'map' && !visibleIds.has(c.targetId)) return false;
+      if (srcScope === 'game' && !visibleIds.has(c.sourceId)) return false;
+      if (tgtScope === 'game' && !visibleIds.has(c.targetId)) return false;
       return true;
     })
     .map((c) => ({
@@ -915,8 +915,8 @@ export function cloneUiFlowGraph(graph?: UiFlowGraph | null): UiFlowGraph {
         ...s,
         scope:
           s.id === 'options_modal'
-            ? 'map'
-            : (s.scope ?? (GAME_UI_SCREEN_IDS.has(s.id) ? 'map' : 'game')),
+            ? 'game'
+            : (s.scope ?? (GAME_UI_SCREEN_IDS.has(s.id) ? 'game' : 'shell')),
         signals: dedupedSignals,
         methods: [...s.methods],
         params: { ...s.params },

@@ -363,13 +363,13 @@ export class ProjectZipStore {
 }
 
 export function getDefaultOpenScriptPaths(store: ProjectZipStore): string[] {
-  const mapScriptPaths = store
+  const gameScriptPaths = store
     .getEditablePaths()
     .filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX));
-  if (mapScriptPaths.length === 0) return [];
+  if (gameScriptPaths.length === 0) return [];
   const prioritized = [
     'game-scripts/ui_screens.js',
-    ...mapScriptPaths.filter((p) => p !== 'game-scripts/ui_screens.js'),
+    ...gameScriptPaths.filter((p) => p !== 'game-scripts/ui_screens.js'),
   ];
   return prioritized.filter((p) => store.hasFile(p)).slice(0, 4);
 }

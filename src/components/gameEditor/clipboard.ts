@@ -655,7 +655,7 @@ export function pasteTilesToSnapshot(params: {
 }
 
 export function copyPathsFromSelection(params: {
-  mapPaths: Path[];
+  gamePaths: Path[];
   selectedPathId: string | null;
   selectedEntity: SelectedEntity;
   boxSelectedEntities: SelectedEntity[];
@@ -664,7 +664,7 @@ export function copyPathsFromSelection(params: {
   pointRefsToCut: Array<{ pathId: string; pointIndex: number }>;
   wholePathIdToCut: string | null;
 } {
-  const { mapPaths, selectedPathId, selectedEntity, boxSelectedEntities } = params;
+  const { gamePaths, selectedPathId, selectedEntity, boxSelectedEntities } = params;
 
   const pointEntities = boxSelectedEntities.filter(
     (e) => e.source === 'pathPoint' && e.id
@@ -685,7 +685,7 @@ export function copyPathsFromSelection(params: {
       y: number;
     }> = [];
     const seen = new Set<string>();
-    const pathIndexMap = new Map(mapPaths.map((p, idx) => [p.id, idx]));
+    const pathIndexMap = new Map(gamePaths.map((p, idx) => [p.id, idx]));
 
     for (const ent of singlePoint) {
       if (!ent.id) continue;
@@ -697,7 +697,7 @@ export function copyPathsFromSelection(params: {
       const dedupeKey = `${pathId}:${ptIdx}`;
       if (seen.has(dedupeKey)) continue;
       seen.add(dedupeKey);
-      const pathObj = mapPaths.find((p) => p.id === pathId);
+      const pathObj = gamePaths.find((p) => p.id === pathId);
       const pt = pathObj?.points[ptIdx];
       if (!pathObj || !pt) continue;
       picked.push({
@@ -717,7 +717,7 @@ export function copyPathsFromSelection(params: {
       const distinctPathIds = new Set(picked.map((p) => p.pathId));
       const onlyPath =
         distinctPathIds.size === 1
-          ? mapPaths.find((p) => p.id === picked[0].pathId)
+          ? gamePaths.find((p) => p.id === picked[0].pathId)
           : undefined;
       const copiedWholePath =
         Boolean(onlyPath) && picked.length === onlyPath!.points.length;
@@ -745,9 +745,9 @@ export function copyPathsFromSelection(params: {
   }
 
   const targetPath =
-    (selectedPathId ? mapPaths.find((p) => p.id === selectedPathId) : undefined) ??
+    (selectedPathId ? gamePaths.find((p) => p.id === selectedPathId) : undefined) ??
     (selectedEntity.source === 'path' && selectedEntity.id
-      ? mapPaths.find((p) => p.id === selectedEntity.id)
+      ? gamePaths.find((p) => p.id === selectedEntity.id)
       : undefined);
 
   if (targetPath) {

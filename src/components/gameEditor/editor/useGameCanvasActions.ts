@@ -126,13 +126,13 @@ interface UseMapCanvasActionsParams {
   allTileItems: PaletteItem[];
   objectOverrides: Record<string, ObjectOverride>;
   objectEditorItemId: string;
-  mapPaths: Path[];
+  gamePaths: Path[];
   visibleMapPaths: Path[];
   selectedPathId: string | null;
   selectedPathObj: Path | null;
   activePathScatter: PathScatterSettings;
   selectedPathScatteredObjects: ProceduralObject[];
-  mapActions: ActionRule[];
+  gameActions: ActionRule[];
   selectedRuleId: string | null;
   selectedRule: ActionRule | null;
   pickTarget: ActionPickTarget;
@@ -176,7 +176,7 @@ interface UseMapCanvasActionsParams {
   ) => void;
   commitImageEdit: (statusText?: string) => string | null;
   handleDeleteCollectionSprite: (key: string) => void;
-  setBaseMap: React.Dispatch<React.SetStateAction<GameData>>;
+  setBaseGame: React.Dispatch<React.SetStateAction<GameData>>;
   setSnapshot: React.Dispatch<React.SetStateAction<EditorSnapshot>>;
   setUndoStack: React.Dispatch<React.SetStateAction<EditorSnapshot[]>>;
   setRedoStack: React.Dispatch<React.SetStateAction<EditorSnapshot[]>>;
@@ -196,7 +196,7 @@ interface UseMapCanvasActionsParams {
   setSelectedPathId: React.Dispatch<React.SetStateAction<string | null>>;
   setSelectedEntity: React.Dispatch<React.SetStateAction<SelectedEntity>>;
   setBoxSelectedEntities: React.Dispatch<React.SetStateAction<SelectedEntity[]>>;
-  setMapActions: React.Dispatch<React.SetStateAction<ActionRule[]>>;
+  setGameActions: React.Dispatch<React.SetStateAction<ActionRule[]>>;
   setSelectedRuleId: React.Dispatch<React.SetStateAction<string | null>>;
   setPickTarget: React.Dispatch<React.SetStateAction<ActionPickTarget>>;
   setEditorMode: React.Dispatch<React.SetStateAction<EditorMode>>;
@@ -256,13 +256,13 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     allTileItems,
     objectOverrides,
     objectEditorItemId,
-    mapPaths,
+    gamePaths,
     visibleMapPaths,
     selectedPathId,
     selectedPathObj,
     activePathScatter,
     selectedPathScatteredObjects,
-    mapActions,
+    gameActions,
     selectedRuleId,
     selectedRule,
     pickTarget,
@@ -298,7 +298,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     onStartTouchPan,
     commitImageEdit,
     handleDeleteCollectionSprite,
-    setBaseMap,
+    setBaseGame,
     setSnapshot,
     setUndoStack,
     setRedoStack,
@@ -318,7 +318,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     setSelectedPathId,
     setSelectedEntity,
     setBoxSelectedEntities,
-    setMapActions,
+    setGameActions,
     setSelectedRuleId,
     setPickTarget,
     setEditorMode,
@@ -359,7 +359,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       ...activePathScatter,
       unitTypes: [...activePathScatter.unitTypes],
     });
-    setBaseMap((current) => {
+    setBaseGame((current) => {
       const next = cloneGameData(current);
       const currentPaths = getGamePaths(next);
       const hasPerPathScatter = currentPaths.some((p) => p.scatter !== undefined);
@@ -455,21 +455,21 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     ruleId: string,
     updater: (rule: ActionRule) => ActionRule
   ) => {
-    setMapActions((current) => current.map((rule) => (rule.id === ruleId ? updater(rule) : rule)));
+    setGameActions((current) => current.map((rule) => (rule.id === ruleId ? updater(rule) : rule)));
   };
 
   const handleCreateActionRule = () => {
-    const created = createEmptyGameActionRule(mapActions.length + 1);
-    setMapActions((current) => [...current, created]);
+    const created = createEmptyGameActionRule(gameActions.length + 1);
+    setGameActions((current) => [...current, created]);
     setSelectedRuleId(created.id);
     setPickTarget(null);
     setStatusMessage(`Created action rule "${created.name}".`);
   };
 
   const handleDeleteActionRule = (ruleId: string) => {
-    const target = mapActions.find((r) => r.id === ruleId);
-    const remaining = mapActions.filter((r) => r.id !== ruleId);
-    setMapActions(remaining);
+    const target = gameActions.find((r) => r.id === ruleId);
+    const remaining = gameActions.filter((r) => r.id !== ruleId);
+    setGameActions(remaining);
     if (selectedRuleId === ruleId) {
       setSelectedRuleId(remaining[0]?.id ?? null);
     }
@@ -480,7 +480,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
   };
 
   const handleDuplicateActionRule = (ruleId: string) => {
-    const source = mapActions.find((r) => r.id === ruleId);
+    const source = gameActions.find((r) => r.id === ruleId);
     if (!source) return;
     const copy: ActionRule = {
       id: createRuleElementId('rule'),
@@ -490,13 +490,13 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       conditions: source.conditions.map((c) => ({ ...c, id: createRuleElementId('cond') })),
       actions: source.actions.map((a) => ({ ...a, id: createRuleElementId('act') })),
     };
-    setMapActions((current) => [...current, copy]);
+    setGameActions((current) => [...current, copy]);
     setSelectedRuleId(copy.id);
     setStatusMessage(`Duplicated "${source.name}".`);
   };
 
   const handleMoveActionRule = (ruleId: string, delta: -1 | 1) => {
-    setMapActions((current) => {
+    setGameActions((current) => {
       const idx = current.findIndex((r) => r.id === ruleId);
       const targetIdx = idx + delta;
       if (idx < 0 || targetIdx < 0 || targetIdx >= current.length) return current;
@@ -509,20 +509,20 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
 
   const handleToggleActionRuleEnabled = (ruleId: string) => {
     let nextEnabled = true;
-    setMapActions((current) =>
+    setGameActions((current) =>
       current.map((r) => {
         if (r.id !== ruleId) return r;
         nextEnabled = !r.enabled;
         return { ...r, enabled: nextEnabled };
       })
     );
-    const name = mapActions.find((r) => r.id === ruleId)?.name ?? 'Rule';
+    const name = gameActions.find((r) => r.id === ruleId)?.name ?? 'Rule';
     setStatusMessage(`${nextEnabled ? 'Enabled' : 'Disabled'} action rule "${name}".`);
   };
 
   const handleResetDefaultActionRules = () => {
     const defaults = createDefaultGameActionRules();
-    setMapActions(defaults);
+    setGameActions(defaults);
     setSelectedRuleId(defaults[0]?.id ?? null);
     setPickTarget(null);
     setStatusMessage('Restored default MOBA map action rules.');
@@ -787,7 +787,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
 
     if (editorMode === 'paths') {
       const { clipboard, pointRefsToCut, wholePathIdToCut } = copyPathsFromSelection({
-        mapPaths,
+        gamePaths,
         selectedPathId,
         selectedEntity,
         boxSelectedEntities,
@@ -803,7 +803,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
           pointRefsToCut,
           wholePathIdToCut,
         });
-        setBaseMap(nextBaseMap);
+        setBaseGame(nextBaseMap);
         const remainingPaths = getGamePaths(nextBaseMap);
         setBoxSelectedEntities([]);
         if (wholePathIdToCut) {
@@ -1135,7 +1135,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         world: { cellSize: worldCellSize, tilesX: worldTilesX, tilesY: worldTilesY },
       });
       const nextPaths = [...currentPaths, newPath];
-      setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+      setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
       setSelectedPathId(newPath.id);
       setBoxSelectedEntities(newPath.points.map((_, idx) => buildPathPointEntity(newPath, idx)));
       setSelectedEntity(buildPathEntity(newPath, layerSettings.path.width));
@@ -1236,7 +1236,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
 
     if (editorClipboard.mode === 'actions') {
       const cloned = cloneRuleForClipboard(editorClipboard.rule);
-      const existingNames = new Set(mapActions.map((r) => r.name));
+      const existingNames = new Set(gameActions.map((r) => r.name));
       const baseName = cloned.name.replace(/\s+Copy(\s+\d+)?$/, '') + ' Copy';
       let finalName = baseName;
       let suffix = 2;
@@ -1244,7 +1244,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         finalName = `${baseName} ${suffix++}`;
       }
       cloned.name = finalName;
-      setMapActions((current) => [...current, cloned]);
+      setGameActions((current) => [...current, cloned]);
       setSelectedRuleId(cloned.id);
       setStatusMessage(`Pasted action rule "${cloned.name}".`);
     }
@@ -1330,7 +1330,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         }
       }
       commitSnapshot(nextSnap);
-      setBaseMap((current) => {
+      setBaseGame((current) => {
         const next = cloneGameData(current);
         next.terrain = next.terrain.map((row) => row.replace(/l/g, 'g'));
         return next;
@@ -1515,7 +1515,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     const nextPaths = getGamePaths(baseData).map((path) =>
       path.id === pathId ? { ...path, name } : path
     );
-    setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+    setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
     if (selectedEntity.source === 'path' && selectedEntity.id === pathId) {
       setSelectedEntity((curr) => ({ ...curr, title: name }));
     }
@@ -1537,7 +1537,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
   };
 
   const handleRenameActionRule = (ruleId: string, name: string) => {
-    setMapActions((current) =>
+    setGameActions((current) =>
       current.map((rule) => (rule.id === ruleId ? { ...rule, name } : rule))
     );
   };
@@ -1546,7 +1546,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     const nextPaths = getGamePaths(baseData).map((path) =>
       path.id === pathId ? { ...path, visible: path.visible === false ? true : false } : path
     );
-    setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+    setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
     const toggled = nextPaths.find((p) => p.id === pathId);
     if (toggled) {
       setStatusMessage(`${toggled.visible === false ? 'Hidden' : 'Shown'} ${toggled.name}.`);
@@ -1563,7 +1563,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       visible: true,
     };
     const nextPaths = [...currentPaths, newPath];
-    setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+    setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
     setSelectedPathId(newPath.id);
     setBoxSelectedEntities([]);
     setSelectedEntity(buildPathEntity(newPath, layerSettings.path.width));
@@ -1580,7 +1580,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         : null;
     const idsToDelete = new Set<string>([pathId, ...(twin ? [twin.id] : [])]);
     const nextPaths = currentPaths.filter((p) => !idsToDelete.has(p.id));
-    setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+    setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
     if (selectedPathId && idsToDelete.has(selectedPathId)) {
       setSelectedPathId(null);
       setBoxSelectedEntities([]);
@@ -1656,7 +1656,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     setActiveTool('select');
     if (mode === 'actions') {
       setSelectedRuleId((cur) =>
-        cur && mapActions.some((r) => r.id === cur) ? cur : mapActions[0]?.id ?? null
+        cur && gameActions.some((r) => r.id === cur) ? cur : gameActions[0]?.id ?? null
       );
       setStatusMessage('Action mode selected. Edit triggers, conditions, and actions in the panel.');
       return;
@@ -1758,7 +1758,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         selectedEntity.id
       ) {
         const index = Number(selectedEntity.id);
-        setBaseMap((current) => {
+        setBaseGame((current) => {
           const next = cloneGameData(current);
           const collection =
             selectedEntity.source === 'obstacle'
@@ -1836,7 +1836,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       const pathId = sep > 0 ? selectedEntity.id.slice(0, sep) : '';
       const pointIndex = sep > 0 ? Number(selectedEntity.id.slice(sep + 1)) : -1;
       if (pathId && Number.isInteger(pointIndex) && pointIndex >= 0) {
-        setBaseMap((current) => {
+        setBaseGame((current) => {
           const next = cloneGameData(current);
           const nextPaths = getGamePaths(next).map((path) => {
             if (path.id !== pathId || !path.points[pointIndex]) return path;
@@ -1856,7 +1856,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       return;
     }
     const index = Number(selectedId);
-    setBaseMap((current) => {
+    setBaseGame((current) => {
       const next = cloneGameData(current);
       if (selectedEntity.source === 'obstacle' && next.obstacles?.[index]) {
         next.obstacles[index] = { ...next.obstacles[index], [property]: boundedValue };
@@ -2236,7 +2236,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       setStatusMessage('Select at least one sprite in Path Paint first.');
       return;
     }
-    const targetPaths = (selectedPathObj ? [selectedPathObj] : mapPaths).filter(
+    const targetPaths = (selectedPathObj ? [selectedPathObj] : gamePaths).filter(
       (path) => path.points.length > 0
     );
     if (targetPaths.length === 0) {
@@ -2348,7 +2348,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         : null;
     const idsToToggle = new Set<string>([pathId, ...(twin ? [twin.id] : [])]);
     const nextPaths = currentPaths.map((p) => (idsToToggle.has(p.id) ? { ...p, closed } : p));
-    setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+    setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
     const updated = nextPaths.find((p) => p.id === pathId);
     if (updated && selectedEntity.source === 'path' && selectedEntity.id === pathId) {
       setSelectedEntity(buildPathEntity(updated, layerSettings.path.width));
@@ -2385,7 +2385,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         particleEmitter: config,
       };
     });
-    setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+    setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
   };
 
   const updatePlacedObjectParticleEmitter = (
@@ -2450,7 +2450,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
             };
           })
           .filter((path) => path.points.length > 0);
-        setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+        setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
         setBoxSelectedEntities([]);
         const remainingSelected = selectedPathId
           ? nextPaths.find((p) => p.id === selectedPathId) ?? null
@@ -2626,7 +2626,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
           : null;
       const idsToDelete = new Set<string>([selectedEntity.id, ...(twin ? [twin.id] : [])]);
       const nextPaths = currentPaths.filter((p) => !idsToDelete.has(p.id));
-      setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+      setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
       setSelectedPathId(null);
       setBoxSelectedEntities([]);
       setStatusMessage(`Deleted ${selectedEntity.title}${twin ? ' + mirrored' : ''}.`);
@@ -2672,7 +2672,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
             return set ? { ...p, points: p.points.filter((_, idx) => !set.has(idx)) } : p;
           })
           .filter((p) => p.points.length > 0);
-        setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+        setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
         setBoxSelectedEntities([]);
         const remaining = nextPaths.find((p) => p.id === pathId) ?? null;
         if (remaining) {
@@ -2870,12 +2870,12 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     const { ruleId, scope, itemId, kind } = pickTarget;
 
     if (kind === 'pathPoint') {
-      const pointHit = findPathPointHit(mapPaths, x, y, 56);
+      const pointHit = findPathPointHit(gamePaths, x, y, 56);
       let pickedPath = pointHit?.path;
       let pickedIdx = pointHit?.pointIndex ?? 0;
 
       if (!pickedPath) {
-        const lineHit = findPathLineHit(mapPaths, x, y, 48, true);
+        const lineHit = findPathLineHit(gamePaths, x, y, 48, true);
         if (lineHit && lineHit.points.length > 0) {
           pickedPath = lineHit;
           let bestDist = Infinity;
@@ -2918,7 +2918,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
 
       const currentAction =
         scope === 'action'
-          ? mapActions.find((r) => r.id === ruleId)?.actions.find((a) => a.id === itemId)
+          ? gameActions.find((r) => r.id === ruleId)?.actions.find((a) => a.id === itemId)
           : undefined;
       if (
         currentAction &&
@@ -3036,7 +3036,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     }
 
     if (kind === 'closedPath') {
-      const closedPaths = mapPaths.filter((p) => p.closed && p.points.length >= 3);
+      const closedPaths = gamePaths.filter((p) => p.closed && p.points.length >= 3);
       const regionHit =
         closedPaths.find((p) => isPointInClosedPolygon(x, y, p.points)) ??
         findPathLineHit(closedPaths, x, y, 42);
@@ -3425,7 +3425,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     }
 
     if (touchedSnapshot) setSnapshot(nextSnapshot);
-    if (touchedBaseMap) setBaseMap(nextBaseMap);
+    if (touchedBaseMap) setBaseGame(nextBaseMap);
     if (updatedEntities.length > 0) {
       const isWholePathDrag = updatedEntities.some((e) => e.source === 'path');
       setBoxSelectedEntities(isWholePathDrag ? [] : updatedEntities);
@@ -3587,7 +3587,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         : null;
       const idsToErase = new Set<string>([closestPath.id, ...(twin ? [twin.id] : [])]);
       const nextPaths = currentPaths.filter((p) => !idsToErase.has(p.id));
-      setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+      setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
       if (selectedPathId && idsToErase.has(selectedPathId)) {
         setSelectedPathId(null);
         setBoxSelectedEntities([]);
@@ -3639,7 +3639,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
           return set ? { ...p, points: p.points.filter((_, idx) => !set.has(idx)) } : p;
         })
         .filter((p) => p.points.length > 0);
-      setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+      setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
       const updated = nextPaths.find((p) => p.id === erasedPath.id) ?? null;
       if (selectedPathId === erasedPath.id) {
         setBoxSelectedEntities([]);
@@ -3731,7 +3731,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
             }
           }
         }
-        setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+        setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
         const newPointIndex = nextPoints.length - 1;
         selectPathPointItem(updatedPath, newPointIndex);
         setStatusMessage(
@@ -3757,7 +3757,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
             closed: false,
           });
         }
-        setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
+        setBaseGame((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
         selectPathPointItem(newPath, 0);
         setStatusMessage(
           `Created ${newPath.name} with point 1 at (${px}, ${py})${

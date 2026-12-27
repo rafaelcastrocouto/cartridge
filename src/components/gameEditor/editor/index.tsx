@@ -276,7 +276,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const [spriteRevision, setSpriteRevision] = useState(0);
   useEffect(() => subscribeSpritesUpdated(() => setSpriteRevision((r) => r + 1)), []);
 
-  const [baseData, setBaseMap] = useState<GameData>(() =>
+  const [baseData, setBaseGame] = useState<GameData>(() =>
     hydrateEditorGameData(initialMap ?? DEFAULT_EDITOR_GAME)
   );
   const [tileMaps, setTileMaps] = useState<GameTileMap[]>(() =>
@@ -384,7 +384,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const [imageReloadNonce, setImageReloadNonce] = useState(0);
   const [hoverImagePixel, setHoverImagePixel] = useState<{ x: number; y: number } | null>(null);
   const [inspectedPixel, setInspectedPixel] = useState<InspectedPixel | null>(null);
-  const [mapActions, setMapActions] = useState<ActionRule[]>(() =>
+  const [gameActions, setGameActions] = useState<ActionRule[]>(() =>
     initialMap?.actions ? cloneGameActionRules(initialMap.actions) : createDefaultGameActionRules()
   );
   const [audioSamples, setAudioSamples] = useState<AudioSample[]>(() =>
@@ -1136,8 +1136,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   );
   const availableTileIds = useMemo(() => allTileItems.map((item) => item.id), [allTileItems]);
   const selectedRule = useMemo(
-    () => mapActions.find((rule) => rule.id === selectedRuleId) ?? null,
-    [mapActions, selectedRuleId]
+    () => gameActions.find((rule) => rule.id === selectedRuleId) ?? null,
+    [gameActions, selectedRuleId]
   );
   const visibleUnitItems = useMemo(() => {
     if (editorMode === 'objects' || editorMode === 'paths') {
@@ -1173,22 +1173,22 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     return cells;
   }, [baseData, layerSettings.tiles.laneDeleted]);
 
-  const mapPaths = useMemo(() => getGamePaths(baseData), [baseData]);
+  const gamePaths = useMemo(() => getGamePaths(baseData), [baseData]);
   const visibleMapPaths = useMemo(
-    () => mapPaths.filter((path) => path.visible !== false),
-    [mapPaths]
+    () => gamePaths.filter((path) => path.visible !== false),
+    [gamePaths]
   );
   const selectedPathObj = useMemo(
-    () => (selectedPathId ? mapPaths.find((p) => p.id === selectedPathId) ?? null : null),
-    [mapPaths, selectedPathId]
+    () => (selectedPathId ? gamePaths.find((p) => p.id === selectedPathId) ?? null : null),
+    [gamePaths, selectedPathId]
   );
   const activePathScatter = useMemo<PathScatterSettings>(() => {
     if (!selectedPathObj) return layerSettings.objects;
     if (selectedPathObj.scatter) return selectedPathObj.scatter;
-    const hasPerPathScatter = mapPaths.some((p) => p.scatter !== undefined);
+    const hasPerPathScatter = gamePaths.some((p) => p.scatter !== undefined);
     if (
       !hasPerPathScatter &&
-      mapPaths[0]?.id === selectedPathObj.id &&
+      gamePaths[0]?.id === selectedPathObj.id &&
       layerSettings.objects.procedural
     ) {
       return layerSettings.objects;
@@ -1199,7 +1199,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       unitTypes: [...layerSettings.objects.unitTypes],
       pattern: layerSettings.objects.pattern,
     };
-  }, [selectedPathObj, mapPaths, layerSettings.objects]);
+  }, [selectedPathObj, gamePaths, layerSettings.objects]);
 
   const selectedPathScatteredObjects = useMemo(() => {
     if (!selectedPathObj) return [];
@@ -1292,20 +1292,20 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       if (sep !== -1) {
         const pathId = selectedEntity.id.slice(0, sep);
         const ptIndex = Number(selectedEntity.id.slice(sep + 1));
-        const pathObj = mapPaths.find((p) => p.id === pathId);
+        const pathObj = gamePaths.find((p) => p.id === pathId);
         if (pathObj && Number.isInteger(ptIndex) && pathObj.points[ptIndex]) {
           targetPt = pathObj.points[ptIndex];
         }
       }
     }
     if (!targetPt && selectedPathId) {
-      const pathObj = mapPaths.find((p) => p.id === selectedPathId);
+      const pathObj = gamePaths.find((p) => p.id === selectedPathId);
       if (pathObj && pathObj.points.length > 0) {
         targetPt = pathObj.points[pathObj.points.length - 1];
       }
     }
     if (!targetPt) {
-      const openPath = mapPaths.find((p) => !p.closed && p.points.length > 0) ?? mapPaths[0];
+      const openPath = gamePaths.find((p) => !p.closed && p.points.length > 0) ?? gamePaths[0];
       targetPt =
         openPath && openPath.points.length > 0
           ? openPath.points[openPath.points.length - 1]
@@ -1320,7 +1320,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       objectOverrides,
       customUnits,
       removedPaletteUnitIds,
-      actions: mapActions,
+      actions: gameActions,
       uiFlow,
       controlBindings,
       colorPalette: imagePaletteColors,
@@ -1339,13 +1339,13 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     objectOverrides,
     customUnits,
     removedPaletteUnitIds,
-    mapActions,
+    gameActions,
     uiFlow,
     imagePaletteColors,
     mirrorSymmetry,
     mirrorAxis,
     snapshot,
-    mapPaths,
+    gamePaths,
     selectedPathId,
     selectedEntity,
   ]);
@@ -1433,7 +1433,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     objectOverrides,
     customUnits,
     removedPaletteUnitIds,
-    mapActions,
+    gameActions,
     audioSamples,
     soundtrack,
     frameAnimations,
@@ -1453,7 +1453,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     imageSelectionDragRef,
     selectionDragRef,
     objectDragRef,
-    setBaseMap,
+    setBaseGame,
     setLayerSettings,
     setCustomUnits,
     setRemovedPaletteUnitIds,
@@ -1482,7 +1482,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setSelectionBox,
     setSelectedPathId,
     setBoxSelectedEntities,
-    setMapActions,
+    setGameActions,
     setAudioSamples,
     setSelectedSampleId,
     setSoundtrack,
@@ -1507,7 +1507,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         setImageSelectionBox(null);
       }
     },
-    onSyncMapScriptsToIde: (nextScripts, nextEditGame) => {
+    onSyncGameScriptsToIde: (nextScripts, nextEditGame) => {
       const allowGameFiles = nextEditGame ?? editGame;
       scriptStore.syncMapScripts(nextScripts);
       const defaults = getDefaultOpenScriptPaths(scriptStore);
@@ -1660,7 +1660,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const commitTileMapsUpdate = (nextMaps: GameTileMap[], nextActiveId: string, syncUi = true) => {
     setTileMaps(nextMaps);
     setActiveTileMapId(nextActiveId);
-    setBaseMap((prev) => syncPrimaryMapFields(prev, nextMaps, nextActiveId));
+    setBaseGame((prev) => syncPrimaryMapFields(prev, nextMaps, nextActiveId));
     if (syncUi) {
       setUiFlow((prev) => syncMapsToUiFlow(prev, nextMaps));
     }
@@ -1799,13 +1799,13 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     allTileItems,
     objectOverrides,
     objectEditorItemId,
-    mapPaths,
+    gamePaths,
     visibleMapPaths,
     selectedPathId,
     selectedPathObj,
     activePathScatter,
     selectedPathScatteredObjects,
-    mapActions,
+    gameActions,
     selectedRuleId,
     selectedRule,
     pickTarget,
@@ -1843,7 +1843,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     onStartTouchPan: startTouchPan,
     commitImageEdit: imageActions.commitImageEdit,
     handleDeleteCollectionSprite: atlasActions.handleDeleteCollectionSprite,
-    setBaseMap,
+    setBaseGame,
     setSnapshot,
     setUndoStack,
     setRedoStack,
@@ -1863,7 +1863,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setSelectedPathId,
     setSelectedEntity,
     setBoxSelectedEntities,
-    setMapActions,
+    setGameActions,
     setSelectedRuleId,
     setPickTarget,
     setEditorMode,
@@ -1998,7 +1998,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const handleEditUiScreen = (screenId: string) => {
     const target = uiFlow.screens.find((s) => s.id === screenId);
     if (!target) return;
-    if (!editGame && getUiScreenScope(target) !== 'map') {
+    if (!editGame && getUiScreenScope(target) !== 'game') {
       setStatusMessage(`"${target.label}" is locked — enable "Edit Game" in Game Settings to edit it.`);
       return;
     }
@@ -2109,7 +2109,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       id,
       label,
       category,
-      scope: 'map',
+      scope: 'game',
       componentName: `${label.replace(/[^a-zA-Z0-9]+/g, '') || 'Custom'}Screen.tsx`,
       phase: category.toUpperCase(),
       x: Math.min(UI_FLOW_WORLD_W - 220, 80 + col * 310),
@@ -2134,7 +2134,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const handleDeleteUiScreen = (screenId: string) => {
     const target = uiFlow.screens.find((s) => s.id === screenId);
     if (!target) return;
-    if (!editGame && getUiScreenScope(target) !== 'map') {
+    if (!editGame && getUiScreenScope(target) !== 'game') {
       setStatusMessage(`"${target.label}" is locked — enable "Edit Game" in Game Settings to remove it.`);
       return;
     }
@@ -2269,7 +2269,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         );
         return;
       }
-      if (!editGame && getUiScreenScope(nextScreen) !== 'map') {
+      if (!editGame && getUiScreenScope(nextScreen) !== 'game') {
         setStatusMessage('Cannot move arrow origin to a Game screen while "Edit Game" is off.');
         return;
       }
@@ -2295,7 +2295,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       );
       return;
     }
-    if (!editGame && getUiScreenScope(nextScreen) !== 'map') {
+    if (!editGame && getUiScreenScope(nextScreen) !== 'game') {
       setStatusMessage('Cannot move arrow destination to a Game screen while "Edit Game" is off.');
       return;
     }
@@ -4802,7 +4802,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       );
       if (matched) return matched;
     }
-    if (getUiScreenScope(screen) === 'map' && scriptStore.hasFile(GAME_UI_SCRIPT_PATH)) {
+    if (getUiScreenScope(screen) === 'game' && scriptStore.hasFile(GAME_UI_SCRIPT_PATH)) {
       return GAME_UI_SCRIPT_PATH;
     }
     return null;
@@ -5066,7 +5066,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       objectOverrides,
       customUnits,
       removedPaletteUnitIds,
-      actions: mapActions,
+      actions: gameActions,
       audioSamples,
       soundtrack,
       frameAnimations,
@@ -5134,7 +5134,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         objectOverrides,
         customUnits,
         removedPaletteUnitIds,
-        actions: mapActions,
+        actions: gameActions,
         audioSamples,
         soundtrack,
         frameAnimations,
@@ -5236,7 +5236,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
           canRedo={canRedo}
           uiTheme={uiTheme}
           onToggleUiTheme={onToggleUiTheme}
-          onOpenSettings={() => setEditorPanel('mapSettings')}
+          onOpenSettings={() => setEditorPanel('gameSettings')}
           onSelectMode={canvasActions.selectEditorMode}
           onZoomOut={() => setZoomIndexForCurrentMode((z) => z - 1)}
           onZoomIn={() => setZoomIndexForCurrentMode((z) => z + 1)}
@@ -5357,7 +5357,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             snapshot={snapshot}
             paintedTileEntries={paintedTileEntries}
             paintedDebrisEntries={paintedDebrisEntries}
-            mapPaths={mapPaths}
+            gamePaths={gamePaths}
             selectedPathId={selectedPathId}
             hoveredPathTarget={hoveredPathTarget}
             hoveredObject={hoveredObject}
@@ -5676,11 +5676,11 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             imageSpriteSearch={imageSpriteSearch}
             selectedRule={selectedRule}
             selectedRuleId={selectedRuleId}
-            mapActions={mapActions}
+            gameActions={gameActions}
             pickTarget={pickTarget}
             selectedPathId={selectedPathId}
             selectedPathObj={selectedPathObj}
-            mapPaths={mapPaths}
+            gamePaths={gamePaths}
             snapPathsToGrid={snapPathsToGrid}
             showLanePath={showLanePath}
             hidePathLines={hidePathLines}
@@ -6136,7 +6136,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
           />
         )}
 
-        {editorPanel === 'mapSettings' && (
+        {editorPanel === 'gameSettings' && (
           <GameSettingsModal
             open
             baseData={baseData}
@@ -6146,7 +6146,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             onApplySettings={(updated) => {
               const hydratedUpdated = hydrateEditorGameData(updated);
               const nextEditGame = Boolean(getGameSettings(hydratedUpdated).editGame);
-              setBaseMap(hydratedUpdated);
+              setBaseGame(hydratedUpdated);
               if (hydratedUpdated.customSprites) {
                 const mergedSprites = {
                   ...latestCustomSpritesRef.current,
@@ -6249,8 +6249,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
                       activeFrameAnimation?.name?.toUpperCase() ?? 'NONE'
                     } · ${(activeFrameAnimation?.duration ?? 0).toFixed(2)}S`
                 : editorMode === 'actions'
-                  ? `ACTIONS · RULES: ${mapActions.length} (${
-                      mapActions.filter((r) => r.enabled).length
+                  ? `ACTIONS · RULES: ${gameActions.length} (${
+                      gameActions.filter((r) => r.enabled).length
                     } ACTIVE)`
                   : editorMode === 'sample'
                     ? `SAMPLE · SAMPLES: ${audioSamples.length} · ACTIVE: ${

@@ -54,13 +54,13 @@ function findNearestEmptyGridCell(
   return null;
 }
 
-export function getGameObstacles(mapData: GameData): (Obstacle & { blocksPathfinding: boolean })[] {
-  if (Array.isArray(mapData.props) && Array.isArray(mapData.propsLegend)) {
-    const cellSize = mapData.world?.cellSize || CELL_SIZE;
-    const byChar = new Map(mapData.propsLegend.map((entry) => [entry.character, entry] as const));
+export function getGameObstacles(gameData: GameData): (Obstacle & { blocksPathfinding: boolean })[] {
+  if (Array.isArray(gameData.props) && Array.isArray(gameData.propsLegend)) {
+    const cellSize = gameData.world?.cellSize || CELL_SIZE;
+    const byChar = new Map(gameData.propsLegend.map((entry) => [entry.character, entry] as const));
     const expanded: (Obstacle & { blocksPathfinding: boolean })[] = [];
-    for (let r = 0; r < mapData.props.length; r++) {
-      const row = mapData.props[r];
+    for (let r = 0; r < gameData.props.length; r++) {
+      const row = gameData.props[r];
       for (let c = 0; c < row.length; c++) {
         const ch = row[c];
         if (ch === '.' || ch === ' ') continue;
@@ -77,16 +77,16 @@ export function getGameObstacles(mapData: GameData): (Obstacle & { blocksPathfin
     }
     return expanded;
   }
-  return (mapData.obstacles ?? []).map((o) => ({ ...o }));
+  return (gameData.obstacles ?? []).map((o) => ({ ...o }));
 }
 
-export function getGameDebris(mapData: GameData): FloorDebris[] {
-  if (Array.isArray(mapData.debris) && Array.isArray(mapData.debrisLegend)) {
-    const cellSize = mapData.world?.cellSize || CELL_SIZE;
-    const byChar = new Map(mapData.debrisLegend.map((entry) => [entry.character, entry] as const));
+export function getGameDebris(gameData: GameData): FloorDebris[] {
+  if (Array.isArray(gameData.debris) && Array.isArray(gameData.debrisLegend)) {
+    const cellSize = gameData.world?.cellSize || CELL_SIZE;
+    const byChar = new Map(gameData.debrisLegend.map((entry) => [entry.character, entry] as const));
     const expanded: FloorDebris[] = [];
-    for (let r = 0; r < mapData.debris.length; r++) {
-      const row = mapData.debris[r];
+    for (let r = 0; r < gameData.debris.length; r++) {
+      const row = gameData.debris[r];
       for (let c = 0; c < row.length; c++) {
         const ch = row[c];
         if (ch === '.' || ch === ' ') continue;
@@ -102,12 +102,12 @@ export function getGameDebris(mapData: GameData): FloorDebris[] {
     }
     return expanded;
   }
-  return (mapData.floorDebris ?? []).map((d) => ({ ...d }));
+  return (gameData.floorDebris ?? []).map((d) => ({ ...d }));
 }
 
-export function getGamePaths(mapData: GameData): Path[] {
-  if (Array.isArray(mapData.paths)) {
-    return mapData.paths.map((path) => ({
+export function getGamePaths(gameData: GameData): Path[] {
+  if (Array.isArray(gameData.paths)) {
+    return gameData.paths.map((path) => ({
       id: path.id,
       name: path.name,
       points: path.points.map((pt) => ({ x: pt.x, y: pt.y })),
@@ -151,8 +151,8 @@ export function getGamePaths(mapData: GameData): Path[] {
       id: 'mid-lane',
       name: 'Mid Lane',
       points: [
-        { x: mapData.lane.start.x, y: mapData.lane.start.y },
-        { x: mapData.lane.end.x, y: mapData.lane.end.y },
+        { x: gameData.lane.start.x, y: gameData.lane.start.y },
+        { x: gameData.lane.end.x, y: gameData.lane.end.y },
       ],
       closed: false,
     },
