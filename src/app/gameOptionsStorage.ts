@@ -1,14 +1,14 @@
-import type { CustomMapOptionDef } from './uiFlow';
+import type { CustomOptionDef } from './uiFlow';
 
-const MAP_OPTIONS_STORAGE_PREFIX = '2dmoba_map_options_v1:';
+const OPTIONS_STORAGE_PREFIX = '2dmoba_map_options_v1:';
 
-export type MapOptionValue = string | number | boolean;
-export type MapOptionValues = Record<string, MapOptionValue>;
+export type OptionValue = string | number | boolean;
+export type MapOptionValues = Record<string, OptionValue>;
 
 export function coerceGameOptionValue(
-  def: CustomMapOptionDef,
+  def: CustomOptionDef,
   raw: unknown
-): MapOptionValue {
+): OptionValue {
   if (def.type === 'boolean') {
     return typeof raw === 'boolean' ? raw : Boolean(def.defaultValue);
   }
@@ -35,7 +35,7 @@ export function coerceGameOptionValue(
 }
 
 export function getDefaultGameOptionValues(
-  defs: CustomMapOptionDef[] = []
+  defs: CustomOptionDef[] = []
 ): MapOptionValues {
   const values: MapOptionValues = {};
   for (const def of defs) {
@@ -46,13 +46,13 @@ export function getDefaultGameOptionValues(
 }
 
 export function loadGameOptionValues(
-  mapId: string,
-  defs: CustomMapOptionDef[] = []
+  gameId: string,
+  defs: CustomOptionDef[] = []
 ): MapOptionValues {
   const defaults = getDefaultGameOptionValues(defs);
-  if (defs.length === 0 || !mapId) return defaults;
+  if (defs.length === 0 || !gameId) return defaults;
   try {
-    const raw = window.localStorage.getItem(`${MAP_OPTIONS_STORAGE_PREFIX}${mapId}`);
+    const raw = window.localStorage.getItem(`${OPTIONS_STORAGE_PREFIX}${gameId}`);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaults;
@@ -70,13 +70,13 @@ export function loadGameOptionValues(
 }
 
 export function saveGameOptionValues(
-  mapId: string,
+  gameId: string,
   values: MapOptionValues
 ): void {
-  if (!mapId) return;
+  if (!gameId) return;
   try {
     window.localStorage.setItem(
-      `${MAP_OPTIONS_STORAGE_PREFIX}${mapId}`,
+      `${OPTIONS_STORAGE_PREFIX}${gameId}`,
       JSON.stringify(values)
     );
   } catch {

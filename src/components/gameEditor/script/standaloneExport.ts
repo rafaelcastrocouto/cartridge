@@ -1,4 +1,4 @@
-import { DEFAULT_MAP_DATA, EMPTY_MAP_DATA, MapData } from '../../../app/constants';
+import { DEFAULT_MAP_DATA, EMPTY_MAP_DATA, GameData } from '../../../app/constants';
 import {
   DEFAULT_UI_FLOW_DATA,
   isValidUiFlowGraph,
@@ -105,7 +105,7 @@ export interface StandaloneExportResult {
 
 export async function generateStandaloneIndexHtml(
   store: ProjectZipStore,
-  activeEditedMap?: MapData,
+  activeEditedMap?: GameData,
   activeUiFlow?: UiFlowGraph
 ): Promise<StandaloneExportResult> {
   let baseHtml = '';
@@ -174,9 +174,9 @@ export async function generateStandaloneIndexHtml(
   }
 
   // 3. Apply edited games/moba/moba.json, games/empty/empty.json, or active editor game override
-  const mapOverrides: { defaultMap?: MapData; emptyMap?: MapData } = {};
+  const mapOverrides: { defaultMap?: GameData; emptyMap?: GameData } = {};
   if (store.isModified('games/moba/moba.json')) {
-    const parsed = parseJsonSafe<MapData>(store.getFileContent('games/moba/moba.json'));
+    const parsed = parseJsonSafe<GameData>(store.getFileContent('games/moba/moba.json'));
     if (parsed) {
       mapOverrides.defaultMap = parsed;
       appliedOverrides.push('games/moba/moba.json');
@@ -187,7 +187,7 @@ export async function generateStandaloneIndexHtml(
   }
 
   if (store.isModified('games/empty/empty.json')) {
-    const parsed = parseJsonSafe<MapData>(store.getFileContent('games/empty/empty.json'));
+    const parsed = parseJsonSafe<GameData>(store.getFileContent('games/empty/empty.json'));
     if (parsed) {
       mapOverrides.emptyMap = parsed;
       appliedOverrides.push('games/empty/empty.json');

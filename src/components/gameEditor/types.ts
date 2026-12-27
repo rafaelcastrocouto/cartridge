@@ -21,11 +21,11 @@ import {
   MapAudioSample,
   MapControlBindings,
   MapCustomUnitDef,
-  MapData,
+  GameData,
   MapEditorLayerSettings,
   MapFrameAnimationLibrary,
   MapMirrorAxis,
-  MapPath,
+  Path,
   MapSoundtrack,
   MapTerrainTileLayerSettings,
   MapUnitOverride,
@@ -71,7 +71,7 @@ export type EditorMode =
   | 'midi'
   | 'ui'
   | 'script';
-export type EditorPanel = 'openMap' | 'saveMap' | 'mapSettings' | null;
+export type EditorPanel = 'openGame' | 'saveMap' | 'mapSettings' | null;
 
 export type ActionPickTarget =
   | {
@@ -497,7 +497,7 @@ export function getDefaultUnitStats(item: PaletteItem): MapUnitStats {
 }
 
 export function hydrateObjectOverridesFromGame(
-  mapData: MapData | null | undefined,
+  mapData: GameData | null | undefined,
   paletteItems: PaletteItem[]
 ): Record<string, ObjectOverride> {
   const result: Record<string, ObjectOverride> = {};
@@ -632,7 +632,7 @@ export function cloneSnapshot(s: EditorSnapshot): EditorSnapshot {
   };
 }
 
-export function getLayerSettings(mapData?: MapData | null): MapEditorLayerSettings {
+export function getLayerSettings(mapData?: GameData | null): MapEditorLayerSettings {
   const getTerrainSettings = (
     kind: 'grass' | 'lane',
     defaults: MapTerrainTileLayerSettings
@@ -690,7 +690,7 @@ export function getLayerSettings(mapData?: MapData | null): MapEditorLayerSettin
   };
 }
 
-export function syncLaneFromPaths(mapData: MapData, paths: MapPath[]): MapData {
+export function syncLaneFromPaths(mapData: GameData, paths: Path[]): GameData {
   mapData.paths = paths;
   if (paths.length > 0 && paths[0].points.length > 0) {
     const first = paths[0].points[0];
@@ -701,7 +701,7 @@ export function syncLaneFromPaths(mapData: MapData, paths: MapPath[]): MapData {
   return mapData;
 }
 
-export function hydrateEditorGameData(mapData: MapData): MapData {
+export function hydrateEditorGameData(mapData: GameData): GameData {
   const cloned = cloneGameData(mapData);
   cloned.obstacles = getGameObstacles(cloned);
   cloned.floorDebris = getGameDebris(cloned);
@@ -725,7 +725,7 @@ export function hydrateEditorGameData(mapData: MapData): MapData {
 }
 
 export function hydratePlacedItemsFromGameData(
-  mapData: MapData,
+  mapData: GameData,
   customUnits?: MapCustomUnitDef[]
 ): PlacedMapItem[] {
   const objects = mapData.proceduralObjects ?? [];
@@ -761,7 +761,7 @@ export function hydratePlacedItemsFromGameData(
 }
 
 export function serializeEditedGameData(params: {
-  baseMap: MapData;
+  baseData: GameData;
   customSprites: Record<string, string>;
   colorPalette?: string[];
   atlasManifest?: SpriteCollectionManifest;
@@ -779,10 +779,10 @@ export function serializeEditedGameData(params: {
   uiFlow?: UiFlowGraph;
   controlBindings?: MapControlBindings;
   snapshot: EditorSnapshot;
-  getProceduralObjects: (mapData: MapData, settings: MapEditorLayerSettings) => MapData['proceduralObjects'];
-}): MapData {
+  getProceduralObjects: (mapData: GameData, settings: MapEditorLayerSettings) => GameData['proceduralObjects'];
+}): GameData {
   const {
-    baseMap,
+    baseData,
     customSprites,
     colorPalette,
     atlasManifest,
@@ -802,42 +802,42 @@ export function serializeEditedGameData(params: {
     snapshot,
     getProceduralObjects,
   } = params;
-  const out = cloneGameData(baseMap);
+  const out = cloneGameData(baseData);
   const hasHeroOverride = Object.keys(objectOverrides).some((id) =>
     /^hero_(heracles|artemis|hades|dionysus)_/.test(id)
   );
-  if (baseMap.playerConfigs !== undefined || baseMap.heroConfigs !== undefined || hasHeroOverride) {
-    out.playerConfigs = resolveHeroConfigsFromGameData(baseMap);
+  if (baseData.playerConfigs !== undefined || baseData.heroConfigs !== undefined || hasHeroOverride) {
+    out.playerConfigs = resolveHeroConfigsFromGameData(baseData);
     delete out.heroConfigs;
   }
   if (actions !== undefined) {
     out.actions = cloneGameActionRules(actions);
-  } else if (baseMap.actions) {
-    out.actions = cloneGameActionRules(baseMap.actions);
+  } else if (baseData.actions) {
+    out.actions = cloneGameActionRules(baseData.actions);
   }
   if (audioSamples !== undefined) {
     out.audioSamples =
       audioSamples.length > 0
         ? (JSON.parse(JSON.stringify(audioSamples)) as MapAudioSample[])
         : undefined;
-  } else if (baseMap.audioSamples?.length) {
-    out.audioSamples = JSON.parse(JSON.stringify(baseMap.audioSamples)) as MapAudioSample[];
+  } else if (baseData.audioSamples?.length) {
+    out.audioSamples = JSON.parse(JSON.stringify(baseData.audioSamples)) as MapAudioSample[];
   }
   if (soundtrack !== undefined) {
     out.soundtrack =
       soundtrack.songs.length > 0
         ? (JSON.parse(JSON.stringify(soundtrack)) as MapSoundtrack)
         : undefined;
-  } else if (baseMap.soundtrack?.songs?.length) {
-    out.soundtrack = JSON.parse(JSON.stringify(baseMap.soundtrack)) as MapSoundtrack;
+  } else if (baseData.soundtrack?.songs?.length) {
+    out.soundtrack = JSON.parse(JSON.stringify(baseData.soundtrack)) as MapSoundtrack;
   }
   if (frameAnimations !== undefined) {
     out.frameAnimations =
       frameAnimations.animations.length > 0
         ? cloneFrameAnimationLibrary(frameAnimations)
         : undefined;
-  } else if (baseMap.frameAnimations?.animations?.length) {
-    out.frameAnimations = cloneFrameAnimationLibrary(baseMap.frameAnimations);
+  } else if (baseData.frameAnimations?.animations?.length) {
+    out.frameAnimations = cloneFrameAnimationLibrary(baseData.frameAnimations);
   }
   if (scripts !== undefined) {
     const clonedScripts = cloneGameScripts(scripts);
@@ -846,10 +846,10 @@ export function serializeEditedGameData(params: {
     } else {
       delete out.scriptsZip;
     }
-  } else if (baseMap.scriptsZip) {
-    out.scriptsZip = baseMap.scriptsZip;
+  } else if (baseData.scriptsZip) {
+    out.scriptsZip = baseData.scriptsZip;
   } else {
-    const legacyScripts = cloneGameScripts(baseMap.scripts);
+    const legacyScripts = cloneGameScripts(baseData.scripts);
     if (legacyScripts && Object.keys(legacyScripts).length > 0) {
       out.scriptsZip = packScriptsZipDataUrlSync(legacyScripts);
     } else {
@@ -859,18 +859,18 @@ export function serializeEditedGameData(params: {
   delete out.scripts;
   if (uiFlow !== undefined) {
     out.uiFlow = extractGameUiFlow(uiFlow);
-  } else if (baseMap.uiFlow) {
-    out.uiFlow = extractGameUiFlow(baseMap.uiFlow);
+  } else if (baseData.uiFlow) {
+    out.uiFlow = extractGameUiFlow(baseData.uiFlow);
   }
   if (controlBindings !== undefined) {
     out.controlBindings = JSON.parse(JSON.stringify(controlBindings)) as MapControlBindings;
-  } else if (baseMap.controlBindings) {
+  } else if (baseData.controlBindings) {
     out.controlBindings = JSON.parse(
-      JSON.stringify(baseMap.controlBindings)
+      JSON.stringify(baseData.controlBindings)
     ) as MapControlBindings;
   }
-  if (baseMap.data !== undefined) {
-    out.data = JSON.parse(JSON.stringify(baseMap.data)) as Record<string, unknown>;
+  if (baseData.data !== undefined) {
+    out.data = JSON.parse(JSON.stringify(baseData.data)) as Record<string, unknown>;
   }
   out.customSprites = Object.keys(customSprites).length ? { ...customSprites } : undefined;
   out.colorPalette = colorPalette && colorPalette.length > 0 ? [...colorPalette] : undefined;
@@ -897,7 +897,7 @@ export function serializeEditedGameData(params: {
       : undefined;
   const defaultObjectsJson = JSON.stringify(DEFAULT_LAYER_SETTINGS.objects);
   const shouldKeepEditorObjects =
-    baseMap.editorLayers?.objects !== undefined ||
+    baseData.editorLayers?.objects !== undefined ||
     JSON.stringify(layerSettings.objects) !== defaultObjectsJson;
   out.editorLayers = {
     tiles: {
@@ -943,7 +943,7 @@ export function serializeEditedGameData(params: {
         }
       : {}),
   } as MapEditorLayerSettings;
-  syncLaneFromPaths(out, getGamePaths(baseMap));
+  syncLaneFromPaths(out, getGamePaths(baseData));
   out.lane.halfWidth = layerSettings.path.width / 2;
   out.proceduralObjects = (getProceduralObjects(out, layerSettings) ?? []).map((obj) => ({
     ...obj,
@@ -1107,11 +1107,11 @@ export function serializeEditedGameData(params: {
         y: placed.y,
         count: kind === 'lion' ? 1 : 2,
         ...(placed.blocksPathfinding ? { blocksPathfinding: true } : {}),
-      } as MapData['camps'][number]);
+      } as GameData['camps'][number]);
     }
   }
   const placedItemIds = new Set(snapshot.placedItems.map((placed) => placed.id));
-  const preservedNonPaletteObjects = (baseMap.proceduralObjects ?? []).filter(
+  const preservedNonPaletteObjects = (baseData.proceduralObjects ?? []).filter(
     (obj) =>
       obj &&
       typeof obj.id === 'string' &&
@@ -1123,7 +1123,7 @@ export function serializeEditedGameData(params: {
         if (knownPalette && (knownPalette.paletteKind === 'hero' || knownPalette.paletteKind === 'minion')) {
           return false;
         }
-        const customPalette = (customUnits ?? baseMap.customUnits ?? []).find(
+        const customPalette = (customUnits ?? baseData.customUnits ?? []).find(
           (u) => u.id === obj.itemId
         );
         if (customPalette) return false;

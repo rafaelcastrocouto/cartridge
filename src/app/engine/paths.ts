@@ -3,7 +3,7 @@ import {
   getGamePaths,
   HERO_RADIUS,
   MAP_DATA,
-  type MapPath,
+  type Path,
   MELEE_RANGE,
   RED_FOUNTAIN,
   WORLD_HEIGHT,
@@ -101,13 +101,13 @@ export function getMinionWaypoint(
   return engine.jps.gridToWorld(nw.c, nw.r);
 }
 
-export function getLanePaths(): MapPath[] {
+export function getLanePaths(): Path[] {
   const all = getGamePaths(MAP_DATA);
   const open = all.filter((p) => !p.closed && p.points.length >= 2);
   return open.length > 0 ? open : all.filter((p) => p.points.length > 0);
 }
 
-export function resolvePathLaneKey(engine: EngineInternals, path: MapPath): UnitLane {
+export function resolvePathLaneKey(engine: EngineInternals, path: Path): UnitLane {
   const resolved = resolveLaneId(path);
   if (engine.laneFlowFields.has(resolved)) return resolved;
   if (engine.laneFlowFields.has(path.id)) return path.id;
@@ -141,7 +141,7 @@ export function resolveNearestLane(engine: EngineInternals, x: number, y: number
   return resolvePathLaneKey(engine, bestPath);
 }
 
-export function resolveMinionLaneForward(path: MapPath, team: Team): boolean {
+export function resolveMinionLaneForward(path: Path, team: Team): boolean {
   if (path.points.length <= 1) return true;
   const first = path.points[0];
   const last = path.points[path.points.length - 1];

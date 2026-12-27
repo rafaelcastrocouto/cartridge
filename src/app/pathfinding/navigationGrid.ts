@@ -7,15 +7,15 @@ import {
   GRID_COLS,
   GRID_ROWS,
   MAP_DATA,
-  type MapData,
-  type MapPath,
+  type GameData,
+  type Path,
 } from '../constants';
 import type { FloorDebris, Obstacle, UnitLane } from '../types';
 import { VectorFlowField } from './flowField';
 import { JumpPointFinder } from './jps';
 import { pointToSegmentDist } from './math';
 
-export function resolveLaneId(path: Pick<MapPath, 'id' | 'name'>): UnitLane {
+export function resolveLaneId(path: Pick<Path, 'id' | 'name'>): UnitLane {
   const idLower = path.id.trim().toLowerCase();
   if (idLower === 'mid' || idLower === 'mid-lane' || idLower === 'middle') return 'mid';
   if (idLower === 'top' || idLower === 'top-lane') return 'top';
@@ -27,7 +27,7 @@ export function resolveLaneId(path: Pick<MapPath, 'id' | 'name'>): UnitLane {
 
 export function buildLaneFlowFields(
   jps: JumpPointFinder,
-  paths: MapPath[]
+  paths: Path[]
 ): Map<UnitLane, VectorFlowField[]> {
   const cache = new Map<UnitLane, VectorFlowField[]>();
   for (const path of paths) {
@@ -39,7 +39,7 @@ export function buildLaneFlowFields(
   return cache;
 }
 
-export function buildNavigationGrid(mapData: MapData = MAP_DATA): {
+export function buildNavigationGrid(mapData: GameData = MAP_DATA): {
   jps: JumpPointFinder;
   obstacles: Obstacle[];
   floorDebris: FloorDebris[];
@@ -215,7 +215,7 @@ export function buildNavigationGrid(mapData: MapData = MAP_DATA): {
   return { jps, obstacles, floorDebris };
 }
 
-export function buildGameObstaclesAndJPS(mapData: MapData = MAP_DATA): {
+export function buildGameObstaclesAndJPS(mapData: GameData = MAP_DATA): {
   jps: JumpPointFinder;
   obstacles: Obstacle[];
   floorDebris: FloorDebris[];

@@ -1,10 +1,10 @@
 import {
   CELL_SIZE,
   getGamePaths,
-  MapData,
+  GameData,
   MapEditorLayerSettings,
   MapMirrorAxis,
-  MapPath,
+  Path,
   MapPathScatterSettings,
   ProceduralMapObject,
   WORLD_TILES_X,
@@ -25,7 +25,7 @@ import {
 import { isPointInPolygon } from './geometry';
 
 export function scatterObjectsAlongPath(
-  path: MapPath,
+  path: Path,
   pathIndex: number,
   scatter: MapPathScatterSettings,
   pathWidth: number,
@@ -311,7 +311,7 @@ export function scatterObjectsAlongPath(
 }
 
 export function getProceduralGameObjects(
-  mapData: MapData,
+  mapData: GameData,
   settings: MapEditorLayerSettings,
   mirrorSymmetry: boolean = false,
   mirrorAxis?: MapMirrorAxis
@@ -349,7 +349,7 @@ export function getProceduralGameObjects(
   }
 
   if (!settings.objects.procedural) return [];
-  const fallbackPath: MapPath = paths[0] ?? {
+  const fallbackPath: Path = paths[0] ?? {
     id: 'mid-lane',
     name: 'Mid Lane',
     points: [mapData.lane.start, mapData.lane.end],
@@ -372,7 +372,7 @@ export function getProceduralGameObjects(
 export function applyPathPaintSnapshot(params: {
   snapshot: EditorSnapshot;
   layerSettings: MapEditorLayerSettings;
-  targetPaths: MapPath[];
+  targetPaths: Path[];
   mirrorSymmetry: boolean;
   mirrorAxis?: MapMirrorAxis;
   worldTilesX?: number;

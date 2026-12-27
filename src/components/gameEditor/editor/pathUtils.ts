@@ -1,9 +1,9 @@
-import { MapPath, MapMirrorAxis } from '../../../app/constants';
+import { Path, MapMirrorAxis } from '../../../app/constants';
 import { isPointInClosedPolygon } from '../../../app/gameActions';
 import { mirrorWorldPoint } from '../types';
 
-export function findClosedPathHit(paths: MapPath[], px: number, py: number): MapPath | null {
-  let bestPath: MapPath | null = null;
+export function findClosedPathHit(paths: Path[], px: number, py: number): Path | null {
+  let bestPath: Path | null = null;
   let bestArea = Infinity;
   for (const path of paths) {
     if (!path.closed || path.points.length < 3) continue;
@@ -24,13 +24,13 @@ export function findClosedPathHit(paths: MapPath[], px: number, py: number): Map
 }
 
 export function findMirroredTwinPath(
-  paths: MapPath[],
-  target: MapPath,
+  paths: Path[],
+  target: Path,
   worldWidth: number,
   worldHeight: number,
   worldCellSize: number,
   mirrorAxis: MapMirrorAxis
-): MapPath | null {
+): Path | null {
   const mirrorIdA = target.id.endsWith('-mirror')
     ? target.id.slice(0, -'-mirror'.length)
     : `${target.id}-mirror`;

@@ -12,7 +12,7 @@ No installation is needed to play the hosted game. For the best experience, use 
 
 - Seven built-in games under `games/`: **Empty Starter** (default Editor template), **Mythic Arena MOBA**, **Crown & Crypt RTS**, **Sunlit Kingdom Pass** (Tower Defense), **Carved Oak Chess**, **Tetro** (action puzzle), and **Sunny Life** (isometric town & 6 draggable rooms).
 - Built-in 11-mode **Editor** covering Image, Atlas, Frame animation, Tiles, Paths, Objects, Actions, Sample synth, MIDI sheet music, UI Flow/DOM layout, and a CodeMirror Script IDE.
-- Units with customizable attributes, attacks, abilities, and per-map script-driven HUD themes, corner boxes, and holdable touch/arcade controls.
+- Units with customizable attributes, attacks, abilities, and per-game script-driven HUD themes, corner boxes, and holdable touch/arcade controls.
 - AI difficulty levels, lane control for MOBAs and TDs, towers, minions, neutrals, and capturable gold mines.
 - Keyboard, mouse, touch, and gamepad controls (including a built-in virtual gamepad simulator), with remappable keys/buttons, light/dark UI theme modes, and configurable bottom HUD scale and corner offset sliders.
 - Match save/load persistence in `localStorage` with JSON export/import and standalone single-file HTML export.
@@ -59,7 +59,7 @@ Vite prints the local development URL in the terminal.
 
 ## 📁 Project map
 
-See [`documentation.md`](documentation.md) for full map-content schemas, custom scripting APIs, and codebase docs, [`src/ARCHITECTURE.md`](src/ARCHITECTURE.md) for core architectural principles and the multi-genre roadmap, and [`AGENTS.md`](AGENTS.md) for mandatory build/workflow rules.
+See [`documentation.md`](documentation.md) for full game-content schemas, custom scripting APIs, and codebase docs, [`src/ARCHITECTURE.md`](src/ARCHITECTURE.md) for core architectural principles and the multi-genre roadmap, and [`AGENTS.md`](AGENTS.md) for mandatory build/workflow rules.
 
 ```text
 index.html        Standalone root singleton (automatically generated)

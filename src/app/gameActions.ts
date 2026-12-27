@@ -1,8 +1,8 @@
 import type { ParticleTargetKind } from './particles';
 import type { Point } from './types';
 
-export type MapTriggerType =
-  | 'map_start'
+export type TriggerType =
+  | 'game_start'
   | 'hero_respawn_ready'
   | 'interval'
   | 'unit_spawned'
@@ -17,7 +17,7 @@ export type RuleUnitKindFilter = 'any' | 'hero' | 'minion' | 'creep' | 'tower';
 
 export interface MapTriggerDef {
   id: string;
-  type: MapTriggerType;
+  type: TriggerType;
   initialDelay?: number;
   seconds?: number;
   unitKind?: RuleUnitKindFilter;
@@ -28,7 +28,7 @@ export interface MapTriggerDef {
   autoStart?: boolean;
 }
 
-export type MapConditionType =
+export type ConditionType =
   | 'always'
   | 'team_is'
   | 'unit_matches'
@@ -38,7 +38,7 @@ export type MapConditionType =
 
 export interface MapConditionDef {
   id: string;
-  type: MapConditionType;
+  type: ConditionType;
   team?: 'blue' | 'red' | 'neutral' | 'matching';
   unitKind?: RuleUnitKindFilter;
   targetRef?: string;
@@ -114,7 +114,7 @@ export function createRuleElementId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export function createDefaultTrigger(type: MapTriggerType = 'map_start'): MapTriggerDef {
+export function createDefaultTrigger(type: TriggerType = 'game_start'): MapTriggerDef {
   const id = createRuleElementId('trig');
   switch (type) {
     case 'interval':
@@ -139,7 +139,7 @@ export function createDefaultTrigger(type: MapTriggerType = 'map_start'): MapTri
   }
 }
 
-export function createDefaultCondition(type: MapConditionType = 'always'): MapConditionDef {
+export function createDefaultCondition(type: ConditionType = 'always'): MapConditionDef {
   const id = createRuleElementId('cond');
   switch (type) {
     case 'team_is':
@@ -227,7 +227,7 @@ export function createDefaultGameActionRules(): MapActionRule[] {
       name: 'Hero Spawn & Respawn',
       enabled: true,
       triggers: [
-        { id: 'trig_hero_start', type: 'map_start' },
+        { id: 'trig_hero_start', type: 'game_start' },
         { id: 'trig_hero_respawn', type: 'hero_respawn_ready', unitKind: 'hero' },
       ],
       conditions: [{ id: 'cond_hero_always', type: 'always' }],
@@ -310,7 +310,7 @@ export function createEmptyGameActionRule(index: number): MapActionRule {
     id: createRuleElementId('rule'),
     name: `Rule ${index}`,
     enabled: true,
-    triggers: [createDefaultTrigger('map_start')],
+    triggers: [createDefaultTrigger('game_start')],
     conditions: [createDefaultCondition('always')],
     actions: [createDefaultAction('show_message')],
   };

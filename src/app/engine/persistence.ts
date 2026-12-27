@@ -36,7 +36,7 @@ export function exportMatchState(engine: EngineInternals): SerializedMatchState 
 
   const fogRows = engine.exportFogGrid();
   return {
-    mapId: engine.mapId || MAP_DATA.id,
+    gameId: engine.gameId || MAP_DATA.id,
     mapData: cloneGameData(MAP_DATA),
     difficulty: engine.difficulty,
     playerHeroId: engine.playerHeroId,
@@ -95,8 +95,8 @@ export function restoreMatchState(
   } else {
     engine.rebuildGame();
   }
-  engine.compileMapScripts();
-  engine.mapId = snapshot.mapId || MAP_DATA.id;
+  engine.compileScripts();
+  engine.gameId = snapshot.gameId || MAP_DATA.id;
   engine.difficulty = snapshot.difficulty || 'champion';
   engine.playerHeroId =
     snapshot.playerHeroId ??

@@ -10,5 +10,6 @@ export {
 } from './tileOps';
 export { TilesLayersBox } from './TilesLayersBox';
 export { TilesLayerOptions } from './TilesLayerOptions';
+export { TilesMapsBox } from './TilesMapsBox';
 export { TilesPalettePanel } from './TilesPalettePanel';
 export { TilesSvgLayer } from './TilesSvgLayer';

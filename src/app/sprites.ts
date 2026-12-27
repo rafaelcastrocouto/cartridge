@@ -56,7 +56,7 @@ export const GAME_ASSET_CACHE: Record<string, HTMLCanvasElement> = {};
 export const PARTICLE_ASSET_CACHE: Record<string, HTMLCanvasElement> = {};
 export const MAP_ATLAS_ASSET_CACHE: Record<string, HTMLCanvasElement> = {};
 const DATA_URL_CACHE: Record<string, string> = {};
-const MAP_CUSTOM_ASSET_CACHE: Record<string, HTMLCanvasElement> = {};
+const CUSTOM_ASSET_CACHE: Record<string, HTMLCanvasElement> = {};
 const MAP_CUSTOM_DATA_URL_CACHE: Record<string, string> = {};
 const MAP_ATLAS_DATA_URL_CACHE: Record<string, string> = {};
 const UPDATE_LISTENERS = new Set<() => void>();
@@ -145,7 +145,7 @@ export function isSpriteCollectionLoaded(): boolean {
 
 export function getSpriteCanvas(key: string): HTMLCanvasElement | undefined {
   return (
-    MAP_CUSTOM_ASSET_CACHE[key] ??
+    CUSTOM_ASSET_CACHE[key] ??
     MAP_ATLAS_ASSET_CACHE[key] ??
     PARTICLE_ASSET_CACHE[key] ??
     ASSET_CACHE[key] ??
@@ -230,8 +230,8 @@ export function setGameAtlasSheet(
 
 export function setGameCustomSprites(sprites?: Record<string, string>): void {
   const generation = ++mapCustomSpriteGeneration;
-  for (const key of Object.keys(MAP_CUSTOM_ASSET_CACHE)) {
-    delete MAP_CUSTOM_ASSET_CACHE[key];
+  for (const key of Object.keys(CUSTOM_ASSET_CACHE)) {
+    delete CUSTOM_ASSET_CACHE[key];
   }
   for (const key of Object.keys(MAP_CUSTOM_DATA_URL_CACHE)) {
     delete MAP_CUSTOM_DATA_URL_CACHE[key];
@@ -258,7 +258,7 @@ export function setGameCustomSprites(sprites?: Record<string, string>): void {
       }
       context.imageSmoothingEnabled = false;
       context.drawImage(image, 0, 0);
-      MAP_CUSTOM_ASSET_CACHE[key] = canvas;
+      CUSTOM_ASSET_CACHE[key] = canvas;
       MAP_CUSTOM_DATA_URL_CACHE[key] = dataUrl;
       syncCssUiSprites();
       notifySpritesUpdated();
@@ -465,7 +465,7 @@ export function syncCssUiSprites(): void {
 }
 
 function getSpriteDataUrlRaw(key: string): string {
-  const mapCustomSprite = MAP_CUSTOM_ASSET_CACHE[key];
+  const mapCustomSprite = CUSTOM_ASSET_CACHE[key];
   if (mapCustomSprite) {
     if (MAP_CUSTOM_DATA_URL_CACHE[key]) return MAP_CUSTOM_DATA_URL_CACHE[key];
     const encoded = mapCustomSprite.toDataURL();

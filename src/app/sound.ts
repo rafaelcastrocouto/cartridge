@@ -395,7 +395,7 @@ class SoundFX {
     return songs[0] ?? null;
   }
 
-  shouldAutoPlayMapSoundtrack(): boolean {
+  shouldAutoPlaySoundtrack(): boolean {
     if (this.soundtrack?.autoPlayInGame === false) return false;
     const song = this.getActiveSoundtrackSong();
     return Boolean(song && song.notes.length > 0);

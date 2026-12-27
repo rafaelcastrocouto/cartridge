@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
-import { MapPath } from '../../../app/constants';
+import { Path } from '../../../app/constants';
 
 interface PathLayersBoxProps {
-  paths: MapPath[];
+  paths: Path[];
   selectedPathId: string | null;
   eyeIconUrl?: string;
   layersIconUrl?: string;
-  onSelectPath: (path: MapPath) => void;
+  onSelectPath: (path: Path) => void;
   onTogglePathVisibility: (pathId: string) => void;
   onRenamePath: (pathId: string, name: string) => void;
   onCreatePath: () => void;

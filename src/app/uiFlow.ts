@@ -34,12 +34,12 @@ export interface UiDomElementDef {
   children?: UiDomElementDef[];
 }
 
-export type CustomMapOptionType = 'boolean' | 'number' | 'select';
+export type CustomOptionType = 'boolean' | 'number' | 'select';
 
-export interface CustomMapOptionDef {
+export interface CustomOptionDef {
   id: string;
   label: string;
-  type: CustomMapOptionType;
+  type: CustomOptionType;
   defaultValue: UiScreenParamValue;
   min?: number;
   max?: number;
@@ -64,7 +64,7 @@ export interface UiScreenNodeDef {
   methods: string[];
   params: Record<string, UiScreenParamValue>;
   elements?: UiDomElementDef[];
-  customOptions?: CustomMapOptionDef[];
+  customOptions?: CustomOptionDef[];
   particleEmitter?: ParticleEmitterConfig;
 }
 
@@ -411,7 +411,7 @@ export const MAP_UI_SCREEN_IDS = new Set<string>([
   'game_over_modal',
 ]);
 
-export const MAP_EDITOR_UI_SCREEN_ID = 'map_editor';
+export const MAP_EDITOR_UI_SCREEN_ID = 'editor';
 
 export const LOCKED_MAP_UI_ELEMENT_IDS: Record<string, ReadonlySet<string>> = {
   pause_modal: new Set(['el_pause_btn_resume', 'el_pause_btn_menu']),
@@ -449,7 +449,7 @@ export function isChooseGameLoadConnection(
   conn: Pick<UiSignalConnection, 'id' | 'sourceId' | 'signal'>
 ): boolean {
   return (
-    conn.sourceId === 'choose_map' &&
+    conn.sourceId === 'choose_game' &&
     (conn.signal === 'map_load' ||
       conn.signal === 'continue_pressed' ||
       conn.id === 'conn-choosemap-hero')
@@ -491,7 +491,7 @@ export function isGameBoundaryUiConnection(
       conn.sourceId === 'game_over_modal' ||
       conn.targetId === 'start_menu' ||
       conn.targetId === 'options_modal' ||
-      (conn.targetId === 'choose_map' && conn.signal === 'back_pressed'))
+      (conn.targetId === 'choose_game' && conn.signal === 'back_pressed'))
   ) {
     return true;
   }
@@ -578,7 +578,7 @@ export function extractGameUiFlow(graph: UiFlowGraph): UiFlowGraph {
           ? mapIds.has(c.targetId) || c.targetId === 'options_modal'
           : c.targetId === 'start_menu' ||
             c.targetId === 'options_modal' ||
-            (c.targetId === 'choose_map' && c.signal === 'back_pressed');
+            (c.targetId === 'choose_game' && c.signal === 'back_pressed');
       return srcValid && tgtValid;
     })
     .map((c) => ({
@@ -901,10 +901,10 @@ export function cloneUiFlowGraph(graph?: UiFlowGraph | null): UiFlowGraph {
     screens: source.screens.map((s) => {
       const baseElements = cloneDomElements(s.elements);
       const signals = s.signals.map((sig) =>
-        s.id === 'choose_map' && sig === 'continue_pressed' ? 'map_load' : sig
+        s.id === 'choose_game' && sig === 'continue_pressed' ? 'map_load' : sig
       );
       const dedupedSignals =
-        s.id === 'choose_map' ? Array.from(new Set(signals)) : [...s.signals];
+        s.id === 'choose_game' ? Array.from(new Set(signals)) : [...s.signals];
       const customOptions = Array.isArray(s.customOptions)
         ? s.customOptions.map((opt) => ({
             ...opt,
@@ -921,7 +921,7 @@ export function cloneUiFlowGraph(graph?: UiFlowGraph | null): UiFlowGraph {
         methods: [...s.methods],
         params: { ...s.params },
         elements:
-          s.id === 'choose_map' && baseElements
+          s.id === 'choose_game' && baseElements
             ? migrateChooseMapElements(baseElements)
             : baseElements,
         ...(s.particleEmitter ? { particleEmitter: cloneParticleEmitter(s.particleEmitter) } : {}),
@@ -931,7 +931,7 @@ export function cloneUiFlowGraph(graph?: UiFlowGraph | null): UiFlowGraph {
     connections: source.connections.map((c) => ({
       ...c,
       signal:
-        c.sourceId === 'choose_map' && c.signal === 'continue_pressed'
+        c.sourceId === 'choose_game' && c.signal === 'continue_pressed'
           ? 'map_load'
           : c.signal,
       ...(c.transition ? { transition: cloneUiScreenTransition(c.transition) } : {}),

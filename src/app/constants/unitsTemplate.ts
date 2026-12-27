@@ -1,5 +1,5 @@
 import type { CreepKind } from '../types';
-import type { CreepTemplate, MapData, MinionTemplate } from './types';
+import type { CreepTemplate, GameData, MinionTemplate } from './types';
 
 /**
  * Neutral zeroed fallback — game-specific unit stats live inside each game JSON
@@ -37,7 +37,7 @@ export const DEFAULT_MINION_TEMPLATES: Partial<Record<'melee' | 'ranged', Minion
 
 export function getCreepBaseTemplate(
   kind: CreepKind,
-  gameData?: Pick<MapData, 'unitsTemplate' | 'creepTemplates'> | null
+  gameData?: Pick<GameData, 'unitsTemplate' | 'creepTemplates'> | null
 ): CreepTemplate {
   const fromGame = gameData?.unitsTemplate?.creeps?.[kind] ?? gameData?.creepTemplates?.[kind];
   if (!fromGame) return { ...NEUTRAL_CREEP_FALLBACK };
@@ -46,7 +46,7 @@ export function getCreepBaseTemplate(
 
 export function getMinionBaseTemplate(
   kind: 'melee' | 'ranged',
-  gameData?: Pick<MapData, 'unitsTemplate' | 'minionTemplates'> | null
+  gameData?: Pick<GameData, 'unitsTemplate' | 'minionTemplates'> | null
 ): MinionTemplate {
   const fromGame = gameData?.unitsTemplate?.minions?.[kind] ?? gameData?.minionTemplates?.[kind];
   if (!fromGame) return { ...NEUTRAL_MINION_FALLBACK };

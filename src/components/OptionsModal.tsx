@@ -22,8 +22,8 @@ import {
 import { sfx } from '../app/sound';
 import { getSpriteDataUrl } from '../app/sprites';
 import { resolveUiElementOverride } from '../app/uiDomRuntime';
-import { CustomMapOptionDef, UiScreenNodeDef } from '../app/uiFlow';
-import type { MapOptionValue, MapOptionValues } from '../app/gameOptionsStorage';
+import { CustomOptionDef, UiScreenNodeDef } from '../app/uiFlow';
+import type { OptionValue, MapOptionValues } from '../app/gameOptionsStorage';
 import {
   BindableAction,
   GamepadAction,
@@ -41,13 +41,13 @@ interface OptionsModalProps {
   connectedGamepads: string[];
   fullscreenError: string;
   uiTheme?: ResolvedUiTheme;
-  customOptionDefs?: CustomMapOptionDef[];
+  customOptionDefs?: CustomOptionDef[];
   customOptionValues?: MapOptionValues;
   onToggleUiTheme?: () => void;
   onUpdateBindings: (next: KeyBindings) => void;
   onUpdateGamepadBindings: (next: GamepadBindings) => void;
   onUpdateOptions: (next: UserOptionsPrefs) => void;
-  onUpdateCustomOption?: (id: string, value: MapOptionValue) => void;
+  onUpdateCustomOption?: (id: string, value: OptionValue) => void;
   onResetCustomOptions?: () => void;
   onClose: () => void;
 }

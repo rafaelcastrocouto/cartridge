@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapData, MapEditorLayerSettings, MapPath } from '../../../app/constants';
+import { GameData, MapEditorLayerSettings, Path } from '../../../app/constants';
 import {
   EditorLayerMode,
   EditorMode,
@@ -10,8 +10,8 @@ import { FlowFieldPreviewData } from './flowFieldPreview';
 import { buildPathEntity, buildPathPointEntity } from './geometry';
 
 interface PathSvgLayerProps {
-  baseMap: MapData;
-  mapPaths: MapPath[];
+  baseData: GameData;
+  mapPaths: Path[];
   showPathRegions: boolean;
   showLanePath: boolean;
   hidePathLines: boolean;

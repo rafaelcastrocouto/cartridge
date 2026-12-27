@@ -1,18 +1,18 @@
 import React from 'react';
-import { MapData, MapPath } from '../../../app/constants';
+import { GameData, Path } from '../../../app/constants';
 import { MapActionRule } from '../../../app/gameActions';
 import { ActionPickTarget, EditorSnapshot } from '../types';
 
 interface ActionsSvgLayerProps {
-  baseMap: MapData;
+  baseData: GameData;
   snapshot: EditorSnapshot;
-  mapPaths: MapPath[];
+  mapPaths: Path[];
   selectedRule: MapActionRule | null;
   pickTarget: ActionPickTarget;
 }
 
 export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
-  baseMap,
+  baseData,
   snapshot,
   mapPaths,
   selectedRule,
@@ -149,7 +149,7 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
       {pickTarget?.kind === 'unit' && (
         <g>
           {(['blue', 'red'] as const).map((team) => {
-            const tw = baseMap.buildings.towers[team];
+            const tw = baseData.buildings.towers[team];
             if (tw.deleted || (snapshot.removedStructureIds ?? []).includes(`tower-${team}`)) {
               return null;
             }
@@ -166,7 +166,7 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
               />
             );
           })}
-          {baseMap.camps
+          {baseData.camps
             .filter((c) => !snapshot.removedCampIds.includes(c.id))
             .map((camp) => (
               <circle

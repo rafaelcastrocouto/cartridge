@@ -8,7 +8,7 @@ import {
   MapAudioSample,
   MapControlBindings,
   MapCustomUnitDef,
-  MapData,
+  GameData,
   MapEditorLayerSettings,
   MapFrameAnimationLibrary,
   MapMirrorAxis,
@@ -25,7 +25,7 @@ import { cloneControlBindings } from '../../../app/keybindings';
 import { cloneGameActionRules, MapActionRule } from '../../../app/gameActions';
 import { resolveGameScripts } from '../../../app/gameScriptsZip';
 import {
-  ensureMapUiScriptEntry,
+  ensureUiScriptEntry,
   MAP_UI_SCRIPT_FILENAME,
   parseGameUiFlowFromScript,
 } from '../../../app/gameUiScripts';
@@ -42,7 +42,7 @@ import {
   extractGameCandidatesFromJsonText,
   getGames,
   ImportedMapCandidate,
-  InGameMapEntry,
+  InGameEntry,
   saveCustomGame,
 } from '../../../app/gameStorage';
 import { normalizeSpriteCollectionManifest } from '../atlas';
@@ -73,7 +73,7 @@ import {
 import { AtlasUndoEntry, ImageUndoEntry, ObjectDragState } from './types';
 
 interface UseMapPersistenceParams {
-  baseMap: MapData;
+  baseData: GameData;
   customSprites: Record<string, string>;
   atlasManifest: SpriteCollectionManifest;
   layerSettings: MapEditorLayerSettings;
@@ -100,7 +100,7 @@ interface UseMapPersistenceParams {
   imageSelectionDragRef: React.MutableRefObject<{ x: number; y: number } | null>;
   selectionDragRef: React.MutableRefObject<SelectionDrag | null>;
   objectDragRef: React.MutableRefObject<ObjectDragState | null>;
-  setBaseMap: React.Dispatch<React.SetStateAction<MapData>>;
+  setBaseMap: React.Dispatch<React.SetStateAction<GameData>>;
   setLayerSettings: React.Dispatch<React.SetStateAction<MapEditorLayerSettings>>;
   setCustomUnits: React.Dispatch<React.SetStateAction<MapCustomUnitDef[]>>;
   setRemovedPaletteUnitIds: React.Dispatch<React.SetStateAction<string[]>>;
@@ -159,20 +159,20 @@ interface UseMapPersistenceParams {
   setPendingConnectSourceId: React.Dispatch<React.SetStateAction<string | null>>;
   setSelectedEntity: React.Dispatch<React.SetStateAction<SelectedMapEntity>>;
   setStatusMessage: React.Dispatch<React.SetStateAction<string>>;
-  setInGameMaps: React.Dispatch<React.SetStateAction<InGameMapEntry[]>>;
+  setInGameMaps: React.Dispatch<React.SetStateAction<InGameEntry[]>>;
   setEditorPanel: React.Dispatch<React.SetStateAction<EditorPanel>>;
   setSaveMapName: React.Dispatch<React.SetStateAction<string>>;
   setSaveMapError: React.Dispatch<React.SetStateAction<string>>;
   setPendingImportFile: React.Dispatch<
     React.SetStateAction<{ fileName: string; candidates: ImportedMapCandidate[] } | null>
   >;
-  onSavedMap?: (savedMap: MapData) => void;
-  onTestMap: (mapData: MapData) => void;
+  onSavedMap?: (savedMap: GameData) => void;
+  onTestMap: (mapData: GameData) => void;
 }
 
 export function useGamePersistence(params: UseMapPersistenceParams) {
   const {
-    baseMap,
+    baseData,
     customSprites,
     atlasManifest,
     layerSettings,
@@ -265,9 +265,9 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
     onTestMap,
   } = params;
 
-  const buildEditedMapData = (): MapData =>
+  const buildEditedMapData = (): GameData =>
     serializeEditedGameData({
-      baseMap,
+      baseData,
       customSprites,
       atlasManifest,
       atlasImageDataUrl: latestAtlasImageDataUrlRef?.current,
@@ -288,7 +288,7 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
       getProceduralObjects: (m, s) => getProceduralGameObjects(m, s, mirrorSymmetry, mirrorAxis),
     });
 
-  const loadMapIntoEditor = (mapData: MapData, status: string) => {
+  const loadMapIntoEditor = (mapData: GameData, status: string) => {
     const hydrated = hydrateEditorGameData(mapData);
     syncHeroConfigsFromGameData(hydrated);
     const loadedCustomUnits = hydrated.customUnits?.map((unit) => ({ ...unit })) ?? [];
@@ -387,7 +387,7 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
       getLiveUiFlowGraph(),
       hydrated.uiFlow ?? scriptParsedUiFlow
     );
-    const loadedScripts = ensureMapUiScriptEntry(loadedScriptsRaw, loadedUiFlow);
+    const loadedScripts = ensureUiScriptEntry(loadedScriptsRaw, loadedUiFlow);
     const loadedEditGame = Boolean(getGameSettings(hydrated).editGame);
     onEditGameChange?.(loadedEditGame);
     setMapScripts(loadedScripts);
@@ -420,23 +420,23 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
 
   const handleOpenInGameMapDialog = () => {
     setInGameMaps(getGames());
-    setEditorPanel('openMap');
+    setEditorPanel('openGame');
   };
 
-  const handleLoadInGameMap = (entry: InGameMapEntry) => {
+  const handleLoadInGame = (entry: InGameEntry) => {
     loadMapIntoEditor(entry.mapData, `Opened game "${entry.mapData.name}".`);
     setEditorPanel(null);
   };
 
-  const handleDeleteInGameCustomMap = (mapId: string, mapName: string) => {
-    const nextMaps = deleteCustomGame(mapId);
+  const handleDeleteInGameCustomMap = (gameId: string, gameName: string) => {
+    const nextMaps = deleteCustomGame(gameId);
     setInGameMaps(nextMaps);
-    setStatusMessage(`Deleted saved game "${mapName}".`);
+    setStatusMessage(`Deleted saved game "${gameName}".`);
   };
 
   const handleOpenSaveMapDialog = () => {
     setInGameMaps(getGames());
-    setSaveMapName(baseMap.name || 'Custom Game');
+    setSaveMapName(baseData.name || 'Custom Game');
     setSaveMapError('');
     setEditorPanel('saveMap');
   };
@@ -444,7 +444,7 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
   const handleConfirmSaveInGame = (event?: React.FormEvent) => {
     event?.preventDefault();
     const edited = buildEditedMapData();
-    const res = saveCustomGame(edited, saveMapName, baseMap.id);
+    const res = saveCustomGame(edited, saveMapName, baseData.id);
     if (!res.ok || !res.savedMap) {
       setSaveMapError(res.error || 'Could not save game.');
       return;
@@ -526,7 +526,7 @@ export function useGamePersistence(params: UseMapPersistenceParams) {
     buildEditedMapData,
     loadMapIntoEditor,
     handleOpenInGameMapDialog,
-    handleLoadInGameMap,
+    handleLoadInGame,
     handleDeleteInGameCustomMap,
     handleOpenSaveMapDialog,
     handleConfirmSaveInGame,

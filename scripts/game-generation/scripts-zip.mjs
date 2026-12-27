@@ -1,4 +1,4 @@
-// Helpers to pack/unpack modular game scripts into MapData.scriptsZip data URLs.
+// Helpers to pack/unpack modular game scripts into GameData.scriptsZip data URLs.
 import fs from 'node:fs';
 import path from 'node:path';
 import JSZip from 'jszip';

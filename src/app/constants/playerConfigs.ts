@@ -1,5 +1,5 @@
 import type { HeroConfig, HeroId } from '../types';
-import type { MapData } from './types';
+import type { GameData } from './types';
 
 function clonePlayerConfig(cfg: HeroConfig): HeroConfig {
   return {
@@ -20,7 +20,7 @@ function clonePlayerConfig(cfg: HeroConfig): HeroConfig {
 export const DEFAULT_PLAYER_CONFIGS: Partial<Record<HeroId, HeroConfig>> = {};
 
 export function resolvePlayerConfigsFromGameData(
-  gameData?: Pick<MapData, 'playerConfigs' | 'heroConfigs'> | null
+  gameData?: Pick<GameData, 'playerConfigs' | 'heroConfigs'> | null
 ): Record<HeroId, HeroConfig> {
   const fromGame = gameData?.playerConfigs ?? gameData?.heroConfigs;
   const resolved = {} as Record<HeroId, HeroConfig>;
@@ -35,7 +35,7 @@ export function resolvePlayerConfigsFromGameData(
 export const PLAYER_CONFIGS: Record<HeroId, HeroConfig> = {} as Record<HeroId, HeroConfig>;
 
 export function syncPlayerConfigsFromGameData(
-  gameData?: Pick<MapData, 'playerConfigs' | 'heroConfigs'> | null
+  gameData?: Pick<GameData, 'playerConfigs' | 'heroConfigs'> | null
 ): void {
   const resolved = resolvePlayerConfigsFromGameData(gameData);
   for (const key of Object.keys(PLAYER_CONFIGS)) {

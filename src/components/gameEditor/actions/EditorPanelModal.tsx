@@ -1,17 +1,17 @@
 import React from 'react';
 import { Save, Trash2, X } from 'lucide-react';
-import { InGameMapEntry } from '../../../app/gameStorage';
+import { InGameEntry } from '../../../app/gameStorage';
 import { EditorPanel } from '../types';
 
 interface EditorPanelModalProps {
   editorPanel: EditorPanel;
   currentMapId: string;
-  inGameMaps: InGameMapEntry[];
+  inGameMaps: InGameEntry[];
   saveMapName: string;
   saveMapError: string;
   onClose: () => void;
-  onLoadInGameMap: (entry: InGameMapEntry) => void;
-  onDeleteInGameMap: (mapId: string, mapName: string) => void;
+  onLoadInGameMap: (entry: InGameEntry) => void;
+  onDeleteInGameMap: (gameId: string, gameName: string) => void;
   onSaveMapNameChange: (name: string) => void;
   onConfirmSaveInGame: (event?: React.FormEvent) => void;
 }
@@ -38,7 +38,7 @@ export const EditorPanelModal: React.FC<EditorPanelModalProps> = ({
       >
         <header className="flex items-center justify-between gap-3 border-b border-[#4d3c2b] pb-2">
           <h2 className="font-rpg-title text-[12px] text-[#fff5db] m-0">
-            {editorPanel === 'openMap' ? 'OPEN GAME' : 'SAVE GAME'}
+            {editorPanel === 'openGame' ? 'OPEN GAME' : 'SAVE GAME'}
           </h2>
           <button
             type="button"
@@ -51,7 +51,7 @@ export const EditorPanelModal: React.FC<EditorPanelModalProps> = ({
           </button>
         </header>
 
-        {editorPanel === 'openMap' && (
+        {editorPanel === 'openGame' && (
           <div className="flex flex-col gap-2">
             <p className="text-[10px] text-[#c7baaa] m-0">
               Choose a built-in or saved game to load into the editor.

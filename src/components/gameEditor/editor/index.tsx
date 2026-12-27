@@ -25,26 +25,35 @@ import {
   FrameAnimationTrack,
   FrameKeyframe,
   FrameTrackProperty,
+  GameTileMap,
   getGamePaths,
   getGameSettings,
   MapAudioSample,
   MapAudioSampleSynthParams,
   MapControlBindings,
   MapCustomUnitDef,
-  MapData,
+  GameData,
   MapEditorLayerSettings,
   MapFrameAnimation,
   MapFrameAnimationLibrary,
   MapMidiInstrument,
   MapMidiSong,
-  MapPath,
+  Path,
   MapPathScatterSettings,
   MapSoundtrack,
   MapTerrainTileLayerSettings,
   MidiQuantizeGrid,
+  TileMapProjection,
   WORLD_TILES_X,
   WORLD_TILES_Y,
 } from '../../../app/constants';
+import {
+  createDefaultTileMap,
+  getActiveTileMapId,
+  getGameTileMaps,
+  syncMapsToUiFlow,
+  syncPrimaryMapFields,
+} from '../../../app/tileMaps';
 import {
   cloneFrameAnimation,
   cloneFrameAnimationLibrary,
@@ -72,7 +81,7 @@ import {
   resolveGameScripts,
 } from '../../../app/gameScriptsZip';
 import {
-  ensureMapUiScriptEntry,
+  ensureUiScriptEntry,
   MAP_UI_SCRIPT_PATH,
   parseGameUiFlowFromScript,
   serializeGameUiFlowToScript,
@@ -80,7 +89,7 @@ import {
 import {
   getGames,
   ImportedMapCandidate,
-  InGameMapEntry,
+  InGameEntry,
 } from '../../../app/gameStorage';
 import { buildNavigationGrid, VectorFlowField } from '../../../app/pathfinding';
 import { dataUrlToArrayBuffer, sfx } from '../../../app/sound';
@@ -267,16 +276,27 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const [spriteRevision, setSpriteRevision] = useState(0);
   useEffect(() => subscribeSpritesUpdated(() => setSpriteRevision((r) => r + 1)), []);
 
-  const [baseMap, setBaseMap] = useState<MapData>(() =>
+  const [baseData, setBaseMap] = useState<GameData>(() =>
     hydrateEditorGameData(initialMap ?? DEFAULT_EDITOR_GAME)
   );
-  const worldCellSize = baseMap.world?.cellSize || CELL_SIZE;
-  const worldTilesX = baseMap.world?.tilesX || WORLD_TILES_X;
-  const worldTilesY = baseMap.world?.tilesY || WORLD_TILES_Y;
+  const [tileMaps, setTileMaps] = useState<GameTileMap[]>(() =>
+    getGameTileMaps(initialMap ?? DEFAULT_EDITOR_GAME)
+  );
+  const [activeTileMapId, setActiveTileMapId] = useState<string>(() =>
+    getActiveTileMapId(initialMap ?? DEFAULT_EDITOR_GAME)
+  );
+  const loadedGameIdRef = useRef<string>((initialMap ?? DEFAULT_EDITOR_GAME).id);
+  const activeTileMap = useMemo(
+    () => tileMaps.find((m) => m.id === activeTileMapId) ?? tileMaps[0],
+    [tileMaps, activeTileMapId]
+  );
+  const worldCellSize = baseData.world?.cellSize || CELL_SIZE;
+  const worldTilesX = baseData.world?.tilesX || WORLD_TILES_X;
+  const worldTilesY = baseData.world?.tilesY || WORLD_TILES_Y;
   const worldWidth = worldTilesX * worldCellSize;
   const worldHeight = worldTilesY * worldCellSize;
-  const mirrorAxis = getGameSettings(baseMap).mirrorAxis;
-  const editGame = Boolean(getGameSettings(baseMap).editGame);
+  const mirrorAxis = getGameSettings(baseData).mirrorAxis;
+  const editGame = Boolean(getGameSettings(baseData).editGame);
 
   const [activeTool, setActiveTool] = useState<EditorToolId>('brush');
   const [unitTab, setUnitTab] = useState<UnitTab>('buildings');
@@ -301,7 +321,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     fileName: string;
     candidates: ImportedMapCandidate[];
   } | null>(null);
-  const [inGameMaps, setInGameMaps] = useState<InGameMapEntry[]>(() => getGames());
+  const [inGameMaps, setInGameMaps] = useState<InGameEntry[]>(() => getGames());
   const [saveMapName, setSaveMapName] = useState('');
   const [saveMapError, setSaveMapError] = useState('');
   const [customUnits, setCustomUnits] = useState<MapCustomUnitDef[]>(
@@ -424,7 +444,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     const raw = resolveGameScripts(initialMap ?? DEFAULT_EDITOR_GAME) ?? {};
     const scriptUi = raw['ui_screens.js'] ? parseGameUiFlowFromScript(raw['ui_screens.js']) : null;
     const mergedUi = mergeShellAndGameUiFlow(getLiveUiFlowGraph(), initialMap?.uiFlow ?? scriptUi);
-    return ensureMapUiScriptEntry(raw, mergedUi);
+    return ensureUiScriptEntry(raw, mergedUi);
   });
   const packedScriptsZipRef = useRef<{ signature: string; zipDataUrl: string | undefined }>({
     signature: '',
@@ -487,10 +507,10 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const activeMapHudContext = useMemo(
     () =>
       resolveGameHudContext(
-        baseMap,
+        baseData,
         uiFlow.screens.find((s) => s.id === 'in_game')
       ),
-    [baseMap, uiFlow.screens]
+    [baseData, uiFlow.screens]
   );
   const uiFlowRef = useRef<UiFlowGraph>(uiFlow);
   uiFlowRef.current = uiFlow;
@@ -727,8 +747,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({ w: 720, h: 520 });
 
   useEffect(() => {
-    onMapNameChange?.(baseMap.name);
-  }, [baseMap.name, onMapNameChange]);
+    onMapNameChange?.(baseData.name);
+  }, [baseData.name, onMapNameChange]);
 
   useEffect(() => {
     if (initialMap?.atlasImageDataUrl) {
@@ -1137,23 +1157,23 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     );
   }, [activeUnitItems, editorMode, selectedLayerKey, unitTab]);
   const proceduralObjects = useMemo(
-    () => getProceduralGameObjects(baseMap, layerSettings, mirrorSymmetry, mirrorAxis),
-    [baseMap, layerSettings, mirrorSymmetry, mirrorAxis]
+    () => getProceduralGameObjects(baseData, layerSettings, mirrorSymmetry, mirrorAxis),
+    [baseData, layerSettings, mirrorSymmetry, mirrorAxis]
   );
 
   const baseStoneCells = useMemo(() => {
     if (layerSettings.tiles.laneDeleted) return [];
     const cells: Array<{ col: number; row: number }> = [];
-    for (let r = 0; r < baseMap.terrain.length; r++) {
-      const rowStr = baseMap.terrain[r];
+    for (let r = 0; r < baseData.terrain.length; r++) {
+      const rowStr = baseData.terrain[r];
       for (let c = 0; c < rowStr.length; c++) {
         if (rowStr[c] === 'l') cells.push({ col: c, row: r });
       }
     }
     return cells;
-  }, [baseMap, layerSettings.tiles.laneDeleted]);
+  }, [baseData, layerSettings.tiles.laneDeleted]);
 
-  const mapPaths = useMemo(() => getGamePaths(baseMap), [baseMap]);
+  const mapPaths = useMemo(() => getGamePaths(baseData), [baseData]);
   const visibleMapPaths = useMemo(
     () => mapPaths.filter((path) => path.visible !== false),
     [mapPaths]
@@ -1247,13 +1267,13 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
 
   const baseDebrisByTile = useMemo(() => {
     const map = new Map<string, string>();
-    for (const fd of baseMap.floorDebris ?? []) {
+    for (const fd of baseData.floorDebris ?? []) {
       const c = Math.max(0, Math.min(worldTilesX - 1, Math.floor(fd.x / worldCellSize)));
       const r = Math.max(0, Math.min(worldTilesY - 1, Math.floor(fd.y / worldCellSize)));
       map.set(`${c},${r}`, fd.kind);
     }
     return map;
-  }, [baseMap.floorDebris, worldTilesX, worldTilesY, worldCellSize]);
+  }, [baseData.floorDebris, worldTilesX, worldTilesY, worldCellSize]);
 
   const effectiveDebrisByTile = useMemo(() => {
     const map = new Map(baseDebrisByTile);
@@ -1289,11 +1309,11 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       targetPt =
         openPath && openPath.points.length > 0
           ? openPath.points[openPath.points.length - 1]
-          : baseMap.lane.end;
+          : baseData.lane.end;
     }
 
     const editedMap = serializeEditedGameData({
-      baseMap,
+      baseData,
       customSprites,
       atlasManifest: mapAtlasManifest,
       layerSettings,
@@ -1312,7 +1332,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     return buildFlowFieldArrowPaths(field, jps);
   }, [
     showFlowArrows,
-    baseMap,
+    baseData,
     customSprites,
     mapAtlasManifest,
     layerSettings,
@@ -1382,7 +1402,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       return null;
     }
     const hits = collectObjectsInSelection({
-      baseMap,
+      baseData,
       snapshot,
       objectLayersVisible,
       effectiveDebrisByTile,
@@ -1399,14 +1419,14 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     editorMode,
     hoverCoords,
     selectionBox,
-    baseMap,
+    baseData,
     snapshot,
     objectLayersVisible,
     effectiveDebrisByTile,
   ]);
 
   const persistence = useGamePersistence({
-    baseMap,
+    baseData,
     customSprites,
     atlasManifest: mapAtlasManifest,
     layerSettings,
@@ -1613,8 +1633,140 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     handleDeleteCollectionSprite: atlasActions.handleDeleteCollectionSprite,
   });
 
+  useEffect(() => {
+    if (baseData.id === loadedGameIdRef.current) return;
+    loadedGameIdRef.current = baseData.id;
+    const nextMaps = getGameTileMaps(baseData);
+    const nextActiveId = getActiveTileMapId(baseData, nextMaps);
+    setTileMaps(nextMaps);
+    setActiveTileMapId(nextActiveId);
+    setUiFlow((prev) => syncMapsToUiFlow(prev, nextMaps));
+  }, [baseData]);
+
+  const flushCurrentTileEdits = (maps: GameTileMap[]): GameTileMap[] =>
+    maps.map((m) =>
+      m.id === activeTileMapId
+        ? {
+            ...m,
+            paintedTiles: { ...snapshot.paintedTiles },
+            paintedDebris: { ...snapshot.paintedDebris },
+            customLayerTiles: Object.fromEntries(
+              Object.entries(snapshot.customLayerTiles).map(([k, v]) => [k, [...v]])
+            ),
+          }
+        : m
+    );
+
+  const commitTileMapsUpdate = (nextMaps: GameTileMap[], nextActiveId: string, syncUi = true) => {
+    setTileMaps(nextMaps);
+    setActiveTileMapId(nextActiveId);
+    setBaseMap((prev) => syncPrimaryMapFields(prev, nextMaps, nextActiveId));
+    if (syncUi) {
+      setUiFlow((prev) => syncMapsToUiFlow(prev, nextMaps));
+    }
+  };
+
+  const handleSelectTileMap = (mapId: string) => {
+    if (mapId === activeTileMapId) return;
+    const flushed = flushCurrentTileEdits(tileMaps);
+    const target = flushed.find((m) => m.id === mapId);
+    if (!target) return;
+    setSelectedTileArea(null);
+    setHoverCoords(null);
+    setSnapshot((prev) => ({
+      ...prev,
+      paintedTiles: { ...(target.paintedTiles ?? {}) },
+      paintedDebris: { ...(target.paintedDebris ?? {}) },
+      customLayerTiles: Object.fromEntries(
+        Object.entries(target.customLayerTiles ?? {}).map(([k, v]) => [k, [...v]])
+      ),
+    }));
+    commitTileMapsUpdate(flushed, mapId, false);
+    setStatusMessage(`Opened map "${target.name}".`);
+  };
+
+  const handleCreateTileMap = (spec: {
+    name: string;
+    projection: TileMapProjection;
+    tilesX: number;
+    tilesY: number;
+  }) => {
+    const flushed = flushCurrentTileEdits(tileMaps);
+    const created = createDefaultTileMap({
+      name: spec.name,
+      projection: spec.projection,
+      tilesX: spec.tilesX,
+      tilesY: spec.tilesY,
+      cellSize: activeTileMap?.cellSize ?? worldCellSize,
+      existing: flushed,
+      templateLegend: activeTileMap?.terrainLegend ?? baseData.terrainLegend,
+    });
+    const nextMaps = [...flushed, created];
+    setSelectedTileArea(null);
+    setHoverCoords(null);
+    setSnapshot((prev) => ({
+      ...prev,
+      paintedTiles: {},
+      paintedDebris: {},
+      customLayerTiles: {},
+    }));
+    commitTileMapsUpdate(nextMaps, created.id, true);
+    setStatusMessage(`Created map "${created.name}".`);
+  };
+
+  const handleRenameTileMap = (mapId: string, name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const flushed = flushCurrentTileEdits(tileMaps);
+    const nextMaps = flushed.map((m) => (m.id === mapId ? { ...m, name: trimmed } : m));
+    commitTileMapsUpdate(nextMaps, activeTileMapId, true);
+    setStatusMessage(`Renamed map to "${trimmed}".`);
+  };
+
+  const handleDeleteTileMap = (mapId: string) => {
+    if (tileMaps.length <= 1) return;
+    const flushed = flushCurrentTileEdits(tileMaps);
+    const target = flushed.find((m) => m.id === mapId);
+    const nextMaps = flushed.filter((m) => m.id !== mapId);
+    const nextActiveId =
+      activeTileMapId === mapId ? nextMaps[0].id : activeTileMapId;
+    if (activeTileMapId === mapId) {
+      const fallback = nextMaps[0];
+      setSelectedTileArea(null);
+      setSnapshot((prev) => ({
+        ...prev,
+        paintedTiles: { ...(fallback.paintedTiles ?? {}) },
+        paintedDebris: { ...(fallback.paintedDebris ?? {}) },
+        customLayerTiles: Object.fromEntries(
+          Object.entries(fallback.customLayerTiles ?? {}).map(([k, v]) => [k, [...v]])
+        ),
+      }));
+    }
+    commitTileMapsUpdate(nextMaps, nextActiveId, true);
+    if (target) {
+      setStatusMessage(`Deleted map "${target.name}".`);
+    }
+  };
+
+  const handleChangeTileMapProjection = (projection: TileMapProjection) => {
+    if (!activeTileMap || activeTileMap.projection === projection) return;
+    const flushed = flushCurrentTileEdits(tileMaps);
+    const nextMaps = flushed.map((m) =>
+      m.id === activeTileMapId
+        ? {
+            ...m,
+            projection,
+            ...(projection === 'dimetric_3_4' && m.wallRows === undefined ? { wallRows: 2 } : {}),
+          }
+        : m
+    );
+    commitTileMapsUpdate(nextMaps, activeTileMapId, true);
+    setStatusMessage(`Set "${activeTileMap.name}" projection to ${projection}.`);
+  };
+
   const canvasActions = useGameCanvasActions({
-    baseMap,
+    baseData,
+    activeTileMap,
     snapshot,
     undoStack,
     redoStack,
@@ -2348,7 +2500,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       return { width: override.drawSize, height: override.drawSize };
     }
     return (
-      baseMap.propDrawSizes[spriteKey] ??
+      baseData.propDrawSizes[spriteKey] ??
       fallback ?? {
         width: item?.drawSize ?? 48,
         height: item?.drawSize ?? 48,
@@ -4520,19 +4672,19 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     const removedStructures = snapshot.removedStructureIds ?? [];
     let coreStructuresCount = 0;
     for (const team of ['blue', 'red'] as const) {
-      if (!baseMap.buildings.fountains[team].deleted && !removedStructures.includes(`fountain-${team}`)) {
+      if (!baseData.buildings.fountains[team].deleted && !removedStructures.includes(`fountain-${team}`)) {
         coreStructuresCount++;
       }
-      if (!baseMap.buildings.forges[team].deleted && !removedStructures.includes(`forge-${team}`)) {
+      if (!baseData.buildings.forges[team].deleted && !removedStructures.includes(`forge-${team}`)) {
         coreStructuresCount++;
       }
-      if (!baseMap.buildings.towers[team].deleted && !removedStructures.includes(`tower-${team}`)) {
+      if (!baseData.buildings.towers[team].deleted && !removedStructures.includes(`tower-${team}`)) {
         coreStructuresCount++;
       }
     }
     let builtInBuildings =
-      baseMap.buildings.landmarks.length - snapshot.removedBuildingIndices.length + coreStructuresCount;
-    (baseMap.obstacles ?? []).forEach((obs, idx) => {
+      baseData.buildings.landmarks.length - snapshot.removedBuildingIndices.length + coreStructuresCount;
+    (baseData.obstacles ?? []).forEach((obs, idx) => {
       if (snapshot.removedObstacleIndices.includes(idx)) return;
       if (
         obs.kind === 'goldMine' ||
@@ -4555,7 +4707,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         (p) => activeUnitItems.find((u) => u.id === p.itemId)?.paletteKind === 'minion'
       ).length;
     const neutralsCount =
-      baseMap.camps.length -
+      baseData.camps.length -
       snapshot.removedCampIds.length +
       snapshot.placedItems.filter((p) => p.paletteKind === 'neutral').length +
       proceduralObjects.filter(
@@ -4575,7 +4727,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       neutrals: neutralsCount,
       buildings: buildingsCount,
     };
-  }, [baseMap, snapshot, effectiveDebrisByTile, proceduralObjects, activeUnitItems]);
+  }, [baseData, snapshot, effectiveDebrisByTile, proceduralObjects, activeUnitItems]);
 
   const canUndo =
     editorMode === 'script'
@@ -4906,7 +5058,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
 
   const handleSyncActiveMapJson = () => {
     const serialized = serializeEditedGameData({
-      baseMap,
+      baseData,
       customSprites,
       atlasManifest: mapAtlasManifest,
       atlasImageDataUrl: latestAtlasImageDataUrlRef.current,
@@ -4953,7 +5105,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setScriptBusyLabel('zip');
     try {
       const blob = await scriptStore.exportProjectZipBlob();
-      const safeName = (baseMap.name || '2dmoba-project')
+      const safeName = (baseData.name || '2dmoba-project')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
@@ -4974,7 +5126,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       const packedZip =
         getPackedScriptsZip(mapScripts) ?? (await packScriptsZipDataUrl(mapScripts));
       const serialized = serializeEditedGameData({
-        baseMap,
+        baseData,
         customSprites,
         atlasManifest: mapAtlasManifest,
         atlasImageDataUrl: latestAtlasImageDataUrlRef.current,
@@ -5071,7 +5223,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       >
         <EditorHeaderToolbar
           icons={icons}
-          baseMap={baseMap}
+          baseData={baseData}
           worldTilesX={worldTilesX}
           worldTilesY={worldTilesY}
           worldWidth={worldWidth}
@@ -5198,7 +5350,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             stonePreviewId={stonePreviewId}
             grassAutoCenterId={grassAutoCenterId}
             pathPreviewId={pathPreviewId}
-            baseMap={baseMap}
+            baseData={baseData}
+            activeTileMap={activeTileMap}
             autotileSets={autotileSets}
             baseStoneCells={baseStoneCells}
             snapshot={snapshot}
@@ -5482,7 +5635,15 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             editGame={editGame}
             editorMode={editorMode}
             activeTool={activeTool}
-            baseMap={baseMap}
+            baseData={baseData}
+            tileMaps={tileMaps}
+            activeTileMap={activeTileMap}
+            activeTileMapId={activeTileMapId}
+            onSelectTileMap={handleSelectTileMap}
+            onCreateTileMap={handleCreateTileMap}
+            onRenameTileMap={handleRenameTileMap}
+            onDeleteTileMap={handleDeleteTileMap}
+            onChangeTileMapProjection={handleChangeTileMapProjection}
             snapshot={snapshot}
             worldCellSize={worldCellSize}
             worldWidth={worldWidth}
@@ -5559,7 +5720,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             onSetSelectedSpriteKeys={imageActions.handleSetSelectedSpriteKeys}
             onCreateCollectionSprite={atlasActions.handleCreateCollectionSprite}
             onDeleteCollectionSprites={atlasActions.handleDeleteCollectionSprites}
-            onCopyGameSpritesToMap={atlasActions.handleCopyGameSpritesToMap}
+            onCopyGameSpritesToMap={atlasActions.handleCopySpritesToGame}
             onRenameAtlasSprite={atlasActions.handleRenameAtlasSprite}
             onChangeAtlasSpritesCategory={atlasActions.handleChangeAtlasSpritesCategory}
             onFlipBatchHorizontal={imageActions.handleFlipBatchHorizontal}
@@ -5948,12 +6109,12 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
 
         <EditorPanelModal
           editorPanel={editorPanel}
-          currentMapId={baseMap.id}
+          currentMapId={baseData.id}
           inGameMaps={inGameMaps}
           saveMapName={saveMapName}
           saveMapError={saveMapError}
           onClose={() => setEditorPanel(null)}
-          onLoadInGameMap={persistence.handleLoadInGameMap}
+          onLoadInGameMap={persistence.handleLoadInGame}
           onDeleteInGameMap={persistence.handleDeleteInGameCustomMap}
           onSaveMapNameChange={(name) => {
             setSaveMapName(name);
@@ -5978,7 +6139,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         {editorPanel === 'mapSettings' && (
           <GameSettingsModal
             open
-            baseMap={baseMap}
+            baseData={baseData}
             sprites={editGame ? combinedAtlasSprites : mapAtlasManifest.sprites}
             customSprites={customSprites}
             onClose={() => setEditorPanel(null)}

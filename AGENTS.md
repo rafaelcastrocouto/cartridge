@@ -28,7 +28,7 @@ Follow the game editor workflow when building a new game:
 3. **Frames to Animate Sprites** — Define keyframe animation tracks (`frameAnimations`) for idle bounces, blinks, interactions, and FX.
 4. **Use Tiles to Build World** — Author ground, walls, roads, and room floors using compact ASCII `terrain`/`props`/`debris` grids and `customLayers`.
 5. **Place Objects (Draggable / Interactive)** — Register units/props in `customUnits` and place starting entities in `proceduralObjects` with touch-friendly hit targets and z-ordering.
-6. **Actions for Rewards** — Wire declarative `MapData.actions` rules for coins, stars, hearts, unlocks, and feedback messages.
+6. **Actions for Rewards** — Wire declarative `GameData.actions` rules for coins, stars, hearts, unlocks, and feedback messages.
 7. **Audio and Music** — Populate editable `audioSamples` (synth SFX) and looping `soundtrack` songs (MIDI mode) matching the game's mood.
 
 ## Art Direction

@@ -152,7 +152,7 @@ function singleFileBuildPlugin(): Plugin {
  * import/download, while runtime hydration in `src/app/constants/gameState.ts`
  * re-attaches the single shared inlined PNG URL.
  */
-function dedupeBuiltInMapAtlasesPlugin(): Plugin {
+function dedupeBuiltInAtlasesPlugin(): Plugin {
   const gamesDir = path.resolve(rootDir, 'games') + path.sep;
   const assetsDir = path.resolve(rootDir, 'assets');
   const assetShaToFile = new Map<string, string>();
@@ -221,7 +221,7 @@ export default defineConfig(({command}) => {
       __APP_VERSION__: JSON.stringify(appVersion),
     },
     plugins: [
-      dedupeBuiltInMapAtlasesPlugin(),
+      dedupeBuiltInAtlasesPlugin(),
       react(),
       tailwindcss(),
       singleFileDevPlugin(),

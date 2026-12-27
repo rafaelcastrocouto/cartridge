@@ -24,7 +24,7 @@ import { cloneUiFlowGraph } from '../uiFlow';
 import { getGamePaths } from './gridEncoding';
 import { syncPlayerConfigsFromGameData } from './playerConfigs';
 import { syncShopItemsFromGameData } from './shopItems';
-import type { MapData, MapEditorLayerSettings, MapGameSettings, MapUnitOverride } from './types';
+import type { GameData, MapEditorLayerSettings, MapGameSettings, MapUnitOverride } from './types';
 
 export const DEFAULT_MAP_SETTINGS: MapGameSettings = {
   gameSpeedMultiplier: 1.0,
@@ -51,7 +51,7 @@ export const DEFAULT_MAP_SETTINGS: MapGameSettings = {
   editGame: false,
 };
 
-export function getGameSettings(mapData: Pick<MapData, 'settings'> = MAP_DATA): MapGameSettings {
+export function getGameSettings(mapData: Pick<GameData, 'settings'> = MAP_DATA): MapGameSettings {
   const raw = mapData?.settings;
   if (!raw) return { ...DEFAULT_MAP_SETTINGS };
   return {
@@ -141,53 +141,53 @@ const standaloneOverrideMaps =
   typeof window !== 'undefined'
     ? (
         window as unknown as {
-          __2DMOBA_STANDALONE_MAPS__?: { defaultMap?: MapData; emptyMap?: MapData };
+          __2DMOBA_STANDALONE_MAPS__?: { defaultMap?: GameData; emptyMap?: GameData };
         }
       ).__2DMOBA_STANDALONE_MAPS__
     : undefined;
 
-function hydrateBuiltInAtlas(source: MapData, fallbackUrl: string): MapData {
-  const copy = JSON.parse(JSON.stringify(source)) as MapData;
+function hydrateBuiltInAtlas(source: GameData, fallbackUrl: string): GameData {
+  const copy = JSON.parse(JSON.stringify(source)) as GameData;
   if (!copy.atlasImageDataUrl && fallbackUrl.startsWith('data:image/png;base64,')) {
     copy.atlasImageDataUrl = fallbackUrl;
   }
   return copy;
 }
 
-const initialMobaGameSource = standaloneOverrideMaps?.defaultMap ?? (rawMobaGameData as unknown as MapData);
-const initialEmptyGameSource = standaloneOverrideMaps?.emptyMap ?? (rawEmptyGameData as unknown as MapData);
+const initialMobaGameSource = standaloneOverrideMaps?.defaultMap ?? (rawMobaGameData as unknown as GameData);
+const initialEmptyGameSource = standaloneOverrideMaps?.emptyMap ?? (rawEmptyGameData as unknown as GameData);
 
-export const DEFAULT_MAP_DATA: MapData = hydrateBuiltInAtlas(
+export const DEFAULT_MAP_DATA: GameData = hydrateBuiltInAtlas(
   initialMobaGameSource,
   mobaSpriteCollectionUrl
 );
-export const RTS_MAP_DATA: MapData = hydrateBuiltInAtlas(
-  rawRtsGameData as unknown as MapData,
+export const RTS_MAP_DATA: GameData = hydrateBuiltInAtlas(
+  rawRtsGameData as unknown as GameData,
   rtsSpriteCollectionUrl
 );
-export const TD_MAP_DATA: MapData = hydrateBuiltInAtlas(
-  rawTdGameData as unknown as MapData,
+export const TD_MAP_DATA: GameData = hydrateBuiltInAtlas(
+  rawTdGameData as unknown as GameData,
   tdSpriteCollectionUrl
 );
-export const CHESS_MAP_DATA: MapData = JSON.parse(
+export const CHESS_MAP_DATA: GameData = JSON.parse(
   JSON.stringify(rawChessGameData)
-) as MapData;
-export const TETRO_MAP_DATA: MapData = hydrateBuiltInAtlas(
-  rawTetroGameData as unknown as MapData,
+) as GameData;
+export const TETRO_MAP_DATA: GameData = hydrateBuiltInAtlas(
+  rawTetroGameData as unknown as GameData,
   tetroSpriteCollectionUrl
 );
-export const LIFE_SIM_MAP_DATA: MapData = hydrateBuiltInAtlas(
-  rawLifeSimGameData as unknown as MapData,
+export const LIFE_SIM_MAP_DATA: GameData = hydrateBuiltInAtlas(
+  rawLifeSimGameData as unknown as GameData,
   lifeSpriteCollectionUrl
 );
-export const EMPTY_MAP_DATA: MapData = hydrateBuiltInAtlas(
+export const EMPTY_MAP_DATA: GameData = hydrateBuiltInAtlas(
   initialEmptyGameSource,
   emptySpriteCollectionUrl
 );
 
-export const DEFAULT_EDITOR_GAME: MapData = EMPTY_MAP_DATA;
+export const DEFAULT_EDITOR_GAME: GameData = EMPTY_MAP_DATA;
 
-export const BUILT_IN_MAPS: MapData[] = [
+export const BUILT_IN_MAPS: GameData[] = [
   EMPTY_MAP_DATA,
   DEFAULT_MAP_DATA,
   RTS_MAP_DATA,
@@ -197,7 +197,7 @@ export const BUILT_IN_MAPS: MapData[] = [
   LIFE_SIM_MAP_DATA,
 ];
 
-export const BUILT_IN_MAP_FILES: Record<string, MapData> = {
+export const BUILT_IN_MAP_FILES: Record<string, GameData> = {
   'games/chess/chess.json': CHESS_MAP_DATA,
   'games/empty/empty.json': EMPTY_MAP_DATA,
   'games/life-sim/life-sim.json': LIFE_SIM_MAP_DATA,
@@ -222,7 +222,7 @@ export let CLOSED_REGIONS_CHECK = false;
 export let CLOSED_REGIONS_TRIGGER_CHECK = false;
 
 export function computeClosedRegionFlags(
-  mapData: Pick<MapData, 'paths' | 'actions'>
+  mapData: Pick<GameData, 'paths' | 'actions'>
 ): {
   closedRegions: boolean;
   closedRegionsCheck: boolean;
@@ -237,7 +237,7 @@ export function computeClosedRegionFlags(
   return { closedRegions, closedRegionsCheck, closedRegionsTriggerCheck };
 }
 
-export function syncClosedRegionFlags(mapData: MapData = MAP_DATA): {
+export function syncClosedRegionFlags(mapData: GameData = MAP_DATA): {
   closedRegions: boolean;
   closedRegionsCheck: boolean;
   closedRegionsTriggerCheck: boolean;
@@ -300,15 +300,15 @@ export let GOLD_MINE_BONUS_XP = INITIAL_SETTINGS.goldMineBonusXp;
 
 export const JUNGLE_CAMPS = MAP_DATA.camps;
 
-export function cloneGameData(source: MapData): MapData {
-  const copy = JSON.parse(JSON.stringify(source)) as MapData;
+export function cloneGameData(source: GameData): GameData {
+  const copy = JSON.parse(JSON.stringify(source)) as GameData;
   if (copy.buildings && 'centerPlaza' in copy.buildings) {
     delete (copy.buildings as unknown as Record<string, unknown>).centerPlaza;
   }
   return copy;
 }
 
-export function applyGameData(next: MapData): void {
+export function applyGameData(next: GameData): void {
   const nextSettings = getGameSettings(next);
   MAP_DATA.id = next.id;
   MAP_DATA.name = next.name;
@@ -426,15 +426,15 @@ export function applyGameData(next: MapData): void {
     : undefined;
   MAP_DATA.actions = next.actions ? cloneGameActionRules(next.actions) : undefined;
   MAP_DATA.audioSamples = next.audioSamples
-    ? (JSON.parse(JSON.stringify(next.audioSamples)) as MapData['audioSamples'])
+    ? (JSON.parse(JSON.stringify(next.audioSamples)) as GameData['audioSamples'])
     : undefined;
   sfx.registerGameSamples(MAP_DATA.audioSamples);
   MAP_DATA.soundtrack = next.soundtrack
-    ? (JSON.parse(JSON.stringify(next.soundtrack)) as MapData['soundtrack'])
+    ? (JSON.parse(JSON.stringify(next.soundtrack)) as GameData['soundtrack'])
     : undefined;
   sfx.setSoundtrack(MAP_DATA.soundtrack);
   MAP_DATA.frameAnimations = next.frameAnimations
-    ? (JSON.parse(JSON.stringify(next.frameAnimations)) as MapData['frameAnimations'])
+    ? (JSON.parse(JSON.stringify(next.frameAnimations)) as GameData['frameAnimations'])
     : undefined;
   MAP_DATA.scriptsZip =
     typeof next.scriptsZip === 'string' && next.scriptsZip.length > 0
@@ -443,18 +443,18 @@ export function applyGameData(next: MapData): void {
   MAP_DATA.scripts = next.scripts ? cloneGameScripts(next.scripts) : undefined;
   MAP_DATA.uiFlow = next.uiFlow ? cloneUiFlowGraph(next.uiFlow) : undefined;
   MAP_DATA.controlBindings = next.controlBindings
-    ? (JSON.parse(JSON.stringify(next.controlBindings)) as MapData['controlBindings'])
+    ? (JSON.parse(JSON.stringify(next.controlBindings)) as GameData['controlBindings'])
     : undefined;
   MAP_DATA.data = next.data
-    ? (JSON.parse(JSON.stringify(next.data)) as MapData['data'])
+    ? (JSON.parse(JSON.stringify(next.data)) as GameData['data'])
     : undefined;
   const resolvedPlayers = next.playerConfigs ?? next.heroConfigs;
   MAP_DATA.playerConfigs = resolvedPlayers
-    ? (JSON.parse(JSON.stringify(resolvedPlayers)) as MapData['playerConfigs'])
+    ? (JSON.parse(JSON.stringify(resolvedPlayers)) as GameData['playerConfigs'])
     : undefined;
   delete MAP_DATA.heroConfigs;
   MAP_DATA.shopItems = next.shopItems
-    ? (JSON.parse(JSON.stringify(next.shopItems)) as MapData['shopItems'])
+    ? (JSON.parse(JSON.stringify(next.shopItems)) as GameData['shopItems'])
     : undefined;
   const mergedCreeps = next.unitsTemplate?.creeps ?? next.creepTemplates;
   const mergedMinions = next.unitsTemplate?.minions ?? next.minionTemplates;
@@ -465,7 +465,7 @@ export function applyGameData(next: MapData): void {
             ...(mergedCreeps ? { creeps: mergedCreeps } : {}),
             ...(mergedMinions ? { minions: mergedMinions } : {}),
           })
-        ) as MapData['unitsTemplate'])
+        ) as GameData['unitsTemplate'])
       : undefined;
   delete MAP_DATA.creepTemplates;
   delete MAP_DATA.minionTemplates;

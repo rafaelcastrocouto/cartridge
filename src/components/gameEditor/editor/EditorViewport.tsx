@@ -5,19 +5,26 @@ import {
   CustomTileLayerDef,
   FrameKeyframe,
   FrameTrackProperty,
+  GameTileMap,
   MapAudioSample,
   MapAudioSampleSynthParams,
   MapControlBindings,
-  MapData,
+  GameData,
   MapEditorLayerSettings,
   MapFrameAnimation,
   MapMidiSong,
   MapMirrorAxis,
-  MapPath,
+  Path,
   MidiQuantizeGrid,
   ProceduralMapObject,
 } from '../../../app/constants';
 import { MapActionRule } from '../../../app/gameActions';
+import {
+  getProjectionBounds,
+  getTileDiamondPoints,
+  getTileRect,
+  gridCornerToScreen,
+} from '../../../app/tileProjection';
 import { UiDomElementDef, UiFlowGraph, UiScreenNodeDef } from '../../../app/uiFlow';
 import { ActionsSvgLayer } from '../actions';
 import { AtlasViewport } from '../atlas';
@@ -69,7 +76,7 @@ interface EditorViewportProps {
   editorMode: EditorMode;
   editGame?: boolean;
   selectedLayerMode: EditorLayerMode;
-  selectedPathObj: MapPath | null;
+  selectedPathObj: Path | null;
   pickTarget: ActionPickTarget;
   activeBrush: PaletteItem;
   selectedImageSprite: SpriteSheetEntry | undefined;
@@ -119,13 +126,14 @@ interface EditorViewportProps {
   stonePreviewId: string;
   grassAutoCenterId: string;
   pathPreviewId: string | undefined;
-  baseMap: MapData;
+  baseData: GameData;
+  activeTileMap?: GameTileMap;
   autotileSets: AutotileSetDef[];
   baseStoneCells: Array<{ col: number; row: number }>;
   snapshot: EditorSnapshot;
   paintedTileEntries: [string, string][];
   paintedDebrisEntries: [string, string][];
-  mapPaths: MapPath[];
+  mapPaths: Path[];
   selectedPathId: string | null;
   hoveredPathTarget: { pathId: string | null; pointId: string | null };
   hoveredObject: SelectedMapEntity | null;
@@ -412,7 +420,8 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
   stonePreviewId,
   grassAutoCenterId,
   pathPreviewId,
-  baseMap,
+  baseData,
+  activeTileMap,
   autotileSets,
   baseStoneCells,
   snapshot,
@@ -1335,16 +1344,43 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                     }
                   />
                 </div>
-              ) : (
+              ) : (() => {
+                const tileProjection = activeTileMap?.projection ?? 'orthogonal';
+                const isProjectedTilesView =
+                  editorMode === 'tiles' && tileProjection !== 'orthogonal';
+                const pTilesX = activeTileMap?.tilesX ?? worldTilesX;
+                const pTilesY = activeTileMap?.tilesY ?? worldTilesY;
+                const pCell = activeTileMap?.cellSize ?? worldCellSize;
+                const pWallRows = activeTileMap?.wallRows ?? 0;
+                const projBounds = isProjectedTilesView
+                  ? getProjectionBounds(pTilesX, pTilesY, pCell, tileProjection, pWallRows)
+                  : null;
+                const svgViewW = projBounds ? projBounds.width : worldWidth;
+                const svgViewH = projBounds ? projBounds.height : worldHeight;
+                const baseFitScale =
+                  projBounds && viewportSize.w > 0 && viewportSize.h > 0
+                    ? Math.min(
+                        Math.max(200, viewportSize.w - 32) / Math.max(1, svgViewW),
+                        Math.max(200, viewportSize.h - 32) / Math.max(1, svgViewH)
+                      )
+                    : 1;
+                const svgDisplayW = projBounds
+                  ? Math.max(120, Math.round(svgViewW * baseFitScale * zoom))
+                  : displayW;
+                const svgDisplayH = projBounds
+                  ? Math.max(120, Math.round(svgViewH * baseFitScale * zoom))
+                  : displayH;
+
+                return (
               <div
                 style={{
-                  width: `${displayW}px`,
-                  height: `${displayH}px`,
+                  width: `${svgDisplayW}px`,
+                  height: `${svgDisplayH}px`,
                 }}
                 className="flex-none shrink-0 m-auto relative shadow-[0_0_0_2px_#6d4d38]"
               >
                 <svg
-                  viewBox={`0 0 ${worldWidth} ${worldHeight}`}
+                  viewBox={`0 0 ${svgViewW} ${svgViewH}`}
                   role="img"
                   aria-label="2DMOBA editor canvas"
                   onPointerDown={onCanvasPointerDown}
@@ -1427,7 +1463,8 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                   </defs>
 
                   <TilesSvgLayer
-                    baseMap={baseMap}
+                    baseData={baseData}
+                    activeMap={editorMode === 'tiles' ? activeTileMap : undefined}
                     autotileSets={autotileSets}
                     customSprites={customSprites}
                     layersVisible={layersVisible}
@@ -1442,8 +1479,9 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                     paintedDebrisEntries={paintedDebrisEntries}
                   />
 
+                  {!isProjectedTilesView && (
                   <PathSvgLayer
-                    baseMap={baseMap}
+                    baseData={baseData}
                     mapPaths={mapPaths}
                     showPathRegions={showPathRegions}
                     showLanePath={showLanePath}
@@ -1464,8 +1502,43 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                     isBoxSelected={isBoxSelected}
                     onSelectMapObject={onSelectMapObject}
                   />
+                  )}
 
                   {showGrid && (layersVisible.terrain || layersVisible.terrainLane) && (
+                    projBounds ? (
+                      <g opacity={0.34} pointerEvents="none">
+                        {Array.from({ length: pTilesX + 1 }, (_, i) => {
+                          const a = gridCornerToScreen(i, 0, projBounds, tileProjection);
+                          const b = gridCornerToScreen(i, pTilesY, projBounds, tileProjection);
+                          return (
+                            <line
+                              key={`pgx-${i}`}
+                              x1={a.x}
+                              y1={a.y}
+                              x2={b.x}
+                              y2={b.y}
+                              stroke={i % 5 === 0 ? '#f6d887' : '#ffffff'}
+                              strokeWidth={i % 5 === 0 ? 2 : 1}
+                            />
+                          );
+                        })}
+                        {Array.from({ length: pTilesY + 1 }, (_, j) => {
+                          const a = gridCornerToScreen(0, j, projBounds, tileProjection);
+                          const b = gridCornerToScreen(pTilesX, j, projBounds, tileProjection);
+                          return (
+                            <line
+                              key={`pgy-${j}`}
+                              x1={a.x}
+                              y1={a.y}
+                              x2={b.x}
+                              y2={b.y}
+                              stroke={j % 5 === 0 ? '#f6d887' : '#ffffff'}
+                              strokeWidth={j % 5 === 0 ? 2 : 1}
+                            />
+                          );
+                        })}
+                      </g>
+                    ) : (
                     <g opacity={0.28} pointerEvents="none">
                       {Array.from({ length: worldTilesX + 1 }, (_, i) => (
                         <line
@@ -1490,6 +1563,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                         />
                       ))}
                     </g>
+                    )
                   )}
 
                   {mirrorSymmetry &&
@@ -1508,8 +1582,9 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                       />
                     ))}
 
+                  {!isProjectedTilesView && (
                   <ObjectsSvgLayer
-                    baseMap={baseMap}
+                    baseData={baseData}
                     snapshot={snapshot}
                     objectLayersVisible={objectLayersVisible}
                     activeTool={activeTool}
@@ -1523,10 +1598,11 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                     isBoxSelected={isBoxSelected}
                     onSelectMapObject={onSelectMapObject}
                   />
+                  )}
 
                   {editorMode === 'actions' && (
                     <ActionsSvgLayer
-                      baseMap={baseMap}
+                      baseData={baseData}
                       snapshot={snapshot}
                       mapPaths={mapPaths}
                       selectedRule={selectedRule}
@@ -1566,17 +1642,51 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                   ))}
 
                   {editorMode === 'tiles' && selectedTileArea && (
-                    <rect
-                      x={selectedTileArea.col1 * worldCellSize}
-                      y={selectedTileArea.row1 * worldCellSize}
-                      width={(selectedTileArea.col2 - selectedTileArea.col1 + 1) * worldCellSize}
-                      height={(selectedTileArea.row2 - selectedTileArea.row1 + 1) * worldCellSize}
-                      fill="rgba(56, 189, 248, 0.18)"
-                      stroke="#38bdf8"
-                      strokeWidth={6}
-                      strokeDasharray="18 10"
-                      pointerEvents="none"
-                    />
+                    projBounds && tileProjection === 'isometric_2_1' ? (
+                      <polygon
+                        points={[
+                          gridCornerToScreen(selectedTileArea.col1, selectedTileArea.row1, projBounds, tileProjection),
+                          gridCornerToScreen(selectedTileArea.col2 + 1, selectedTileArea.row1, projBounds, tileProjection),
+                          gridCornerToScreen(selectedTileArea.col2 + 1, selectedTileArea.row2 + 1, projBounds, tileProjection),
+                          gridCornerToScreen(selectedTileArea.col1, selectedTileArea.row2 + 1, projBounds, tileProjection),
+                        ]
+                          .map((p) => `${p.x},${p.y}`)
+                          .join(' ')}
+                        fill="rgba(56, 189, 248, 0.18)"
+                        stroke="#38bdf8"
+                        strokeWidth={3}
+                        strokeDasharray="10 6"
+                        pointerEvents="none"
+                      />
+                    ) : projBounds ? (() => {
+                      const tl = getTileRect(selectedTileArea.col1, selectedTileArea.row1, projBounds, tileProjection);
+                      const br = getTileRect(selectedTileArea.col2, selectedTileArea.row2, projBounds, tileProjection);
+                      return (
+                        <rect
+                          x={tl.x}
+                          y={tl.y}
+                          width={br.x + br.width - tl.x}
+                          height={br.y + br.height - tl.y}
+                          fill="rgba(56, 189, 248, 0.18)"
+                          stroke="#38bdf8"
+                          strokeWidth={3}
+                          strokeDasharray="10 6"
+                          pointerEvents="none"
+                        />
+                      );
+                    })() : (
+                      <rect
+                        x={selectedTileArea.col1 * worldCellSize}
+                        y={selectedTileArea.row1 * worldCellSize}
+                        width={(selectedTileArea.col2 - selectedTileArea.col1 + 1) * worldCellSize}
+                        height={(selectedTileArea.row2 - selectedTileArea.row1 + 1) * worldCellSize}
+                        fill="rgba(56, 189, 248, 0.18)"
+                        stroke="#38bdf8"
+                        strokeWidth={6}
+                        strokeDasharray="18 10"
+                        pointerEvents="none"
+                      />
+                    )
                   )}
 
                   {selectionBox && (
@@ -1594,24 +1704,57 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                   )}
 
                   {hoverCoords && (activeTool !== 'select' || editorMode === 'tiles') && (
-                    <rect
-                      x={hoverCoords.col * worldCellSize}
-                      y={hoverCoords.row * worldCellSize}
-                      width={worldCellSize}
-                      height={worldCellSize}
-                      fill={
-                        activeTool === 'eraser'
-                          ? 'rgba(239, 68, 68, 0.25)'
-                          : 'rgba(253, 224, 71, 0.22)'
-                      }
-                      stroke={activeTool === 'eraser' ? '#f87171' : '#fde047'}
-                      strokeWidth={4}
-                      pointerEvents="none"
-                    />
+                    projBounds && tileProjection === 'isometric_2_1' ? (
+                      <polygon
+                        points={getTileDiamondPoints(hoverCoords.col, hoverCoords.row, projBounds, tileProjection)}
+                        fill={
+                          activeTool === 'eraser'
+                            ? 'rgba(239, 68, 68, 0.25)'
+                            : 'rgba(253, 224, 71, 0.22)'
+                        }
+                        stroke={activeTool === 'eraser' ? '#f87171' : '#fde047'}
+                        strokeWidth={2.5}
+                        pointerEvents="none"
+                      />
+                    ) : projBounds ? (() => {
+                      const r = getTileRect(hoverCoords.col, hoverCoords.row, projBounds, tileProjection);
+                      return (
+                        <rect
+                          x={r.x}
+                          y={r.y}
+                          width={r.width}
+                          height={r.height}
+                          fill={
+                            activeTool === 'eraser'
+                              ? 'rgba(239, 68, 68, 0.25)'
+                              : 'rgba(253, 224, 71, 0.22)'
+                          }
+                          stroke={activeTool === 'eraser' ? '#f87171' : '#fde047'}
+                          strokeWidth={2.5}
+                          pointerEvents="none"
+                        />
+                      );
+                    })() : (
+                      <rect
+                        x={hoverCoords.col * worldCellSize}
+                        y={hoverCoords.row * worldCellSize}
+                        width={worldCellSize}
+                        height={worldCellSize}
+                        fill={
+                          activeTool === 'eraser'
+                            ? 'rgba(239, 68, 68, 0.25)'
+                            : 'rgba(253, 224, 71, 0.22)'
+                        }
+                        stroke={activeTool === 'eraser' ? '#f87171' : '#fde047'}
+                        strokeWidth={4}
+                        pointerEvents="none"
+                      />
+                    )
                   )}
                 </svg>
               </div>
-              )}
+                );
+              })()}
             </div>
           )}
         </div>

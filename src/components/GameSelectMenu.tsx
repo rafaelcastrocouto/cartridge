@@ -1,10 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { Trash2, Upload } from 'lucide-react';
-import { MapData } from '../app/constants';
+import { GameData } from '../app/constants';
 import {
   extractGameCandidatesFromJsonText,
   ImportedMapCandidate,
-  InGameMapEntry,
+  InGameEntry,
 } from '../app/gameStorage';
 import { resolveUiElementOverride } from '../app/uiDomRuntime';
 import { UiScreenNodeDef } from '../app/uiFlow';
@@ -14,16 +14,16 @@ import { GamePreview } from './GamePreview';
 
 interface GameSelectMenuProps {
   screenNode?: UiScreenNodeDef;
-  maps: InGameMapEntry[];
+  maps: InGameEntry[];
   selectedMapId: string;
-  onSelectMap: (mapId: string) => void;
-  onImportMaps?: (maps: MapData[]) => {
+  onSelectMap: (gameId: string) => void;
+  onImportMaps?: (maps: GameData[]) => {
     ok: boolean;
     importedCount?: number;
     lastSavedName?: string;
     error?: string;
   };
-  onDeleteCustomMap?: (mapId: string) => void;
+  onDeleteCustomMap?: (gameId: string) => void;
   onBack: () => void;
   onContinue: () => void;
 }

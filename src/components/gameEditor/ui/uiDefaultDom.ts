@@ -1,4 +1,4 @@
-import type { MapControlBindings, MapData } from '../../../app/constants/types';
+import type { MapControlBindings, GameData } from '../../../app/constants/types';
 import {
   formatGamepadButton,
   formatKeyLabel,
@@ -25,8 +25,8 @@ export interface MapHudBoxDef {
 }
 
 export interface MapHudContext {
-  mapId?: string;
-  mapName?: string;
+  gameId?: string;
+  gameName?: string;
   modeTitle?: string;
   statusText?: string;
   layout: 'hero' | 'command' | 'minimal';
@@ -63,7 +63,7 @@ function isValidHudBoxDef(raw: unknown): raw is MapHudBoxDef {
 }
 
 export function resolveGameHudContext(
-  mapData?: MapData | null,
+  mapData?: GameData | null,
   inGameScreen?: UiScreenNodeDef | null
 ): MapHudContext {
   const params = inGameScreen?.params ?? {};
@@ -177,8 +177,8 @@ export function resolveGameHudContext(
   }));
 
   return {
-    mapId: mapData?.id,
-    mapName: mapData?.name,
+    gameId: mapData?.id,
+    gameName: mapData?.name,
     modeTitle,
     statusText,
     layout,
@@ -295,7 +295,7 @@ function createCommandHudDomElements(ctx: MapHudContext): UiDomElementDef[] {
           onClickSignal: 'pause_pressed',
         }),
         el('el_hud_cmd_title', 'span', 'font-rpg-title text-[10.5px] text-[#ffe9b3] whitespace-nowrap', {
-          text: ctx.modeTitle || ctx.mapName || 'Command HUD',
+          text: ctx.modeTitle || ctx.gameName || 'Command HUD',
         }),
         el('el_hud_cmd_resources', 'div', 'flex items-center gap-1.5 text-[10px] font-rpg-num', {
           label: 'Resources',
@@ -414,7 +414,7 @@ function createMinimalHudDomElements(ctx: MapHudContext): UiDomElementDef[] {
       onClickSignal: 'pause_pressed',
     }),
     el('el_hud_min_title', 'span', 'font-rpg-title text-[10.5px] text-[#ffe9b3] whitespace-nowrap', {
-      text: ctx.modeTitle || ctx.mapName || 'Game',
+      text: ctx.modeTitle || ctx.gameName || 'Game',
     }),
   ];
 
@@ -577,7 +577,7 @@ export function createDefaultScreenDomElements(
                       {
                         label: 'Editor Button',
                         text: 'Editor',
-                        onClickSignal: 'map_editor_pressed',
+                        onClickSignal: 'editor_pressed',
                       }
                     ),
                     el(
@@ -598,7 +598,7 @@ export function createDefaultScreenDomElements(
         ),
       ];
 
-    case 'choose_map':
+    case 'choose_game':
       return [
         el('el_map_window', 'section', 'rpg-window w-[760px] max-w-full p-5 flex flex-col gap-4 mx-auto', {
           label: 'Choose Game Window',
@@ -1871,7 +1871,7 @@ export function createDefaultScreenDomElements(
         }),
       ];
 
-    case 'map_editor':
+    case 'editor':
       return [
         el('el_editor_shell', 'section', 'rpg-window w-full max-w-[780px] p-3 flex flex-col gap-2.5 mx-auto', {
           label: 'Editor Shell',

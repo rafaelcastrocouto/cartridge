@@ -1,5 +1,5 @@
 import type { FloorDebris, Obstacle } from '../types';
-import type { DebrisLegendEntry, MapData, MapPath, MapPattern, PropsLegendEntry } from './types';
+import type { DebrisLegendEntry, GameData, Path, MapPattern, PropsLegendEntry } from './types';
 import { CELL_SIZE } from './gameState';
 
 export const DEFAULT_PROPS_LEGEND: PropsLegendEntry[] = [
@@ -54,7 +54,7 @@ function findNearestEmptyGridCell(
   return null;
 }
 
-export function getGameObstacles(mapData: MapData): (Obstacle & { blocksPathfinding: boolean })[] {
+export function getGameObstacles(mapData: GameData): (Obstacle & { blocksPathfinding: boolean })[] {
   if (Array.isArray(mapData.props) && Array.isArray(mapData.propsLegend)) {
     const cellSize = mapData.world?.cellSize || CELL_SIZE;
     const byChar = new Map(mapData.propsLegend.map((entry) => [entry.character, entry] as const));
@@ -80,7 +80,7 @@ export function getGameObstacles(mapData: MapData): (Obstacle & { blocksPathfind
   return (mapData.obstacles ?? []).map((o) => ({ ...o }));
 }
 
-export function getGameDebris(mapData: MapData): FloorDebris[] {
+export function getGameDebris(mapData: GameData): FloorDebris[] {
   if (Array.isArray(mapData.debris) && Array.isArray(mapData.debrisLegend)) {
     const cellSize = mapData.world?.cellSize || CELL_SIZE;
     const byChar = new Map(mapData.debrisLegend.map((entry) => [entry.character, entry] as const));
@@ -105,7 +105,7 @@ export function getGameDebris(mapData: MapData): FloorDebris[] {
   return (mapData.floorDebris ?? []).map((d) => ({ ...d }));
 }
 
-export function getGamePaths(mapData: MapData): MapPath[] {
+export function getGamePaths(mapData: GameData): Path[] {
   if (Array.isArray(mapData.paths)) {
     return mapData.paths.map((path) => ({
       id: path.id,

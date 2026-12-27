@@ -19,7 +19,7 @@
         "new_game_pressed",
         "quick_play_pressed",
         "load_game_pressed",
-        "map_editor_pressed",
+        "editor_pressed",
         "options_pressed"
       ],
       "methods": [
@@ -33,7 +33,7 @@
       }
     },
     {
-      "id": "choose_map",
+      "id": "choose_game",
       "label": "Choose Game",
       "category": "menu",
       "scope": "game",
@@ -161,7 +161,7 @@
       }
     },
     {
-      "id": "map_editor",
+      "id": "editor",
       "label": "Editor",
       "category": "editor",
       "scope": "game",
@@ -215,7 +215,7 @@
       }
     },
     {
-      "id": "map_settings_modal",
+      "id": "settings_modal",
       "label": "Game Settings Modal",
       "category": "modal",
       "scope": "game",
@@ -239,7 +239,7 @@
       }
     },
     {
-      "id": "map_import_picker_modal",
+      "id": "import_picker_modal",
       "label": "Game Import Picker Modal",
       "category": "modal",
       "scope": "game",
@@ -268,7 +268,7 @@
       "id": "conn-start-choosemap",
       "sourceId": "start_menu",
       "signal": "new_game_pressed",
-      "targetId": "choose_map",
+      "targetId": "choose_game",
       "method": "open_screen",
       "enabled": true
     },
@@ -298,8 +298,8 @@
     {
       "id": "conn-start-editor",
       "sourceId": "start_menu",
-      "signal": "map_editor_pressed",
-      "targetId": "map_editor",
+      "signal": "editor_pressed",
+      "targetId": "editor",
       "method": "open_editor",
       "enabled": true
     },
@@ -313,7 +313,7 @@
     },
     {
       "id": "conn-choosemap-back",
-      "sourceId": "choose_map",
+      "sourceId": "choose_game",
       "signal": "back_pressed",
       "targetId": "start_menu",
       "method": "return_to_menu",
@@ -321,9 +321,9 @@
     },
     {
       "id": "conn-choosemap-import",
-      "sourceId": "choose_map",
+      "sourceId": "choose_game",
       "signal": "import_pressed",
-      "targetId": "map_import_picker_modal",
+      "targetId": "import_picker_modal",
       "method": "open_modal",
       "enabled": true
     },
@@ -362,7 +362,7 @@
     },
     {
       "id": "conn-editor-test",
-      "sourceId": "map_editor",
+      "sourceId": "editor",
       "signal": "test_map_pressed",
       "targetId": "in_game",
       "method": "start_match",
@@ -370,7 +370,7 @@
     },
     {
       "id": "conn-editor-back",
-      "sourceId": "map_editor",
+      "sourceId": "editor",
       "signal": "back_pressed",
       "targetId": "start_menu",
       "method": "return_to_menu",
@@ -378,7 +378,7 @@
     },
     {
       "id": "conn-editor-opensave",
-      "sourceId": "map_editor",
+      "sourceId": "editor",
       "signal": "open_map_pressed",
       "targetId": "editor_open_save_modal",
       "method": "open_modal",
@@ -386,17 +386,17 @@
     },
     {
       "id": "conn-editor-settings",
-      "sourceId": "map_editor",
+      "sourceId": "editor",
       "signal": "settings_pressed",
-      "targetId": "map_settings_modal",
+      "targetId": "settings_modal",
       "method": "open_modal",
       "enabled": true
     },
     {
       "id": "conn-editor-import",
-      "sourceId": "map_editor",
+      "sourceId": "editor",
       "signal": "import_file_selected",
-      "targetId": "map_import_picker_modal",
+      "targetId": "import_picker_modal",
       "method": "open_modal",
       "enabled": true
     }

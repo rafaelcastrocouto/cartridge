@@ -89,7 +89,7 @@ export function parseGameUiFlowFromScript(code: string): UiFlowGraph | null {
   }
 }
 
-export function ensureMapUiScriptEntry(
+export function ensureUiScriptEntry(
   scripts: Record<string, string> | undefined,
   uiFlow: UiFlowGraph
 ): Record<string, string> {

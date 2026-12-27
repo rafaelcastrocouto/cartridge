@@ -1,12 +1,12 @@
 import {
   MapActionType,
-  MapConditionType,
-  MapTriggerType,
+  ConditionType,
+  TriggerType,
   RuleUnitKindFilter,
 } from '../../../app/gameActions';
 
-export const TRIGGER_LABELS: Array<[MapTriggerType, string]> = [
-  ['map_start', 'Map starts'],
+export const TRIGGER_LABELS: Array<[TriggerType, string]> = [
+  ['game_start', 'Map starts'],
   ['hero_respawn_ready', 'Hero respawn ready'],
   ['interval', 'Every N seconds'],
   ['unit_spawned', 'Unit spawned'],
@@ -18,7 +18,7 @@ export const TRIGGER_LABELS: Array<[MapTriggerType, string]> = [
   ['tick', 'Continuous tick'],
 ];
 
-export const CONDITION_LABELS: Array<[MapConditionType, string]> = [
+export const CONDITION_LABELS: Array<[ConditionType, string]> = [
   ['always', 'Always'],
   ['team_is', 'Team matches'],
   ['unit_matches', 'Unit matches'],

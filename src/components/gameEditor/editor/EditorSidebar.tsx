@@ -10,21 +10,23 @@ import {
 import {
   CustomTileLayerDef,
   FrameKeyframe,
+  GameTileMap,
   MapAudioSample,
   MapAudioSampleSynthParams,
   MapControlBindings,
-  MapData,
+  GameData,
   MapEditorLayerSettings,
   MapFrameAnimation,
   MapFrameAnimationLibrary,
   MapMidiInstrument,
   MapMidiSong,
-  MapPath,
+  Path,
   MapPathScatterSettings,
   MapSoundtrack,
   MapTerrainTileLayerSettings,
   MidiQuantizeGrid,
   ProceduralMapObject,
+  TileMapProjection,
 } from '../../../app/constants';
 import {
   FrameAnimationsBox,
@@ -102,6 +104,7 @@ import {
   getDefaultTileKindFromGame,
   TilesLayerOptions,
   TilesLayersBox,
+  TilesMapsBox,
   TilesPalettePanel,
 } from '../tiles';
 import {
@@ -141,7 +144,7 @@ interface EditorSidebarProps {
   editorMode: EditorMode;
   editGame?: boolean;
   activeTool: EditorToolId;
-  baseMap: MapData;
+  baseData: GameData;
   snapshot: EditorSnapshot;
   worldCellSize: number;
   worldWidth: number;
@@ -177,8 +180,8 @@ interface EditorSidebarProps {
   mapActions: MapActionRule[];
   pickTarget: ActionPickTarget;
   selectedPathId: string | null;
-  selectedPathObj: MapPath | null;
-  mapPaths: MapPath[];
+  selectedPathObj: Path | null;
+  mapPaths: Path[];
   snapPathsToGrid: boolean;
   showLanePath: boolean;
   hidePathLines: boolean;
@@ -188,6 +191,9 @@ interface EditorSidebarProps {
   layerSettings: MapEditorLayerSettings;
   layersVisible: Record<LayerKey, boolean>;
   selectedTileLayerId: string;
+  tileMaps?: GameTileMap[];
+  activeTileMap?: GameTileMap;
+  activeTileMapId?: string;
   customTileLayers: CustomTileLayerDef[];
   baseStoneCells: Array<{ col: number; row: number }>;
   activeTileLayerName: string;
@@ -255,8 +261,8 @@ interface EditorSidebarProps {
     placedId: string,
     config: ParticleEmitterConfig | undefined
   ) => void;
-  onSelectPathLine: (path: MapPath) => void;
-  onSelectPathPoint: (path: MapPath, pointIndex: number) => void;
+  onSelectPathLine: (path: Path) => void;
+  onSelectPathPoint: (path: Path, pointIndex: number) => void;
   onUpdateSelectedProperty: (
     property: 'x' | 'y' | 'blocksPathfinding',
     value: number | boolean
@@ -284,6 +290,16 @@ interface EditorSidebarProps {
   onCreateTileLayer: (name: string) => void;
   onRenameTileLayer: (layerId: string, name: string) => void;
   onDeleteCustomTileLayer: (layerId: string) => void;
+  onSelectTileMap?: (mapId: string) => void;
+  onCreateTileMap?: (spec: {
+    name: string;
+    projection: TileMapProjection;
+    tilesX: number;
+    tilesY: number;
+  }) => void;
+  onRenameTileMap?: (mapId: string, name: string) => void;
+  onDeleteTileMap?: (mapId: string) => void;
+  onChangeTileMapProjection?: (projection: TileMapProjection) => void;
   onTogglePathVisibility: (pathId: string) => void;
   onRenamePath: (pathId: string, name: string) => void;
   onCreatePath: () => void;
@@ -482,7 +498,15 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   editorMode,
   editGame = false,
   activeTool,
-  baseMap,
+  baseData,
+  tileMaps,
+  activeTileMap,
+  activeTileMapId,
+  onSelectTileMap,
+  onCreateTileMap,
+  onRenameTileMap,
+  onDeleteTileMap,
+  onChangeTileMapProjection,
   snapshot,
   worldCellSize,
   worldWidth,
@@ -939,7 +963,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                   value={
                     (selectedEntity.id && snapshot.paintedTiles[selectedEntity.id]) ??
                     getDefaultTileKindFromGame(
-                      baseMap,
+                      baseData,
                       Number(selectedEntity.id?.split(',')[0] ?? 0),
                       Number(selectedEntity.id?.split(',')[1] ?? 0)
                     )
@@ -1110,6 +1134,17 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
           onAddLayer={onAddImageLayer}
           onDeleteLayer={onDeleteImageLayer}
           onMergeVisible={onMergeVisibleImageLayers}
+        />
+      )}
+
+      {editorMode === 'tiles' && tileMaps && activeTileMapId && onSelectTileMap && onCreateTileMap && onRenameTileMap && onDeleteTileMap && (
+        <TilesMapsBox
+          maps={tileMaps}
+          activeMapId={activeTileMapId}
+          onSelectMap={onSelectTileMap}
+          onCreateMap={onCreateTileMap}
+          onRenameMap={onRenameTileMap}
+          onDeleteMap={onDeleteTileMap}
         />
       )}
 
@@ -1342,6 +1377,9 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             activeLayerName={activeTileLayerName}
             activeTerrainSettings={activeTileLayerSettings}
             autotileSets={autotileSets}
+            activeMapName={activeTileMap?.name}
+            activeMapProjection={activeTileMap?.projection}
+            onChangeMapProjection={onChangeTileMapProjection}
             onRenameLayer={onRenameTileLayer}
             onUpdateTerrainSettings={onUpdateTerrainSettings}
           />

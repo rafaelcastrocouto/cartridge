@@ -24,7 +24,7 @@ import {
   HERO_CONFIGS,
   HERO_RADIUS,
   MAP_DATA,
-  type MapPath,
+  type Path,
   MINION_RADIUS,
   RED_FOUNTAIN,
 } from '../constants';
@@ -33,7 +33,7 @@ import {
   type MapActionDef,
   type MapActionRule,
   type MapConditionDef,
-  type MapTriggerType,
+  type TriggerType,
   type RuleUnitKindFilter,
 } from '../gameActions';
 import { clamp, dist } from '../pathfinding';
@@ -142,7 +142,7 @@ export function updateGoldMines(
 }
 
 type CachedRegionInfo = {
-  path: MapPath;
+  path: Path;
   minX: number;
   maxX: number;
   minY: number;
@@ -481,7 +481,7 @@ function matchesTargetRef(unit: CombatEntity | undefined, targetRef?: string): b
 
 export function dispatchActionTrigger(
   engine: EngineInternals,
-  eventType: MapTriggerType,
+  eventType: TriggerType,
   ctx: ActionTriggerContext
 ): void {
   for (const rule of getActiveActionRules()) {
@@ -895,17 +895,17 @@ function executeDestroyUnitAction(
   // Also support destroying static map obstacles, landmarks, or gold mines picked on the editor canvas
   const refX = action.x;
   const refY = action.y;
-  let mapChanged = false;
+  let gameChanged = false;
   if (action.targetRef?.startsWith('building:') || action.targetRef?.startsWith('landmark:')) {
     const idx = Number(action.targetRef.split(':')[1]);
     if (Number.isInteger(idx) && MAP_DATA.buildings.landmarks[idx]) {
       const target = MAP_DATA.buildings.landmarks[idx];
       engine.spawnBurst(target.x, target.y, '#fbbf24', 14);
       MAP_DATA.buildings.landmarks.splice(idx, 1);
-      mapChanged = true;
+      gameChanged = true;
     }
   }
-  if (!mapChanged && typeof refX === 'number' && typeof refY === 'number') {
+  if (!gameChanged && typeof refX === 'number' && typeof refY === 'number') {
     const mineIdx = engine.goldMines.findIndex((m) => dist(m.x, m.y, refX, refY) <= 56);
     if (mineIdx >= 0) {
       const mine = engine.goldMines[mineIdx];
@@ -917,18 +917,18 @@ function executeDestroyUnitAction(
           (obs) => !(obs.kind === 'goldMine' && dist(obs.x, obs.y, refX, refY) <= 56)
         );
       }
-      mapChanged = true;
+      gameChanged = true;
     } else if (MAP_DATA.obstacles) {
       const obsIdx = MAP_DATA.obstacles.findIndex((obs) => dist(obs.x, obs.y, refX, refY) <= 56);
       if (obsIdx >= 0) {
         const obs = MAP_DATA.obstacles[obsIdx];
         engine.spawnBurst(obs.x, obs.y, '#cbd5e1', 12);
         MAP_DATA.obstacles.splice(obsIdx, 1);
-        mapChanged = true;
+        gameChanged = true;
       }
     }
   }
-  if (mapChanged) {
+  if (gameChanged) {
     engine.rebuildGame();
   }
 }
@@ -1042,7 +1042,7 @@ export function spawnWaveFromAction(engine: EngineInternals, action?: MapActionD
     ? allPaths.find((p) => p.id === action.pathId)
     : undefined;
   const lanePaths = engine.getLanePaths();
-  const lanesToSpawn: Array<MapPath | undefined> = explicitPath
+  const lanesToSpawn: Array<Path | undefined> = explicitPath
     ? [explicitPath]
     : lanePaths.length > 0
       ? lanePaths

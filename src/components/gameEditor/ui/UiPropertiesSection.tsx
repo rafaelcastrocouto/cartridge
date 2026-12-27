@@ -12,8 +12,8 @@ import {
   normalizeControlBindings,
 } from '../../../app/keybindings';
 import {
-  CustomMapOptionDef,
-  CustomMapOptionType,
+  CustomOptionDef,
+  CustomOptionType,
   DEFAULT_UI_FLOW_DATA,
   findDomElementById,
   getUiScreenScope,
@@ -1293,7 +1293,7 @@ export const UiPropertiesSection: React.FC<UiPropertiesSectionProps> = ({
                     const existing = s.customOptions ?? [];
                     let idx = existing.length + 1;
                     while (existing.some((o) => o.id === `option_${idx}`)) idx++;
-                    const nextOpt: CustomMapOptionDef = {
+                    const nextOpt: CustomOptionDef = {
                       id: `option_${idx}`,
                       label: `Custom Option ${idx}`,
                       type: 'boolean',
@@ -1315,7 +1315,7 @@ export const UiPropertiesSection: React.FC<UiPropertiesSectionProps> = ({
             ) : (
               <div className="flex flex-col gap-1.5 max-h-60 overflow-y-auto pr-0.5">
                 {(selectedScreen.customOptions ?? []).map((opt, optIdx) => {
-                  const updateOpt = (patch: Partial<CustomMapOptionDef>) =>
+                  const updateOpt = (patch: Partial<CustomOptionDef>) =>
                     onUpdateScreen(selectedScreen.id, (s) => {
                       const list = [...(s.customOptions ?? [])];
                       const cur = list[optIdx];
@@ -1345,7 +1345,7 @@ export const UiPropertiesSection: React.FC<UiPropertiesSectionProps> = ({
                         <select
                           value={opt.type}
                           onChange={(e) => {
-                            const nextType = e.target.value as CustomMapOptionType;
+                            const nextType = e.target.value as CustomOptionType;
                             if (nextType === 'boolean') {
                               updateOpt({
                                 type: 'boolean',

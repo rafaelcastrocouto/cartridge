@@ -4,27 +4,27 @@ import {
   CELL_SIZE,
   getGameObstacles,
   getGamePaths,
-  MapData,
+  GameData,
   WORLD_TILES_X,
   WORLD_TILES_Y,
 } from '../app/constants';
 import { getSpriteDataUrl } from '../app/sprites';
 
-const BUILT_IN_MAP_IDS = new Set(BUILT_IN_MAPS.map((m) => m.id));
+const BUILT_IN_GAME_IDS = new Set(BUILT_IN_MAPS.map((m) => m.id));
 const ATLAS_THUMB_CACHE = new Map<string, string>();
 
-export const MAP_PREVIEW_WIDTH = 330;
-export const MAP_PREVIEW_HEIGHT = 186;
+export const PREVIEW_WIDTH = 330;
+export const PREVIEW_HEIGHT = 186;
 
-export function isBuiltInGameId(mapId: string): boolean {
-  return BUILT_IN_MAP_IDS.has(mapId);
+export function isBuiltInGameId(gameId: string): boolean {
+  return BUILT_IN_GAME_IDS.has(gameId);
 }
 
 /**
  * Returns a sanitized sprite collection key for storing a map's thumbnail image.
  */
-export function getDefaultGameThumbSpriteKey(mapId: string): string {
-  const slug = mapId
+export function getDefaultGameThumbSpriteKey(gameId: string): string {
+  const slug = gameId
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/g, '-')
@@ -38,9 +38,9 @@ export function getDefaultGameThumbSpriteKey(mapId: string): string {
  * regenerated on the fly during rendering.
  */
 export function generateGamePreviewDataUrl(
-  mapData: MapData,
-  width: number = MAP_PREVIEW_WIDTH,
-  height: number = MAP_PREVIEW_HEIGHT
+  mapData: GameData,
+  width: number = PREVIEW_WIDTH,
+  height: number = PREVIEW_HEIGHT
 ): string {
   if (typeof document === 'undefined') return '';
   const canvas = document.createElement('canvas');
@@ -202,7 +202,7 @@ export function generateGamePreviewDataUrl(
 }
 
 interface GamePreviewProps {
-  mapData: MapData;
+  mapData: GameData;
   className?: string;
 }
 

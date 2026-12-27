@@ -3,8 +3,8 @@ import {
   CELL_SIZE,
   cloneGameData,
   getGamePaths,
-  MapData,
-  MapPath,
+  GameData,
+  Path,
   MapPathScatterSettings,
   WORLD_HEIGHT,
   WORLD_TILES_X,
@@ -121,13 +121,13 @@ export function snapCoordToTileCenter(
 
 export function collectAllEntitiesInObjectLayer(params: {
   layer: ObjectLayerKey;
-  baseMap: MapData;
+  baseData: GameData;
   snapshot: EditorSnapshot;
   effectiveDebrisByTile: Map<string, string>;
   objectOverrides: Record<string, ObjectOverride>;
   allPaletteItems: PaletteItem[];
 }): SelectedMapEntity[] {
-  const { layer, baseMap, snapshot, effectiveDebrisByTile, allPaletteItems } = params;
+  const { layer, baseData, snapshot, effectiveDebrisByTile, allPaletteItems } = params;
   const result: SelectedMapEntity[] = [];
 
   if (layer === 'debris') {
@@ -156,7 +156,7 @@ export function collectAllEntitiesInObjectLayer(params: {
   }
 
   if (layer === 'props' || layer === 'buildings') {
-    (baseMap.obstacles ?? []).forEach((obs, index) => {
+    (baseData.obstacles ?? []).forEach((obs, index) => {
       if (snapshot.removedObstacleIndices.includes(index)) return;
       const isMine = obs.kind === 'goldMine';
       const isBuilding = obs.kind.startsWith('building') || obs.kind === 'forgeBuilding';
@@ -181,7 +181,7 @@ export function collectAllEntitiesInObjectLayer(params: {
   }
 
   if (layer === 'buildings') {
-    baseMap.buildings.landmarks.forEach((building, index) => {
+    baseData.buildings.landmarks.forEach((building, index) => {
       if (snapshot.removedBuildingIndices.includes(index)) return;
       const isMine = building.kind === 'goldMine';
       const spriteKey =
@@ -212,21 +212,21 @@ export function collectAllEntitiesInObjectLayer(params: {
           id: `fountain-${team}`,
           title: `${teamLabel} Fountain`,
           kind: 'Citadel Spawn',
-          point: baseMap.buildings.fountains[team],
+          point: baseData.buildings.fountains[team],
           spriteKey: `fountain${team}`,
         },
         {
           id: `forge-${team}`,
           title: `${teamLabel} Forge`,
           kind: 'Item Shop',
-          point: baseMap.buildings.forges[team],
+          point: baseData.buildings.forges[team],
           spriteKey: `forge${team}`,
         },
         {
           id: `tower-${team}`,
           title: `${teamLabel} Tower`,
           kind: 'Defense Turret',
-          point: baseMap.buildings.towers[team],
+          point: baseData.buildings.towers[team],
           spriteKey: `tower${team}`,
         },
       ];
@@ -250,7 +250,7 @@ export function collectAllEntitiesInObjectLayer(params: {
   }
 
   if (layer === 'neutrals') {
-    baseMap.camps.forEach((camp) => {
+    baseData.camps.forEach((camp) => {
       if (snapshot.removedCampIds.includes(camp.id)) return;
       result.push({
         id: camp.id,
@@ -388,14 +388,14 @@ export function serializeEntitiesToClipboardItems(params: {
 }
 
 export function copyTilesFromGame(params: {
-  baseMap: MapData;
+  baseData: GameData;
   snapshot: EditorSnapshot;
   selectedTileLayerId: string;
   selectedTileArea: TileArea | null;
 }): Extract<EditorClipboardData, { mode: 'tiles' }> | null {
-  const { baseMap, snapshot, selectedTileLayerId, selectedTileArea } = params;
-  const worldTilesX = baseMap.world?.tilesX || WORLD_TILES_X;
-  const worldTilesY = baseMap.world?.tilesY || WORLD_TILES_Y;
+  const { baseData, snapshot, selectedTileLayerId, selectedTileArea } = params;
+  const worldTilesX = baseData.world?.tilesX || WORLD_TILES_X;
+  const worldTilesY = baseData.world?.tilesY || WORLD_TILES_Y;
   const isCustomLayer =
     selectedTileLayerId !== 'grass' && selectedTileLayerId !== 'lane';
 
@@ -425,7 +425,7 @@ export function copyTilesFromGame(params: {
         for (let c = col1; c <= col2; c++) {
           const key = `${c},${r}`;
           const tileId =
-            snapshot.paintedTiles[key] ?? getDefaultTileKindFromGame(baseMap, c, r);
+            snapshot.paintedTiles[key] ?? getDefaultTileKindFromGame(baseData, c, r);
           const isLane = tileId.startsWith('stone');
           cells.push({
             dc: c - col1,
@@ -471,7 +471,7 @@ export function copyTilesFromGame(params: {
       for (let c = 0; c < worldTilesX; c++) {
         const key = `${c},${r}`;
         const tileId =
-          snapshot.paintedTiles[key] ?? getDefaultTileKindFromGame(baseMap, c, r);
+          snapshot.paintedTiles[key] ?? getDefaultTileKindFromGame(baseData, c, r);
         const isLane = tileId.startsWith('stone');
         if (isLane === wantLane) {
           rawCoords.push({
@@ -516,14 +516,14 @@ export function copyTilesFromGame(params: {
 }
 
 export function cutTilesFromSnapshot(params: {
-  baseMap: MapData;
+  baseData: GameData;
   snapshot: EditorSnapshot;
   selectedTileLayerId: string;
   selectedTileArea: TileArea | null;
 }): { next: EditorSnapshot; removedCount: number } {
-  const { baseMap, snapshot, selectedTileLayerId, selectedTileArea } = params;
-  const worldTilesX = baseMap.world?.tilesX || WORLD_TILES_X;
-  const worldTilesY = baseMap.world?.tilesY || WORLD_TILES_Y;
+  const { baseData, snapshot, selectedTileLayerId, selectedTileArea } = params;
+  const worldTilesX = baseData.world?.tilesX || WORLD_TILES_X;
+  const worldTilesY = baseData.world?.tilesY || WORLD_TILES_Y;
   const next = cloneSnapshot(snapshot);
   const isCustomLayer =
     selectedTileLayerId !== 'grass' && selectedTileLayerId !== 'lane';
@@ -562,7 +562,7 @@ export function cutTilesFromSnapshot(params: {
   for (let r = row1; r <= row2; r++) {
     for (let c = col1; c <= col2; c++) {
       const key = `${c},${r}`;
-      const current = next.paintedTiles[key] ?? getDefaultTileKindFromGame(baseMap, c, r);
+      const current = next.paintedTiles[key] ?? getDefaultTileKindFromGame(baseData, c, r);
       const isLane = current.startsWith('stone');
       if (selectedTileLayerId === 'lane') {
         if (isLane) {
@@ -655,7 +655,7 @@ export function pasteTilesToSnapshot(params: {
 }
 
 export function copyPathsFromSelection(params: {
-  mapPaths: MapPath[];
+  mapPaths: Path[];
   selectedPathId: string | null;
   selectedEntity: SelectedMapEntity;
   boxSelectedEntities: SelectedMapEntity[];
@@ -776,10 +776,10 @@ export function copyPathsFromSelection(params: {
 
 export function pastePathFromClipboard(params: {
   clipboard: Extract<EditorClipboardData, { mode: 'paths' }>;
-  existingPaths: MapPath[];
+  existingPaths: Path[];
   snapPathsToGrid: boolean;
   world?: { cellSize?: number; tilesX?: number; tilesY?: number };
-}): MapPath {
+}): Path {
   const { clipboard, existingPaths, snapPathsToGrid, world } = params;
   const cellSize = world?.cellSize || CELL_SIZE;
   const tilesX = world?.tilesX || WORLD_TILES_X;
@@ -841,12 +841,12 @@ export function computeImageRegionFromBox(box: ImageBox): {
 }
 
 export function applyCutPathFromBaseGame(params: {
-  baseMap: MapData;
+  baseData: GameData;
   pointRefsToCut: Array<{ pathId: string; pointIndex: number }>;
   wholePathIdToCut: string | null;
-}): { nextBaseMap: MapData; cutCount: number } {
-  const { baseMap, pointRefsToCut, wholePathIdToCut } = params;
-  const next = cloneGameData(baseMap);
+}): { nextBaseMap: GameData; cutCount: number } {
+  const { baseData, pointRefsToCut, wholePathIdToCut } = params;
+  const next = cloneGameData(baseData);
   const currentPaths = getGamePaths(next);
 
   if (wholePathIdToCut) {

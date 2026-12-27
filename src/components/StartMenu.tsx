@@ -16,7 +16,7 @@ interface StartMenuProps {
   onToggleUiTheme?: () => void;
   onNewGame: () => void;
   onLoadGame: () => void;
-  onOpenMapEditor: () => void;
+  onOpenEditor: () => void;
   onOpenOptions: () => void;
   onQuickPlay: () => void;
 }
@@ -31,7 +31,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({
   onToggleUiTheme,
   onNewGame,
   onLoadGame,
-  onOpenMapEditor,
+  onOpenEditor,
   onOpenOptions,
   onQuickPlay,
 }) => {
@@ -81,11 +81,11 @@ export const StartMenu: React.FC<StartMenuProps> = ({
     signal: 'load_game_pressed',
     defaultAction: onLoadGame,
   });
-  const mapEditorBtn = resolveUiElementOverride(screenNode, 'el_start_btn_map_editor', {
+  const EditorBtn = resolveUiElementOverride(screenNode, 'el_start_btn_map_editor', {
     className: 'start-menu-action rpg-btn w-full px-5 py-3 text-[12px] whitespace-nowrap',
     text: 'Editor',
-    signal: 'map_editor_pressed',
-    defaultAction: onOpenMapEditor,
+    signal: 'editor_pressed',
+    defaultAction: onOpenEditor,
   });
   const optionsBtn = resolveUiElementOverride(screenNode, 'el_start_btn_options', {
     className: 'start-menu-action rpg-btn w-full px-5 py-3 text-[12px] whitespace-nowrap',
@@ -232,13 +232,13 @@ export const StartMenu: React.FC<StartMenuProps> = ({
               {loadGameBtn.text}
             </button>
           )}
-          {mapEditorBtn.visible && (
+          {EditorBtn.visible && (
             <button
               type="button"
-              onClick={mapEditorBtn.onClick}
-              className={mapEditorBtn.className}
+              onClick={EditorBtn.onClick}
+              className={EditorBtn.className}
             >
-              {mapEditorBtn.text}
+              {EditorBtn.text}
             </button>
           )}
           {optionsBtn.visible && (

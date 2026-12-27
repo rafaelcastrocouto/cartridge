@@ -1,6 +1,6 @@
 import {
   CELL_SIZE,
-  MapData,
+  GameData,
   MapEditorLayerSettings,
   MapMirrorAxis,
   MapPattern,
@@ -24,7 +24,7 @@ export interface TileArea {
   row2: number;
 }
 
-export function getDefaultTileKindFromGame(mapData: MapData, col: number, row: number): string {
+export function getDefaultTileKindFromGame(mapData: GameData, col: number, row: number): string {
   if (mapData.editorLayers?.tiles?.laneDeleted) return 'grass0';
   const line = mapData.terrain[row];
   const ch = line ? line[col] : 'g';
@@ -54,17 +54,17 @@ export function pickTerrainVariantSprite(
 }
 
 export function buildInspectedTileEntity(params: {
-  baseMap: MapData;
+  baseData: GameData;
   snapshot: EditorSnapshot;
   effectiveDebrisByTile: Map<string, string>;
   layerSettings: MapEditorLayerSettings;
   col: number;
   row: number;
 }): { entity: SelectedMapEntity; tileId: string } {
-  const { baseMap, snapshot, effectiveDebrisByTile, layerSettings, col, row } = params;
-  const cellSize = baseMap.world?.cellSize || CELL_SIZE;
+  const { baseData, snapshot, effectiveDebrisByTile, layerSettings, col, row } = params;
+  const cellSize = baseData.world?.cellSize || CELL_SIZE;
   const key = `${col},${row}`;
-  const tileId = snapshot.paintedTiles[key] ?? getDefaultTileKindFromGame(baseMap, col, row);
+  const tileId = snapshot.paintedTiles[key] ?? getDefaultTileKindFromGame(baseData, col, row);
   const debrisId = effectiveDebrisByTile.get(key);
   const isLane = tileId.startsWith('stone');
   const layerCfg = isLane ? layerSettings.tiles.lane : layerSettings.tiles.grass;
@@ -181,7 +181,7 @@ export function paintTileSnapshot(params: {
 }
 
 export function floodFillTileSnapshot(params: {
-  baseMap: MapData;
+  baseData: GameData;
   snapshot: EditorSnapshot;
   startCol: number;
   startRow: number;
@@ -194,7 +194,7 @@ export function floodFillTileSnapshot(params: {
   worldTilesY?: number;
 }): { next: EditorSnapshot | null; filledCount: number } {
   const {
-    baseMap,
+    baseData,
     snapshot,
     startCol,
     startRow,
@@ -203,8 +203,8 @@ export function floodFillTileSnapshot(params: {
     activeBrush,
     mirrorSymmetry,
     mirrorAxis = 'diagonal_point',
-    worldTilesX = baseMap.world?.tilesX || WORLD_TILES_X,
-    worldTilesY = baseMap.world?.tilesY || WORLD_TILES_Y,
+    worldTilesX = baseData.world?.tilesX || WORLD_TILES_X,
+    worldTilesY = baseData.world?.tilesY || WORLD_TILES_Y,
   } = params;
   const startKey = `${startCol},${startRow}`;
   const isCustomTileLayer =
@@ -219,7 +219,7 @@ export function floodFillTileSnapshot(params: {
       return { next: null, filledCount: 0 };
     }
     const targetKind =
-      snapshot.paintedTiles[startKey] ?? getDefaultTileKindFromGame(baseMap, startCol, startRow);
+      snapshot.paintedTiles[startKey] ?? getDefaultTileKindFromGame(baseData, startCol, startRow);
     const visited = new Set<string>();
     const queue: Array<[number, number]> = [[startCol, startRow]];
     let filledCount = 0;
@@ -231,7 +231,7 @@ export function floodFillTileSnapshot(params: {
       if (visited.has(k)) continue;
       visited.add(k);
       if (layerSet.has(k)) continue;
-      const currentKind = next.paintedTiles[k] ?? getDefaultTileKindFromGame(baseMap, c, r);
+      const currentKind = next.paintedTiles[k] ?? getDefaultTileKindFromGame(baseData, c, r);
       if (currentKind !== targetKind) continue;
 
       layerSet.add(k);
@@ -250,7 +250,7 @@ export function floodFillTileSnapshot(params: {
   }
 
   const targetKind =
-    snapshot.paintedTiles[startKey] ?? getDefaultTileKindFromGame(baseMap, startCol, startRow);
+    snapshot.paintedTiles[startKey] ?? getDefaultTileKindFromGame(baseData, startCol, startRow);
   const tileId =
     selectedTileLayerId === 'lane' || selectedLayerKey === 'terrainLane' ? 'stone0' : 'grass0';
   if (targetKind === tileId && targetKind === activeBrush.id) {
@@ -272,7 +272,7 @@ export function floodFillTileSnapshot(params: {
     if (visited.has(k)) continue;
     visited.add(k);
 
-    const currentKind = next.paintedTiles[k] ?? getDefaultTileKindFromGame(baseMap, c, r);
+    const currentKind = next.paintedTiles[k] ?? getDefaultTileKindFromGame(baseData, c, r);
     if (currentKind !== targetKind) continue;
 
     next.paintedTiles[k] = tileId;

@@ -9,11 +9,19 @@ import {
 import {
   CELL_SIZE,
   decodeCustomLayerTiles,
-  MapData,
+  GameTileMap,
+  GameData,
   MapEditorLayerSettings,
   WORLD_TILES_X,
   WORLD_TILES_Y,
 } from '../../../app/constants';
+import {
+  getProjectionBounds,
+  getTileDiamondPoints,
+  getTileRect,
+  gridCornerToScreen,
+  gridToScreen,
+} from '../../../app/tileProjection';
 import {
   ALL_PALETTE_ITEMS,
   EditorSnapshot,
@@ -22,7 +30,8 @@ import {
 import { pickTerrainVariantSprite } from './tileOps';
 
 interface TilesSvgLayerProps {
-  baseMap: MapData;
+  baseData: GameData;
+  activeMap?: GameTileMap;
   autotileSets: AutotileSetDef[];
   customSprites: Record<string, string>;
   layersVisible: Record<LayerKey, boolean>;
@@ -38,7 +47,8 @@ interface TilesSvgLayerProps {
 }
 
 export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
-  baseMap,
+  baseData,
+  activeMap,
   autotileSets,
   customSprites,
   layersVisible,
@@ -56,11 +66,19 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
     () => new Map()
   );
 
-  const cellSize = baseMap.world?.cellSize || CELL_SIZE;
-  const worldTilesX = baseMap.world?.tilesX || WORLD_TILES_X;
-  const worldTilesY = baseMap.world?.tilesY || WORLD_TILES_Y;
-  const worldWidth = worldTilesX * cellSize;
-  const worldHeight = worldTilesY * cellSize;
+  const projection = activeMap?.projection ?? 'orthogonal';
+  const cellSize = activeMap?.cellSize || baseData.world?.cellSize || CELL_SIZE;
+  const worldTilesX = activeMap?.tilesX || baseData.world?.tilesX || WORLD_TILES_X;
+  const worldTilesY = activeMap?.tilesY || baseData.world?.tilesY || WORLD_TILES_Y;
+  const wallRows = activeMap?.wallRows ?? 0;
+  const activeTerrain = activeMap?.terrain ?? baseData.terrain;
+  const activeLegend = activeMap?.terrainLegend ?? baseData.terrainLegend;
+  const projBounds = useMemo(
+    () => getProjectionBounds(worldTilesX, worldTilesY, cellSize, projection, wallRows),
+    [worldTilesX, worldTilesY, cellSize, projection, wallRows]
+  );
+  const worldWidth = projBounds.width;
+  const worldHeight = projBounds.height;
 
   const customTileLayers = useMemo(
     () => layerSettings.tiles.customLayers ?? [],
@@ -143,14 +161,14 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
 
   const terrainCharAt = useMemo(() => {
     const painted = snapshot.paintedTiles;
-    const terrainRows = baseMap.terrain;
+    const terrainRows = baseData.terrain;
     return (col: number, row: number): 'g' | 'l' => {
       if (col < 0 || row < 0 || col >= worldTilesX || row >= worldTilesY) return 'g';
       const override = painted[`${col},${row}`];
       if (override) return override.startsWith('stone') && !laneDeleted ? 'l' : 'g';
       return !laneDeleted && terrainRows[row]?.[col] === 'l' ? 'l' : 'g';
     };
-  }, [baseMap.terrain, snapshot.paintedTiles, worldTilesX, worldTilesY, laneDeleted]);
+  }, [baseData.terrain, snapshot.paintedTiles, worldTilesX, worldTilesY, laneDeleted]);
 
   const grassEdgeTiles = useMemo(() => {
     if (!layersVisible.terrain || !grassAutoSet) return [];
@@ -172,8 +190,8 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
   }, [layersVisible.terrain, grassAutoSet, terrainCharAt, customImages, customToken, worldTilesX, worldTilesY]);
 
   const legendByChar = useMemo(
-    () => new Map(baseMap.terrainLegend.map((entry) => [entry.character, entry] as const)),
-    [baseMap.terrainLegend]
+    () => new Map(activeLegend.map((entry) => [entry.character, entry] as const)),
+    [activeLegend]
   );
   const hasGrassLegend = legendByChar.has('g');
 
@@ -286,7 +304,7 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
     if (!layersVisible.terrain) return [];
     const list: Array<{ col: number; row: number; url: string; key: string }> = [];
     for (let r = 0; r < worldTilesY; r++) {
-      const rowStr = baseMap.terrain[r];
+      const rowStr = baseData.terrain[r];
       if (!rowStr) continue;
       for (let c = 0; c < worldTilesX; c++) {
         if (snapshot.paintedTiles[`${c},${r}`]) continue;
@@ -313,7 +331,7 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
     return list;
   }, [
     layersVisible.terrain,
-    baseMap.terrain,
+    baseData.terrain,
     legendByChar,
     snapshot.paintedTiles,
     tileSpriteUrls,
@@ -322,7 +340,7 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
   ]);
 
   const primaryGrassSprite = grassCfg.sprites[0];
-  const firstLegendSprite = baseMap.terrainLegend[0]?.id;
+  const firstLegendSprite = baseData.terrainLegend[0]?.id;
   const grassBaseFill = useMemo(() => {
     if (!layersVisible.terrain) return '#1b2019';
     if (!hasGrassLegend && firstLegendSprite && tileSpriteUrls[firstLegendSprite]) {
@@ -351,6 +369,282 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
     grassCfg.sprites.length,
     grassPreviewId,
   ]);
+
+  const resolveProjectedCellSprite = (col: number, row: number): { url?: string; color: string; key: string } => {
+    const coordKey = `${col},${row}`;
+    const paintedId = snapshot.paintedTiles[coordKey];
+    if (paintedId) {
+      const directUrl = tileSpriteUrls[paintedId];
+      if (directUrl) return { url: directUrl, color: '#4a6e25', key: coordKey };
+      const item = ALL_PALETTE_ITEMS.find((p) => p.id === paintedId);
+      const laneTile = paintedId.startsWith('stone');
+      const fallbackCfg = laneTile ? laneCfg : grassCfg;
+      const previewId = laneTile ? stonePreviewId : grassPreviewId;
+      const variantId = pickTerrainVariantSprite(
+        fallbackCfg.sprites,
+        fallbackCfg.procedural,
+        fallbackCfg.pattern,
+        col,
+        row,
+        previewId
+      );
+      return {
+        url: tileSpriteUrls[variantId] ?? tileSpriteUrls[item?.spriteKey ?? ''],
+        color: item?.previewColor ?? (laneTile ? '#7a6a4d' : '#4a6e25'),
+        key: coordKey,
+      };
+    }
+    const ch = activeTerrain[row]?.[col];
+    const legend = ch ? legendByChar.get(ch) : undefined;
+    if (legend) {
+      const variants = legend.id ? [legend.id, ...legend.variants] : [...legend.variants];
+      const spriteId =
+        variants.length > 0
+          ? pickTerrainVariantSprite(variants, true, legend.pattern, col, row, variants[0])
+          : legend.id;
+      const colorMap: Record<string, string> = {
+        g: '#5ea14e',
+        f: '#7ac266',
+        r: '#d7b88d',
+        p: '#e8d4b4',
+        w: '#59b5e6',
+        W: '#b99375',
+      };
+      return {
+        url: tileSpriteUrls[spriteId],
+        color: (ch && colorMap[ch]) || '#689f54',
+        key: coordKey,
+      };
+    }
+    return {
+      url: undefined,
+      color: '#5ea14e',
+      key: coordKey,
+    };
+  };
+
+  if (projection === 'isometric_2_1') {
+    const slabH = projBounds.slabHeight;
+    const sw = gridCornerToScreen(0, worldTilesY, projBounds, projection);
+    const s = gridCornerToScreen(worldTilesX, worldTilesY, projBounds, projection);
+    const se = gridCornerToScreen(worldTilesX, 0, projBounds, projection);
+    const leftSlabPoints = `${sw.x},${sw.y} ${s.x},${s.y} ${s.x},${s.y + slabH} ${sw.x},${sw.y + slabH}`;
+    const rightSlabPoints = `${s.x},${s.y} ${se.x},${se.y} ${se.x},${se.y + slabH} ${s.x},${s.y + slabH}`;
+    const spriteW = projBounds.tileW * 1.05;
+    const spriteH = projBounds.tileH * 1.24;
+
+    return (
+      <>
+        <rect
+          width={worldWidth}
+          height={worldHeight}
+          fill={layersVisible.terrain ? activeMap?.backgroundColor ?? '#77c7ff' : '#1b2019'}
+        />
+        {layersVisible.terrain && (
+          <g>
+            {/* Floating island slab sides */}
+            <polygon points={leftSlabPoints} fill="#b47e54" stroke="#5b3d28" strokeWidth={1.5} />
+            <polygon points={rightSlabPoints} fill="#8a5c3a" stroke="#5b3d28" strokeWidth={1.5} />
+            {/* Painter's order isometric 2:1 tiles */}
+            {Array.from({ length: worldTilesY }, (_, r) =>
+              Array.from({ length: worldTilesX }, (__, c) => {
+                const { url, color, key } = resolveProjectedCellSprite(c, r);
+                const center = gridToScreen(c, r, projBounds, projection);
+                if (url) {
+                  return (
+                    <image
+                      key={`iso-${key}`}
+                      href={url}
+                      x={center.x - spriteW / 2}
+                      y={center.y - projBounds.tileH * 0.56}
+                      width={spriteW}
+                      height={spriteH}
+                      preserveAspectRatio="none"
+                    />
+                  );
+                }
+                return (
+                  <polygon
+                    key={`iso-${key}`}
+                    points={getTileDiamondPoints(c, r, projBounds, projection)}
+                    fill={color}
+                    stroke="rgba(36, 26, 18, 0.25)"
+                    strokeWidth={1}
+                  />
+                );
+              })
+            )}
+          </g>
+        )}
+        {renderedCustomLayers.map((layer) => (
+          <g key={`custom-iso-layer-${layer.id}`}>
+            {layer.items.map(({ col, row, url, key }) => {
+              const center = gridToScreen(col, row, projBounds, projection);
+              return url ? (
+                <image
+                  key={`${layer.id}-${key}`}
+                  href={url}
+                  x={center.x - spriteW / 2}
+                  y={center.y - projBounds.tileH * 0.56}
+                  width={spriteW}
+                  height={spriteH}
+                  preserveAspectRatio="none"
+                />
+              ) : (
+                <polygon
+                  key={`${layer.id}-${key}`}
+                  points={getTileDiamondPoints(col, row, projBounds, projection)}
+                  fill="#4a6e25"
+                />
+              );
+            })}
+          </g>
+        ))}
+        {debrisVisible &&
+          paintedDebrisEntries.map(([key, itemId]) => {
+            const [colStr, rowStr] = key.split(',');
+            const col = Number(colStr);
+            const row = Number(rowStr);
+            const center = gridToScreen(col, row, projBounds, projection);
+            const item = ALL_PALETTE_ITEMS.find((p) => p.id === itemId);
+            const spriteUrl = tileSpriteUrls[itemId];
+            const size = projBounds.tileH * 0.65;
+            if (spriteUrl) {
+              return (
+                <image
+                  key={`iso-debris-${key}`}
+                  href={spriteUrl}
+                  x={center.x - size / 2}
+                  y={center.y - size / 2}
+                  width={size}
+                  height={size}
+                />
+              );
+            }
+            return (
+              <circle
+                key={`iso-debris-${key}`}
+                cx={center.x}
+                cy={center.y}
+                r={size * 0.35}
+                fill={item?.previewColor ?? '#9f9482'}
+              />
+            );
+          })}
+      </>
+    );
+  }
+
+  if (projection === 'dimetric_3_4') {
+    const wallSplitY = projBounds.wallRows * projBounds.wallRowH;
+    return (
+      <>
+        <rect
+          width={worldWidth}
+          height={worldHeight}
+          fill={layersVisible.terrain ? activeMap?.backgroundColor ?? '#3b2e3a' : '#1b2019'}
+        />
+        {layersVisible.terrain &&
+          Array.from({ length: worldTilesY }, (_, r) =>
+            Array.from({ length: worldTilesX }, (__, c) => {
+              const { url, color, key } = resolveProjectedCellSprite(c, r);
+              const rect = getTileRect(c, r, projBounds, projection);
+              if (url) {
+                return (
+                  <image
+                    key={`dim-${key}`}
+                    href={url}
+                    x={rect.x}
+                    y={rect.y}
+                    width={rect.width}
+                    height={rect.height}
+                    preserveAspectRatio="none"
+                  />
+                );
+              }
+              return (
+                <rect
+                  key={`dim-${key}`}
+                  x={rect.x}
+                  y={rect.y}
+                  width={rect.width}
+                  height={rect.height}
+                  fill={color}
+                />
+              );
+            })
+          )}
+        {layersVisible.terrain && projBounds.wallRows > 0 && (
+          <rect
+            x={0}
+            y={wallSplitY - 2}
+            width={worldWidth}
+            height={6}
+            fill="rgba(20, 12, 18, 0.32)"
+            pointerEvents="none"
+          />
+        )}
+        {renderedCustomLayers.map((layer) => (
+          <g key={`custom-dim-layer-${layer.id}`}>
+            {layer.items.map(({ col, row, url, key }) => {
+              const rect = getTileRect(col, row, projBounds, projection);
+              return url ? (
+                <image
+                  key={`${layer.id}-${key}`}
+                  href={url}
+                  x={rect.x}
+                  y={rect.y}
+                  width={rect.width}
+                  height={rect.height}
+                  preserveAspectRatio="none"
+                />
+              ) : (
+                <rect
+                  key={`${layer.id}-${key}`}
+                  x={rect.x}
+                  y={rect.y}
+                  width={rect.width}
+                  height={rect.height}
+                  fill="#4a6e25"
+                />
+              );
+            })}
+          </g>
+        ))}
+        {debrisVisible &&
+          paintedDebrisEntries.map(([key, itemId]) => {
+            const [colStr, rowStr] = key.split(',');
+            const col = Number(colStr);
+            const row = Number(rowStr);
+            const rect = getTileRect(col, row, projBounds, projection);
+            const item = ALL_PALETTE_ITEMS.find((p) => p.id === itemId);
+            const spriteUrl = tileSpriteUrls[itemId];
+            const size = Math.min(rect.width, rect.height) * 0.68;
+            if (spriteUrl) {
+              return (
+                <image
+                  key={`dim-debris-${key}`}
+                  href={spriteUrl}
+                  x={rect.x + (rect.width - size) / 2}
+                  y={rect.y + (rect.height - size) / 2}
+                  width={size}
+                  height={size}
+                />
+              );
+            }
+            return (
+              <circle
+                key={`dim-debris-${key}`}
+                cx={rect.x + rect.width / 2}
+                cy={rect.y + rect.height / 2}
+                r={size * 0.35}
+                fill={item?.previewColor ?? '#9f9482'}
+              />
+            );
+          })}
+      </>
+    );
+  }
 
   return (
     <>

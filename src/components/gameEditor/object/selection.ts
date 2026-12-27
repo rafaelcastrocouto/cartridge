@@ -1,4 +1,4 @@
-import { CELL_SIZE, MapData } from '../../../app/constants';
+import { CELL_SIZE, GameData } from '../../../app/constants';
 import {
   DEBRIS_ITEMS,
   EditorSnapshot,
@@ -7,7 +7,7 @@ import {
 } from '../types';
 
 export function collectObjectsInSelection(params: {
-  baseMap: MapData;
+  baseData: GameData;
   snapshot: EditorSnapshot;
   objectLayersVisible: Record<ObjectLayerKey, boolean>;
   effectiveDebrisByTile?: Map<string, string>;
@@ -20,7 +20,7 @@ export function collectObjectsInSelection(params: {
   hitPadding?: number;
 }): SelectedMapEntity[] {
   const {
-    baseMap,
+    baseData,
     snapshot,
     objectLayersVisible,
     effectiveDebrisByTile,
@@ -38,7 +38,7 @@ export function collectObjectsInSelection(params: {
   const selected: SelectedMapEntity[] = [];
 
   if (effectiveDebrisByTile && objectLayersVisible.debris) {
-    const cellSize = baseMap.world?.cellSize || CELL_SIZE;
+    const cellSize = baseData.world?.cellSize || CELL_SIZE;
     effectiveDebrisByTile.forEach((debrisKind, key) => {
       const [colStr, rowStr] = key.split(',');
       const col = Number(colStr);
@@ -66,7 +66,7 @@ export function collectObjectsInSelection(params: {
     });
   }
 
-  (baseMap.obstacles ?? []).forEach((obstacle, index) => {
+  (baseData.obstacles ?? []).forEach((obstacle, index) => {
     if (snapshot.removedObstacleIndices.includes(index)) return;
     const isMine = obstacle.kind === 'goldMine';
     const isBuilding = obstacle.kind.startsWith('building') || obstacle.kind === 'forgeBuilding';
@@ -99,7 +99,7 @@ export function collectObjectsInSelection(params: {
   });
 
   if (objectLayersVisible.buildings) {
-    baseMap.buildings.landmarks.forEach((building, index) => {
+    baseData.buildings.landmarks.forEach((building, index) => {
       if (snapshot.removedBuildingIndices.includes(index)) return;
       const hit = isClick
         ? Math.hypot(building.x - end.x, building.y - end.y) <=
@@ -135,21 +135,21 @@ export function collectObjectsInSelection(params: {
           id: `fountain-${team}`,
           title: `${teamLabel} Fountain`,
           kind: 'Citadel Spawn',
-          point: baseMap.buildings.fountains[team],
+          point: baseData.buildings.fountains[team],
           spriteKey: `fountain${team}`,
         },
         {
           id: `forge-${team}`,
           title: `${teamLabel} Forge`,
           kind: 'Item Shop',
-          point: baseMap.buildings.forges[team],
+          point: baseData.buildings.forges[team],
           spriteKey: `forge${team}`,
         },
         {
           id: `tower-${team}`,
           title: `${teamLabel} Tower`,
           kind: 'Defense Turret',
-          point: baseMap.buildings.towers[team],
+          point: baseData.buildings.towers[team],
           spriteKey: `tower${team}`,
         },
       ];
@@ -178,7 +178,7 @@ export function collectObjectsInSelection(params: {
   }
 
   if (objectLayersVisible.neutrals) {
-    baseMap.camps.forEach((camp) => {
+    baseData.camps.forEach((camp) => {
       if (snapshot.removedCampIds.includes(camp.id)) return;
       const hit = isClick
         ? Math.hypot(camp.x - end.x, camp.y - end.y) <= 44 + hitPadding

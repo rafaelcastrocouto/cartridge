@@ -1,6 +1,6 @@
 import React from 'react';
 import { Crosshair, Plus, X } from 'lucide-react';
-import { MapPath } from '../../../app/constants';
+import { Path } from '../../../app/constants';
 import {
   createDefaultAction,
   createDefaultCondition,
@@ -9,9 +9,9 @@ import {
   MapActionRule,
   MapActionType,
   MapConditionDef,
-  MapConditionType,
+  ConditionType,
   MapTriggerDef,
-  MapTriggerType,
+  TriggerType,
   RuleUnitKindFilter,
 } from '../../../app/gameActions';
 import type { ParticleTargetKind } from '../../../app/particles';
@@ -34,7 +34,7 @@ const PARTICLE_TARGET_KIND_OPTIONS: Array<[ParticleTargetKind, string]> = [
 
 interface ActionRuleEditorBoxProps {
   rule: MapActionRule | null;
-  mapPaths: MapPath[];
+  mapPaths: Path[];
   availableTileIds: string[];
   placedObjectIds?: Array<{ id: string; label: string }>;
   uiScreens?: UiScreenNodeDef[];
@@ -143,7 +143,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
             onClick={() =>
               onUpdateRule(rule.id, (r) => ({
                 ...r,
-                triggers: [...r.triggers, createDefaultTrigger('map_start')],
+                triggers: [...r.triggers, createDefaultTrigger('game_start')],
               }))
             }
             className="rpg-btn px-1.5 py-0.5 text-[8px] inline-flex items-center gap-0.5"
@@ -160,7 +160,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                 aria-label="Trigger type"
                 value={trig.type}
                 onChange={(event) => {
-                  const nextType = event.target.value as MapTriggerType;
+                  const nextType = event.target.value as TriggerType;
                   const fresh = createDefaultTrigger(nextType);
                   updateTrigger(trig.id, () => ({ ...fresh, id: trig.id }));
                 }}
@@ -472,7 +472,7 @@ export const ActionRuleEditorBox: React.FC<ActionRuleEditorBoxProps> = ({
                 aria-label="Condition type"
                 value={cond.type}
                 onChange={(event) => {
-                  const nextType = event.target.value as MapConditionType;
+                  const nextType = event.target.value as ConditionType;
                   const fresh = createDefaultCondition(nextType);
                   updateCondition(cond.id, () => ({ ...fresh, id: cond.id }));
                 }}

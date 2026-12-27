@@ -13,7 +13,7 @@ import {
   HERO_RADIUS,
   JUNGLE_CAMPS,
   MAP_DATA,
-  type MapPath,
+  type Path,
   MINION_RADIUS,
   RECALL_DURATION,
   RED_FOUNTAIN,
@@ -21,7 +21,7 @@ import {
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from '../constants';
-import type { MapTriggerType } from '../gameActions';
+import type { TriggerType } from '../gameActions';
 import { resolveGameScripts } from '../gameScriptsZip';
 import {
   buildLaneFlowFields,
@@ -117,7 +117,7 @@ import {
 } from './paths';
 import { exportMatchState, restoreMatchState } from './persistence';
 import {
-  MapScriptRuntime,
+  ScriptRuntime,
   type ScriptScreenContext,
   type ScriptVNode,
 } from './scripts';
@@ -156,12 +156,12 @@ export class Engine implements EngineInternals {
   particleEmitterStates: Record<string, boolean> = {};
   particleEmitterAccumulators: Record<string, { accumulator: number }> = {};
   scriptState: Record<string, unknown> = {};
-  scriptRuntime = new MapScriptRuntime();
+  scriptRuntime = new ScriptRuntime();
   fogGrid: Uint8Array = new Uint8Array(0);
   fogCols = 0;
   fogRows = 0;
 
-  mapId: string = MAP_DATA.id;
+  gameId: string = MAP_DATA.id;
   playerHeroId: HeroId = 'heracles';
   phase: GamePhase = 'START_MENU';
   difficulty: Difficulty = 'champion';
@@ -312,7 +312,7 @@ export class Engine implements EngineInternals {
     this.camY = clamp(y, minCamY, maxCamY);
   }
 
-  compileMapScripts(): void {
+  compileScripts(): void {
     this.scriptRuntime.compileScripts(resolveGameScripts(MAP_DATA));
   }
 
@@ -455,7 +455,7 @@ export class Engine implements EngineInternals {
     playerHeroId: HeroId,
     difficulty: Difficulty,
     phase: GamePhase = 'PLAYING',
-    mapId: string = MAP_DATA.id,
+    gameId: string = MAP_DATA.id,
     initialScriptState?: Record<string, unknown>
   ) {
     this.liveTileWalkability = {};
@@ -467,9 +467,9 @@ export class Engine implements EngineInternals {
     this.scriptState = initialScriptState ? { ...initialScriptState } : {};
     this.heroGrounded.clear();
     this.rebuildGame();
-    this.compileMapScripts();
+    this.compileScripts();
     const settings = getGameSettings(MAP_DATA);
-    this.mapId = mapId || MAP_DATA.id;
+    this.gameId = gameId || MAP_DATA.id;
     this.playerHeroId = playerHeroId;
     this.difficulty = difficulty;
     this.phase = phase;
@@ -571,7 +571,7 @@ export class Engine implements EngineInternals {
     }
 
     initializeActionTimers(this);
-    this.dispatchActionTrigger('map_start', {});
+    this.dispatchActionTrigger('game_start', {});
     this.spawnJungleCreeps();
     this.initFogGrid(MAP_DATA.fog);
     const p = this.getPlayer();
@@ -808,11 +808,11 @@ export class Engine implements EngineInternals {
     return getMinionWaypoint(this, minion, target);
   }
 
-  getLanePaths(): MapPath[] {
+  getLanePaths(): Path[] {
     return getLanePaths();
   }
 
-  resolvePathLaneKey(path: MapPath): UnitLane {
+  resolvePathLaneKey(path: Path): UnitLane {
     return resolvePathLaneKey(this, path);
   }
 
@@ -820,7 +820,7 @@ export class Engine implements EngineInternals {
     return resolveNearestLane(this, x, y);
   }
 
-  resolveMinionLaneForward(path: MapPath, team: Team): boolean {
+  resolveMinionLaneForward(path: Path, team: Team): boolean {
     return resolveMinionLaneForward(path, team);
   }
 
@@ -1121,7 +1121,7 @@ export class Engine implements EngineInternals {
     updateGoldMines(this, ...args);
   }
 
-  dispatchActionTrigger(eventType: MapTriggerType, ctx: ActionTriggerContext) {
+  dispatchActionTrigger(eventType: TriggerType, ctx: ActionTriggerContext) {
     dispatchActionTrigger(this, eventType, ctx);
   }
 

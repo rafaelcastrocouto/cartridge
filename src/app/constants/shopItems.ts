@@ -1,5 +1,5 @@
 import type { ShopItem } from '../types';
-import type { MapData } from './types';
+import type { GameData } from './types';
 
 /**
  * Empty default — shop items are defined inside each game's JSON file
@@ -10,7 +10,7 @@ export const DEFAULT_SHOP_ITEMS: ShopItem[] = [];
 export const SHOP_ITEMS: ShopItem[] = [];
 
 export function syncShopItemsFromGameData(
-  gameData?: Pick<MapData, 'shopItems'> | null
+  gameData?: Pick<GameData, 'shopItems'> | null
 ): void {
   const source = Array.isArray(gameData?.shopItems) ? gameData.shopItems : DEFAULT_SHOP_ITEMS;
   SHOP_ITEMS.splice(

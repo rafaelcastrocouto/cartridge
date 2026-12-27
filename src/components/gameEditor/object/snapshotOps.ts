@@ -1,6 +1,6 @@
 import {
   CELL_SIZE,
-  MapData,
+  GameData,
   MapMirrorAxis,
   WORLD_HEIGHT,
   WORLD_TILES_X,
@@ -128,7 +128,7 @@ export function placeObjectSnapshot(params: {
 }
 
 export function eraseAtPointSnapshot(params: {
-  baseMap: MapData;
+  baseData: GameData;
   snapshot: EditorSnapshot;
   effectiveDebrisByTile: Map<string, string>;
   baseDebrisByTile: Map<string, string>;
@@ -140,7 +140,7 @@ export function eraseAtPointSnapshot(params: {
   mirrorAxis?: MapMirrorAxis;
 }): { next: EditorSnapshot | null; message: string } {
   const {
-    baseMap,
+    baseData,
     snapshot,
     effectiveDebrisByTile,
     baseDebrisByTile,
@@ -151,9 +151,9 @@ export function eraseAtPointSnapshot(params: {
     mirrorSymmetry,
     mirrorAxis = 'diagonal_point',
   } = params;
-  const cellSize = baseMap.world?.cellSize || CELL_SIZE;
-  const worldTilesX = baseMap.world?.tilesX || WORLD_TILES_X;
-  const worldTilesY = baseMap.world?.tilesY || WORLD_TILES_Y;
+  const cellSize = baseData.world?.cellSize || CELL_SIZE;
+  const worldTilesX = baseData.world?.tilesX || WORLD_TILES_X;
+  const worldTilesY = baseData.world?.tilesY || WORLD_TILES_Y;
   const worldWidth = worldTilesX * cellSize;
   const worldHeight = worldTilesY * cellSize;
   const next = cloneSnapshot(snapshot);
@@ -222,7 +222,7 @@ export function eraseAtPointSnapshot(params: {
     };
   }
 
-  const baseObstacles = baseMap.obstacles ?? [];
+  const baseObstacles = baseData.obstacles ?? [];
   const obsIdx = baseObstacles.findIndex(
     (obs, idx) =>
       !next.removedObstacleIndices.includes(idx) &&
@@ -256,7 +256,7 @@ export function eraseAtPointSnapshot(params: {
     };
   }
 
-  const buildingIdx = baseMap.buildings.landmarks.findIndex(
+  const buildingIdx = baseData.buildings.landmarks.findIndex(
     (building, idx) =>
       !next.removedBuildingIndices.includes(idx) &&
       Math.hypot(building.x - x, building.y - y) <= Math.max(24, building.radius)
@@ -264,7 +264,7 @@ export function eraseAtPointSnapshot(params: {
   if (buildingIdx >= 0) {
     next.removedBuildingIndices.push(buildingIdx);
     if (hasDistinctMirror) {
-      const building = baseMap.buildings.landmarks[buildingIdx];
+      const building = baseData.buildings.landmarks[buildingIdx];
       const mirroredBldg = mirrorWorldPoint(
         building.x,
         building.y,
@@ -272,7 +272,7 @@ export function eraseAtPointSnapshot(params: {
         worldHeight,
         mirrorAxis
       );
-      const mirroredIdx = baseMap.buildings.landmarks.findIndex(
+      const mirroredIdx = baseData.buildings.landmarks.findIndex(
         (candidate, index) =>
           index !== buildingIdx &&
           !next.removedBuildingIndices.includes(index) &&
@@ -283,13 +283,13 @@ export function eraseAtPointSnapshot(params: {
     }
     return {
       next,
-      message: `Erased ${baseMap.buildings.landmarks[buildingIdx].kind} building${
+      message: `Erased ${baseData.buildings.landmarks[buildingIdx].kind} building${
         hasDistinctMirror ? ' and its mirrored building' : ''
       }.`,
     };
   }
 
-  const campHit = baseMap.camps.find(
+  const campHit = baseData.camps.find(
     (c) => !next.removedCampIds.includes(c.id) && Math.hypot(c.x - x, c.y - y) <= 44
   );
   if (campHit) {
@@ -302,7 +302,7 @@ export function eraseAtPointSnapshot(params: {
         worldHeight,
         mirrorAxis
       );
-      const mirroredCamp = baseMap.camps.find(
+      const mirroredCamp = baseData.camps.find(
         (candidate) =>
           candidate.id !== campHit.id &&
           !next.removedCampIds.includes(candidate.id) &&
@@ -325,19 +325,19 @@ export function eraseAtPointSnapshot(params: {
         part: 'fountain' as const,
         id: `fountain-${team}`,
         title: `${teamLabel} Fountain`,
-        point: baseMap.buildings.fountains[team],
+        point: baseData.buildings.fountains[team],
       },
       {
         part: 'forge' as const,
         id: `forge-${team}`,
         title: `${teamLabel} Forge`,
-        point: baseMap.buildings.forges[team],
+        point: baseData.buildings.forges[team],
       },
       {
         part: 'tower' as const,
         id: `tower-${team}`,
         title: `${teamLabel} Tower`,
-        point: baseMap.buildings.towers[team],
+        point: baseData.buildings.towers[team],
       },
     ];
     for (const candidate of coreCandidates) {
@@ -350,10 +350,10 @@ export function eraseAtPointSnapshot(params: {
           const twinId = `${candidate.part}-${otherTeam}`;
           const twinPoint =
             candidate.part === 'fountain'
-              ? baseMap.buildings.fountains[otherTeam]
+              ? baseData.buildings.fountains[otherTeam]
               : candidate.part === 'forge'
-                ? baseMap.buildings.forges[otherTeam]
-                : baseMap.buildings.towers[otherTeam];
+                ? baseData.buildings.forges[otherTeam]
+                : baseData.buildings.towers[otherTeam];
           if (!twinPoint.deleted && !removedStructs.includes(twinId)) {
             removedStructs.push(twinId);
             mirroredAdded = true;

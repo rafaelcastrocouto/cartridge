@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getGameObstacles,
-  MapData,
+  GameData,
   resolveHeroConfigsFromGameData,
   WORLD_TILES_X,
   WORLD_TILES_Y,
@@ -144,7 +144,7 @@ function createVNode(
 
 function renderVChild(
   child: ScriptVChild,
-  mapData: MapData,
+  mapData: GameData,
   screenNode: UiScreenNodeDef | undefined,
   pathKey: string
 ): React.ReactNode {
@@ -188,7 +188,7 @@ interface ScriptScreenHostProps {
   engine: Engine;
   screenId: string;
   screenNode?: UiScreenNodeDef;
-  mapData: MapData;
+  mapData: GameData;
   isEditorTest: boolean;
   controlledState?: Record<string, unknown>;
   keyBindings: KeyBindings;
@@ -343,7 +343,7 @@ export const ScriptScreenHost: React.FC<ScriptScreenHostProps> = ({
       fullscreenError,
       toggleFullscreen: onToggleFullscreen,
       getSprite,
-      getMapThumb: () => thumbSrc,
+      getThumb: () => thumbSrc,
       formatKeyShort,
       resolveEl,
       emit,

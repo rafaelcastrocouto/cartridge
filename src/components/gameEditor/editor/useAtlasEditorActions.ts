@@ -370,7 +370,7 @@ export function useAtlasEditorActions(params: UseAtlasEditorActionsParams) {
     );
   };
 
-  const handleCopyGameSpritesToMap = (keys: string[]) => {
+  const handleCopySpritesToGame = (keys: string[]) => {
     const uniqueKeys = Array.from(new Set(keys));
     if (uniqueKeys.length === 0) return;
 
@@ -597,7 +597,7 @@ export function useAtlasEditorActions(params: UseAtlasEditorActionsParams) {
     handleChangeAtlasSpritesCategory,
     handleMoveAtlasSpritesBatch,
     handleNudgeAtlasSprite,
-    handleCopyGameSpritesToMap,
+    handleCopySpritesToGame,
     handleUpdateAtlasGrid,
     handleOptimizeAtlasGrid,
     handleAssignAutotileSlot,

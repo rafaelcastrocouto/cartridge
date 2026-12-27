@@ -17,7 +17,7 @@ import {
   encodeCustomLayerTilesToAscii,
   getGameSettings,
   MapCameraMode,
-  MapData,
+  GameData,
   MapGameSettings,
   MapMirrorAxis,
 } from '../../app/constants';
@@ -35,13 +35,13 @@ import {
 } from './JsonValueEditor';
 import { SpritePickerControl } from './shared/SpritePickerControl';
 
-interface MapSettingsModalProps {
+interface SettingsModalProps {
   open: boolean;
-  baseMap: MapData;
+  baseData: GameData;
   sprites?: SpriteSheetEntry[];
   customSprites?: Record<string, string>;
   onClose: () => void;
-  onApplySettings: (updatedMap: MapData) => void;
+  onApplySettings: (updatedMap: GameData) => void;
 }
 
 const MIN_GRID_TILES = 4;
@@ -118,9 +118,9 @@ function cloneJsonValue<T>(raw: T): T {
   return JSON.parse(JSON.stringify(raw)) as T;
 }
 
-function buildInitialRootEntries(baseMap: MapData): RootPropEntry[] {
+function buildInitialRootEntries(baseData: GameData): RootPropEntry[] {
   const entries: RootPropEntry[] = [];
-  for (const [key, raw] of Object.entries(baseMap as unknown as Record<string, unknown>)) {
+  for (const [key, raw] of Object.entries(baseData as unknown as Record<string, unknown>)) {
     if (EXCLUDED_ROOT_KEYS.has(key) || raw === undefined) continue;
     entries.push({ key, value: cloneJsonValue(raw) });
   }
@@ -149,31 +149,31 @@ function clampCoord(val: number, max: number): number {
   return Math.max(0, Math.min(max, val));
 }
 
-export const GameSettingsModal: React.FC<MapSettingsModalProps> = ({
+export const GameSettingsModal: React.FC<SettingsModalProps> = ({
   open,
-  baseMap,
+  baseData,
   sprites,
   customSprites,
   onClose,
   onApplySettings,
 }) => {
-  const [name, setName] = useState(baseMap.name);
-  const [description, setDescription] = useState(baseMap.description);
-  const [thumbSprite, setThumbSprite] = useState(baseMap.thumbSprite ?? '');
-  const [cellSize, setCellSize] = useState(baseMap.world.cellSize);
-  const [tilesX, setTilesX] = useState(baseMap.world.tilesX);
-  const [tilesY, setTilesY] = useState(baseMap.world.tilesY);
-  const [laneHalfWidth, setLaneHalfWidth] = useState(baseMap.lane.halfWidth);
+  const [name, setName] = useState(baseData.name);
+  const [description, setDescription] = useState(baseData.description);
+  const [thumbSprite, setThumbSprite] = useState(baseData.thumbSprite ?? '');
+  const [cellSize, setCellSize] = useState(baseData.world.cellSize);
+  const [tilesX, setTilesX] = useState(baseData.world.tilesX);
+  const [tilesY, setTilesY] = useState(baseData.world.tilesY);
+  const [laneHalfWidth, setLaneHalfWidth] = useState(baseData.lane.halfWidth);
   const [enforceLaneBoundary, setEnforceLaneBoundary] = useState(
-    baseMap.pathfinding.enforceLaneBoundary === true
+    baseData.pathfinding.enforceLaneBoundary === true
   );
   const [laneBoundaryDistance, setLaneBoundaryDistance] = useState(
-    baseMap.pathfinding.laneBoundaryDistance
+    baseData.pathfinding.laneBoundaryDistance
   );
-  const [heroClearance, setHeroClearance] = useState(baseMap.pathfinding.heroClearance);
-  const [settings, setSettings] = useState<MapGameSettings>(() => getGameSettings(baseMap));
+  const [heroClearance, setHeroClearance] = useState(baseData.pathfinding.heroClearance);
+  const [settings, setSettings] = useState<MapGameSettings>(() => getGameSettings(baseData));
   const [rootEntries, setRootEntries] = useState<RootPropEntry[]>(() =>
-    buildInitialRootEntries(baseMap)
+    buildInitialRootEntries(baseData)
   );
   const [removedRootKeys, setRemovedRootKeys] = useState<string[]>([]);
   const [newPropKey, setNewPropKey] = useState('');
@@ -201,7 +201,7 @@ export const GameSettingsModal: React.FC<MapSettingsModalProps> = ({
     : allCandidateSprites.filter(
         (entry) => (entry as { collection?: string }).collection !== 'game'
       );
-  const baseCustomSprites = customSprites ?? baseMap.customSprites;
+  const baseCustomSprites = customSprites ?? baseData.customSprites;
   const mergedCustomSprites =
     Object.keys(generatedThumbSprites).length > 0
       ? { ...(baseCustomSprites ?? {}), ...generatedThumbSprites }
@@ -241,7 +241,7 @@ export const GameSettingsModal: React.FC<MapSettingsModalProps> = ({
   const hasMissingThumbKey = Boolean(trimmedThumb && !seenKeys.has(trimmedThumb));
   const availableAutotileSets: AutotileSetDef[] = (() => {
     const manifestSets = (SPRITE_COLLECTION.autotileSets ?? []) as AutotileSetDef[];
-    const mapSets = baseMap.atlasLayout?.autotileSets ?? [];
+    const mapSets = baseData.atlasLayout?.autotileSets ?? [];
     const merged = new Map<string, AutotileSetDef>();
     for (const s of DEFAULT_AUTOTILE_SETS) merged.set(s.id, s);
     for (const s of manifestSets) merged.set(s.id, s);
@@ -250,9 +250,9 @@ export const GameSettingsModal: React.FC<MapSettingsModalProps> = ({
       AUTOTILE_SLOT_ORDER.some((slot) => Boolean(set.slots[slot]))
     );
   })();
-  const thumbPreviewMap: MapData = {
-    ...baseMap,
-    name: name.trim() || baseMap.name,
+  const thumbPreviewMap: GameData = {
+    ...baseData,
+    name: name.trim() || baseData.name,
     thumbSprite: trimmedThumb || undefined,
     customSprites: mergedCustomSprites,
   };
@@ -351,7 +351,7 @@ export const GameSettingsModal: React.FC<MapSettingsModalProps> = ({
     const maxWorldLaneBoundary = Math.max(80, Math.ceil(Math.hypot(worldW, worldH)));
     const maxWorldHeroClearance = Math.max(8, Math.min(64, Math.floor(safeCell * 0.5)));
 
-    const next = cloneGameData(baseMap);
+    const next = cloneGameData(baseData);
     const nextRecord = next as unknown as Record<string, unknown>;
     for (const key of removedRootKeys) {
       if (!PROTECTED_ROOT_KEYS.has(key) && !EXCLUDED_ROOT_KEYS.has(key)) {
@@ -377,14 +377,14 @@ export const GameSettingsModal: React.FC<MapSettingsModalProps> = ({
     }
 
     const hadWorldDims =
-      'width' in (baseMap.world as unknown as Record<string, unknown>) ||
-      'height' in (baseMap.world as unknown as Record<string, unknown>);
+      'width' in (baseData.world as unknown as Record<string, unknown>) ||
+      'height' in (baseData.world as unknown as Record<string, unknown>);
     next.world = {
       cellSize: safeCell,
       tilesX: safeX,
       tilesY: safeY,
       ...(hadWorldDims ? { width: worldW, height: worldH } : {}),
-    } as MapData['world'];
+    } as GameData['world'];
 
     const fillTerrainChar = next.terrainLegend[0]?.character || 'g';
     next.terrain = resizeGridRows(next.terrain, safeX, safeY, fillTerrainChar);
@@ -633,7 +633,7 @@ export const GameSettingsModal: React.FC<MapSettingsModalProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              const targetKey = getDefaultGameThumbSpriteKey(baseMap.id);
+                              const targetKey = getDefaultGameThumbSpriteKey(baseData.id);
                               const dataUrl = generateGamePreviewDataUrl({
                                 ...thumbPreviewMap,
                                 world: {

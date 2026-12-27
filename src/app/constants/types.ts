@@ -53,6 +53,26 @@ export interface JungleCampDef {
 
 export type MapPattern = 'random' | 'chess' | 'autotile';
 
+export type TileMapProjection = 'orthogonal' | 'isometric_2_1' | 'dimetric_3_4';
+
+export interface GameTileMap {
+  id: string;
+  name: string;
+  projection: TileMapProjection;
+  cellSize: number;
+  tilesX: number;
+  tilesY: number;
+  wallRows?: number;
+  terrain: string[];
+  terrainLegend: GameData['terrainLegend'];
+  props?: string[];
+  debris?: string[];
+  paintedTiles?: Record<string, string>;
+  paintedDebris?: Record<string, string>;
+  customLayerTiles?: Record<string, string[]>;
+  backgroundColor?: string;
+}
+
 export interface MapTerrainTileLayerSettings {
   procedural: boolean;
   sprites: string[];
@@ -213,7 +233,7 @@ export interface MapPathScatterSettings {
   alignToGrid?: boolean;
 }
 
-export interface MapPath {
+export interface Path {
   id: string;
   name: string;
   points: Point[];
@@ -432,13 +452,15 @@ export interface MapFrameAnimationLibrary {
   animations: MapFrameAnimation[];
 }
 
-export interface MapData {
+export interface GameData {
   version: number;
   id: string;
   name: string;
   description: string;
   thumbSprite?: string;
   world: { cellSize: number; tilesX: number; tilesY: number };
+  maps?: GameTileMap[];
+  activeMapId?: string;
   pathfinding: {
     cellSize: number;
     laneBoundaryDistance: number;
@@ -449,7 +471,7 @@ export interface MapData {
   terrain: string[];
   fog?: string[];
   lane: { start: Point; end: Point; halfWidth: number };
-  paths?: MapPath[];
+  paths?: Path[];
   closedRegions?: boolean;
   closedRegionsCheck?: boolean;
   buildings: MapBuildings;

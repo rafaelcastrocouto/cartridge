@@ -13,7 +13,7 @@ import {
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from '../constants';
-import type { MapTriggerType } from '../gameActions';
+import type { TriggerType } from '../gameActions';
 import { clamp, dist } from '../pathfinding';
 import { sfx } from '../sound';
 import { getSpriteCanvas } from '../sprites';
@@ -79,8 +79,8 @@ export interface ScriptStorageApi {
   remove: (key: string) => void;
 }
 
-export function createGameStorage(mapId: string): ScriptStorageApi {
-  const safeId = mapId || 'default';
+export function createGameStorage(gameId: string): ScriptStorageApi {
+  const safeId = gameId || 'default';
   const prefix = `2dmoba_map_storage_v1:${safeId}:`;
   return {
     get<T = unknown>(key: string, fallback?: T): T | undefined {
@@ -133,7 +133,7 @@ export interface ScriptScreenContext {
   fullscreenError: string;
   toggleFullscreen: () => void;
   getSprite: (key: string) => string;
-  getMapThumb: () => string;
+  getThumb: () => string;
   formatKeyShort: (key: string) => string;
   resolveEl: (
     elementId: string,
@@ -161,7 +161,7 @@ export interface ScriptScreenContext {
   obstacles: unknown[];
 }
 
-export interface CompiledMapScriptModule {
+export interface CompiledScriptModule {
   name: string;
   onMapStart?: (api: MapScriptApi) => void;
   onRestoreMatch?: (api: MapScriptApi) => void;
@@ -342,7 +342,7 @@ export interface MapScriptApi {
   addFloatingText: EngineInternals['addFloatingText'];
   addKillFeed: EngineInternals['addKillFeed'];
   endMatch: EngineInternals['endMatch'];
-  dispatchActionTrigger: (eventType: MapTriggerType, ctx: ActionTriggerContext) => void;
+  dispatchActionTrigger: (eventType: TriggerType, ctx: ActionTriggerContext) => void;
   sfx: typeof sfx;
   worldToScreen: (wx: number, wy: number, viewW: number, viewH: number) => Point;
   screenToWorld: (sx: number, sy: number, viewW: number, viewH: number) => Point;
@@ -538,8 +538,8 @@ function transpileMapScriptSource(rawCode: string): string {
   return body;
 }
 
-export class MapScriptRuntime {
-  private modules: CompiledMapScriptModule[] = [];
+export class ScriptRuntime {
+  private modules: CompiledScriptModule[] = [];
   private failedHooks = new Set<string>();
   compileErrors: Record<string, string> = {};
 
@@ -566,8 +566,8 @@ export class MapScriptRuntime {
             : {};
         const merged = { ...defaultExport, ...moduleObj.exports };
 
-        const compiled: CompiledMapScriptModule = { name };
-        const hookKeys: (keyof Omit<CompiledMapScriptModule, 'name'>)[] = [
+        const compiled: CompiledScriptModule = { name };
+        const hookKeys: (keyof Omit<CompiledScriptModule, 'name'>)[] = [
           'onMapStart',
           'onRestoreMatch',
           'onUpdate',
@@ -625,9 +625,9 @@ export class MapScriptRuntime {
     return this.modules.some((m) => typeof m.renderUiScreen === 'function');
   }
 
-  private callHook<K extends keyof Omit<CompiledMapScriptModule, 'name'>, R = unknown>(
+  private callHook<K extends keyof Omit<CompiledScriptModule, 'name'>, R = unknown>(
     hook: K,
-    invoker: (mod: CompiledMapScriptModule) => R
+    invoker: (mod: CompiledScriptModule) => R
   ): R[] {
     const results: R[] = [];
     for (const mod of this.modules) {

@@ -8,12 +8,13 @@ import {
 import {
   cloneGameData,
   CustomTileLayerDef,
+  GameTileMap,
   getGamePaths,
   MapCustomUnitDef,
-  MapData,
+  GameData,
   MapEditorLayerSettings,
   MapMirrorAxis,
-  MapPath,
+  Path,
   MapPathScatterSettings,
   ProceduralMapObject,
 } from '../../../app/constants';
@@ -26,6 +27,7 @@ import {
   RuleUnitKindFilter,
 } from '../../../app/gameActions';
 import { getSpriteDataUrl } from '../../../app/sprites';
+import { getProjectionBounds, screenToGrid } from '../../../app/tileProjection';
 import { normalizeSpriteCollectionManifest } from '../atlas';
 import {
   applyCutPathFromBaseGame,
@@ -90,7 +92,8 @@ import { findClosedPathHit, findMirroredTwinPath } from './pathUtils';
 import { AtlasUndoEntry, ImageUndoEntry, ObjectDragState } from './types';
 
 interface UseMapCanvasActionsParams {
-  baseMap: MapData;
+  baseData: GameData;
+  activeTileMap?: GameTileMap;
   snapshot: EditorSnapshot;
   undoStack: EditorSnapshot[];
   redoStack: EditorSnapshot[];
@@ -123,10 +126,10 @@ interface UseMapCanvasActionsParams {
   allTileItems: PaletteItem[];
   objectOverrides: Record<string, ObjectOverride>;
   objectEditorItemId: string;
-  mapPaths: MapPath[];
-  visibleMapPaths: MapPath[];
+  mapPaths: Path[];
+  visibleMapPaths: Path[];
   selectedPathId: string | null;
-  selectedPathObj: MapPath | null;
+  selectedPathObj: Path | null;
   activePathScatter: MapPathScatterSettings;
   selectedPathScatteredObjects: ProceduralMapObject[];
   mapActions: MapActionRule[];
@@ -173,7 +176,7 @@ interface UseMapCanvasActionsParams {
   ) => void;
   commitImageEdit: (statusText?: string) => string | null;
   handleDeleteCollectionSprite: (key: string) => void;
-  setBaseMap: React.Dispatch<React.SetStateAction<MapData>>;
+  setBaseMap: React.Dispatch<React.SetStateAction<GameData>>;
   setSnapshot: React.Dispatch<React.SetStateAction<EditorSnapshot>>;
   setUndoStack: React.Dispatch<React.SetStateAction<EditorSnapshot[]>>;
   setRedoStack: React.Dispatch<React.SetStateAction<EditorSnapshot[]>>;
@@ -220,7 +223,7 @@ interface UseMapCanvasActionsParams {
 
 export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
   const {
-    baseMap,
+    baseData,
     snapshot,
     undoStack,
     redoStack,
@@ -233,6 +236,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     unitTab,
     selectedBrushId,
     activeBrush,
+    activeTileMap,
     mirrorSymmetry,
     mirrorAxis,
     showLanePath,
@@ -748,7 +752,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
 
     if (editorMode === 'tiles') {
       const copied = copyTilesFromGame({
-        baseMap,
+        baseData,
         snapshot,
         selectedTileLayerId,
         selectedTileArea,
@@ -760,7 +764,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       setEditorClipboard(copied);
       if (isCut) {
         const { next, removedCount } = cutTilesFromSnapshot({
-          baseMap,
+          baseData,
           snapshot,
           selectedTileLayerId,
           selectedTileArea,
@@ -795,7 +799,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       setEditorClipboard(clipboard);
       if (isCut) {
         const { nextBaseMap } = applyCutPathFromBaseGame({
-          baseMap,
+          baseData,
           pointRefsToCut,
           wholePathIdToCut,
         });
@@ -864,7 +868,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
             ? [selectedEntity]
             : collectAllEntitiesInObjectLayer({
                 layer: unitTab,
-                baseMap,
+                baseData,
                 snapshot,
                 effectiveDebrisByTile,
                 objectOverrides,
@@ -1123,7 +1127,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     }
 
     if (editorClipboard.mode === 'paths') {
-      const currentPaths = getGamePaths(baseMap);
+      const currentPaths = getGamePaths(baseData);
       const newPath = pastePathFromClipboard({
         clipboard: editorClipboard,
         existingPaths: currentPaths,
@@ -1508,7 +1512,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
   };
 
   const handleRenamePathLayer = (pathId: string, name: string) => {
-    const nextPaths = getGamePaths(baseMap).map((path) =>
+    const nextPaths = getGamePaths(baseData).map((path) =>
       path.id === pathId ? { ...path, name } : path
     );
     setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
@@ -1539,7 +1543,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
   };
 
   const handleTogglePathVisibility = (pathId: string) => {
-    const nextPaths = getGamePaths(baseMap).map((path) =>
+    const nextPaths = getGamePaths(baseData).map((path) =>
       path.id === pathId ? { ...path, visible: path.visible === false ? true : false } : path
     );
     setBaseMap((current) => syncLaneFromPaths(cloneGameData(current), nextPaths));
@@ -1550,8 +1554,8 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
   };
 
   const handleCreateNewPath = () => {
-    const currentPaths = getGamePaths(baseMap);
-    const newPath: MapPath = {
+    const currentPaths = getGamePaths(baseData);
+    const newPath: Path = {
       id: `path-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       name: `Path ${currentPaths.length + 1}`,
       points: [],
@@ -1568,7 +1572,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
   };
 
   const handleDeletePathLayer = (pathId: string) => {
-    const currentPaths = getGamePaths(baseMap);
+    const currentPaths = getGamePaths(baseData);
     const target = currentPaths.find((p) => p.id === pathId);
     const twin =
       mirrorSymmetry && target
@@ -1890,6 +1894,26 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
     const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+    if (editorMode === 'tiles' && activeTileMap && activeTileMap.projection !== 'orthogonal') {
+      const projBounds = getProjectionBounds(
+        activeTileMap.tilesX,
+        activeTileMap.tilesY,
+        activeTileMap.cellSize,
+        activeTileMap.projection,
+        activeTileMap.wallRows ?? 0
+      );
+      const px = nx * projBounds.width;
+      const py = ny * projBounds.height;
+      const { col, row } = screenToGrid(
+        px,
+        py,
+        activeTileMap.tilesX,
+        activeTileMap.tilesY,
+        projBounds,
+        activeTileMap.projection
+      );
+      return { x: Math.round(px), y: Math.round(py), col, row };
+    }
     const x = Math.round(nx * worldWidth);
     const y = Math.round(ny * worldHeight);
     const col = Math.max(0, Math.min(worldTilesX - 1, Math.floor(x / worldCellSize)));
@@ -1899,7 +1923,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
 
   const inspectTile = (col: number, row: number) => {
     const { entity, tileId } = buildInspectedTileEntity({
-      baseMap,
+      baseData,
       snapshot,
       effectiveDebrisByTile,
       layerSettings,
@@ -2166,7 +2190,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       return;
     }
     const { next, filledCount } = floodFillTileSnapshot({
-      baseMap,
+      baseData,
       snapshot,
       startCol,
       startRow,
@@ -2284,7 +2308,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       }
     }
     const { next, message } = eraseAtPointSnapshot({
-      baseMap,
+      baseData,
       snapshot,
       effectiveDebrisByTile,
       baseDebrisByTile,
@@ -2299,7 +2323,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     setStatusMessage(message);
   };
 
-  const selectPathLine = (path: MapPath) => {
+  const selectPathLine = (path: Path) => {
     const entity = buildPathEntity(path, layerSettings.path.width);
     setSelectedPathId(path.id);
     setBoxSelectedEntities([]);
@@ -2307,7 +2331,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     setStatusMessage(`Selected ${path.name} (${path.points.length} points).`);
   };
 
-  const selectPathPointItem = (path: MapPath, pointIndex: number) => {
+  const selectPathPointItem = (path: Path, pointIndex: number) => {
     const entity = buildPathPointEntity(path, pointIndex);
     setSelectedPathId(path.id);
     setBoxSelectedEntities([entity]);
@@ -2316,7 +2340,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
   };
 
   const togglePathClosed = (pathId: string, closed: boolean) => {
-    const currentPaths = getGamePaths(baseMap);
+    const currentPaths = getGamePaths(baseData);
     const target = currentPaths.find((p) => p.id === pathId);
     const twin =
       mirrorSymmetry && target
@@ -2339,7 +2363,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     config: import('../../../app/particles').ParticleEmitterConfig | undefined,
     pointIndex?: number
   ) => {
-    const currentPaths = getGamePaths(baseMap);
+    const currentPaths = getGamePaths(baseData);
     const nextPaths = currentPaths.map((p) => {
       if (p.id !== pathId) return p;
       if (pointIndex !== undefined) {
@@ -2392,7 +2416,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         removalsByPath.get(pathId)!.add(ptIdx);
       });
       if (removalsByPath.size > 0) {
-        const currentPaths = getGamePaths(baseMap);
+        const currentPaths = getGamePaths(baseData);
         if (mirrorSymmetry) {
           const tol = Math.max(24, worldCellSize * 0.65);
           for (const [pathId, idxSet] of [...removalsByPath.entries()]) {
@@ -2500,7 +2524,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
             );
             if (mp) placedIds.add(mp.id);
           } else if (entity.source === 'obstacle') {
-            (baseMap.obstacles ?? []).forEach((obs, idx) => {
+            (baseData.obstacles ?? []).forEach((obs, idx) => {
               if (
                 !obstacleIndices.has(idx) &&
                 Math.hypot(obs.x - m.x, obs.y - m.y) <= Math.max(24, obs.radius)
@@ -2509,7 +2533,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
               }
             });
           } else if (entity.source === 'building') {
-            baseMap.buildings.landmarks.forEach((b, idx) => {
+            baseData.buildings.landmarks.forEach((b, idx) => {
               if (
                 !buildingIndices.has(idx) &&
                 Math.hypot(b.x - m.x, b.y - m.y) <= Math.max(24, b.radius)
@@ -2518,7 +2542,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
               }
             });
           } else if (entity.source === 'camp') {
-            const mc = baseMap.camps.find(
+            const mc = baseData.camps.find(
               (c) => !campIds.has(c.id) && Math.hypot(c.x - m.x, c.y - m.y) <= 44
             );
             if (mc) campIds.add(mc.id);
@@ -2529,10 +2553,10 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
               const twinId = `${part}-${otherTeam}`;
               const twinDeleted =
                 part === 'fountain'
-                  ? baseMap.buildings.fountains[otherTeam].deleted
+                  ? baseData.buildings.fountains[otherTeam].deleted
                   : part === 'forge'
-                    ? baseMap.buildings.forges[otherTeam].deleted
-                    : baseMap.buildings.towers[otherTeam].deleted;
+                    ? baseData.buildings.forges[otherTeam].deleted
+                    : baseData.buildings.towers[otherTeam].deleted;
               if (!twinDeleted) structureIds.add(twinId);
             }
           } else if (entity.source === 'debris' && entity.id) {
@@ -2594,7 +2618,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
 
     if (!selectedEntity.id) return;
     if (selectedEntity.source === 'path') {
-      const currentPaths = getGamePaths(baseMap);
+      const currentPaths = getGamePaths(baseData);
       const target = currentPaths.find((p) => p.id === selectedEntity.id);
       const twin =
         mirrorSymmetry && target
@@ -2623,7 +2647,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       const pathId = sep > 0 ? selectedEntity.id.slice(0, sep) : '';
       const ptIdx = sep > 0 ? Number(selectedEntity.id.slice(sep + 1)) : -1;
       if (pathId && Number.isInteger(ptIdx) && ptIdx >= 0) {
-        const currentPaths = getGamePaths(baseMap);
+        const currentPaths = getGamePaths(baseData);
         const removals = new Map<string, Set<number>>([[pathId, new Set([ptIdx])]]);
         if (mirrorSymmetry) {
           const srcPt = currentPaths.find((p) => p.id === pathId)?.points[ptIdx];
@@ -2713,7 +2737,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       if (!Number.isNaN(idx) && !next.removedObstacleIndices.includes(idx)) {
         next.removedObstacleIndices.push(idx);
         if (hasDistinctMirror && mirroredPt) {
-          const mIdx = (baseMap.obstacles ?? []).findIndex(
+          const mIdx = (baseData.obstacles ?? []).findIndex(
             (obs, cIdx) =>
               cIdx !== idx &&
               !next.removedObstacleIndices.includes(cIdx) &&
@@ -2732,7 +2756,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       if (!Number.isNaN(idx) && !next.removedBuildingIndices.includes(idx)) {
         next.removedBuildingIndices.push(idx);
         if (hasDistinctMirror && mirroredPt) {
-          const mIdx = baseMap.buildings.landmarks.findIndex(
+          const mIdx = baseData.buildings.landmarks.findIndex(
             (b, cIdx) =>
               cIdx !== idx &&
               !next.removedBuildingIndices.includes(cIdx) &&
@@ -2750,7 +2774,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       if (!next.removedCampIds.includes(selectedEntity.id)) {
         next.removedCampIds.push(selectedEntity.id);
         if (hasDistinctMirror && mirroredPt) {
-          const mCamp = baseMap.camps.find(
+          const mCamp = baseData.camps.find(
             (c) =>
               c.id !== selectedEntity.id &&
               !next.removedCampIds.includes(c.id) &&
@@ -2776,10 +2800,10 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
             const twinId = `${part}-${otherTeam}`;
             const twinDeleted =
               part === 'fountain'
-                ? baseMap.buildings.fountains[otherTeam].deleted
+                ? baseData.buildings.fountains[otherTeam].deleted
                 : part === 'forge'
-                  ? baseMap.buildings.forges[otherTeam].deleted
-                  : baseMap.buildings.towers[otherTeam].deleted;
+                  ? baseData.buildings.forges[otherTeam].deleted
+                  : baseData.buildings.towers[otherTeam].deleted;
             if (!twinDeleted && !next.removedStructureIds.includes(twinId)) {
               next.removedStructureIds.push(twinId);
               mirroredAdded = true;
@@ -2934,7 +2958,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         buildings: true,
       };
       let hits = collectObjectsInSelection({
-        baseMap,
+        baseData,
         snapshot,
         objectLayersVisible: allVisible,
         end: { x, y },
@@ -2946,7 +2970,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       });
       if (hits.length === 0) {
         hits = collectObjectsInSelection({
-          baseMap,
+          baseData,
           snapshot,
           objectLayersVisible: allVisible,
           end: { x, y },
@@ -3355,10 +3379,10 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
             twinDy = Math.max(-tMinY, Math.min(worldHeight - tMaxY, twinDy));
           }
 
-          let updatedMainPath: MapPath = initPath;
+          let updatedMainPath: Path = initPath;
           nextBaseMap.paths = getGamePaths(nextBaseMap).map((path) => {
             if (path.id === initPath.id) {
-              const movedPath: MapPath = {
+              const movedPath: Path = {
                 ...path,
                 points: initPath.points.map((pt) => ({
                   x: Math.max(0, Math.min(worldWidth, Math.round(pt.x + moveDx))),
@@ -3442,7 +3466,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         startY: 0,
         entities: targets.map((t) => ({ ...t })),
         initialSnapshot: cloneSnapshot(snapshot),
-        initialBaseMap: cloneGameData(baseMap),
+        initialBaseMap: cloneGameData(baseData),
         moved: true,
       };
       applyObjectDragDelta(drag, dxDir * step, dyDir * step);
@@ -3479,7 +3503,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         startY: 0,
         entities: targets.map((t) => ({ ...t })),
         initialSnapshot: cloneSnapshot(snapshot),
-        initialBaseMap: cloneGameData(baseMap),
+        initialBaseMap: cloneGameData(baseData),
         moved: true,
       };
       applyObjectDragDelta(drag, dxDir * step, dyDir * step);
@@ -3545,7 +3569,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     }
 
     if (selectedLayerMode === 'path' && activeTool === 'erasePath') {
-      const currentPaths = getGamePaths(baseMap);
+      const currentPaths = getGamePaths(baseData);
       const closestPath = findPathLineHit(currentPaths, x, y, 36, true);
       if (!closestPath) {
         setStatusMessage('Click directly on a path line or point to erase it.');
@@ -3583,7 +3607,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     }
 
     if (selectedLayerMode === 'path' && activeTool === 'erasePoint') {
-      const currentPaths = getGamePaths(baseMap);
+      const currentPaths = getGamePaths(baseData);
       const hit = findPathPointHit(currentPaths, x, y, 42);
       if (!hit) {
         setStatusMessage('Click near a path point to erase it.');
@@ -3651,14 +3675,14 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       const mx = snapPathsToGrid ? snapCoordToTileCenter(mirroredRaw.x, 'x', worldDim) : mirroredRaw.x;
       const my = snapPathsToGrid ? snapCoordToTileCenter(mirroredRaw.y, 'y', worldDim) : mirroredRaw.y;
       const hasDistinctMirror = mirrorSymmetry && Math.hypot(mx - px, my - py) > 12;
-      const currentPaths = getGamePaths(baseMap);
+      const currentPaths = getGamePaths(baseData);
       const targetIndex = selectedPathId
         ? currentPaths.findIndex((p) => p.id === selectedPathId)
         : -1;
       if (targetIndex >= 0) {
         const targetPath = currentPaths[targetIndex];
         const nextPoints = [...targetPath.points, { x: px, y: py }];
-        const updatedPath: MapPath = { ...targetPath, points: nextPoints };
+        const updatedPath: Path = { ...targetPath, points: nextPoints };
         let nextPaths = currentPaths.map((p, idx) => (idx === targetIndex ? updatedPath : p));
         if (hasDistinctMirror) {
           const twin = findMirroredTwinPath(
@@ -3682,7 +3706,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
                 return targetPath.points.some((o) => Math.hypot(o.x - mp.x, o.y - mp.y) <= tol);
               });
             if (isSelfSymmetric) {
-              const mirroredSelf: MapPath = {
+              const mirroredSelf: Path = {
                 ...updatedPath,
                 points: [...updatedPath.points, { x: mx, y: my }],
               };
@@ -3718,7 +3742,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       } else {
         const baseId = `path-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
         const baseName = `Path ${currentPaths.length + 1}`;
-        const newPath: MapPath = {
+        const newPath: Path = {
           id: baseId,
           name: baseName,
           points: [{ x: px, y: py }],
@@ -3788,7 +3812,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
             startY: y,
             entities: dragEntities.map((ent) => ({ ...ent })),
             initialSnapshot: cloneSnapshot(snapshot),
-            initialBaseMap: cloneGameData(baseMap),
+            initialBaseMap: cloneGameData(baseData),
             moved: false,
           };
           return;
@@ -3809,7 +3833,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
             startY: y,
             entities: [{ ...pathEntity }],
             initialSnapshot: cloneSnapshot(snapshot),
-            initialBaseMap: cloneGameData(baseMap),
+            initialBaseMap: cloneGameData(baseData),
             moved: false,
           };
           return;
@@ -3817,7 +3841,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       }
       if (editorMode === 'objects') {
         const hitList = collectObjectsInSelection({
-          baseMap,
+          baseData,
           snapshot,
           objectLayersVisible,
           effectiveDebrisByTile,
@@ -3849,7 +3873,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
             startY: y,
             entities: dragEntities.map((ent) => ({ ...ent })),
             initialSnapshot: cloneSnapshot(snapshot),
-            initialBaseMap: cloneGameData(baseMap),
+            initialBaseMap: cloneGameData(baseData),
             moved: false,
           };
           return;
@@ -4146,7 +4170,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     }
 
     const finalSelection = collectObjectsInSelection({
-      baseMap,
+      baseData,
       snapshot,
       objectLayersVisible,
       effectiveDebrisByTile,

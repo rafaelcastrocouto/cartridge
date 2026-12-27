@@ -1,16 +1,16 @@
 # 2DMOBA Architecture & Roadmap Guide
 
 High-level architectural principles and the multi-genre roadmap for **2DMOBA**.
-This file is the **only** place in the repository that tracks external reference titles for the multi-genre roadmap; map JSONs, UI copy, scripts, and editor labels stay genre-neutral.
-For full module inventories, JSON schemas, Custom Map Script API specs, Action Mode recipes, and serialization checklists, see [`documentation.md`](../documentation.md). For mandatory workflow and build rules, see [`AGENTS.md`](../AGENTS.md).
+This file is the **only** place in the repository that tracks external reference titles for the multi-genre roadmap; game JSONs, UI copy, scripts, and editor labels stay genre-neutral.
+For full module inventories, JSON schemas, Custom Game Script API specs, Action Mode recipes, and serialization checklists, see [`documentation.md`](../documentation.md). For mandatory workflow and build rules, see [`AGENTS.md`](../AGENTS.md).
 
 ---
 
 ## 1. Core Architectural Principles
 
 1. **Clear Separation: Game Content vs. Engine & Editor Code**
-   - **Game Content (`games/<id>/<id>.json`, `games/<id>/*-sprite-collection.png/.json`, user custom games):** Owns worlds, terrain/props/debris/fog ASCII grids, buildings, `playerConfigs`/`shopItems`/`unitsTemplate` (creeps & minions), unit overrides & custom units, paths/regions, declarative `actions`, custom sprites/atlases, game-scoped UI screen flow, and **per-game custom JavaScript bundled as base64 ZIP (`MapData.scriptsZip`: `"data:application/zip;base64,..."`)**. All specific data (`playerConfigs`, `shopItems`, `unitsTemplate`, scripts, and screens) lives exclusively inside `games/game-name/name.json`.
-   - **Game Engine & Editor Code (`src/`, `src/ui.json`):** `src/ui.json` holds only global game-shell and Editor screens (`start_menu`, `choose_map`, `load_menu`, `save_conflict_modal`, `options_modal`, `gamepad_simulator`, `map_editor`, and editor modals). Engine code provides reusable 2D simulation primitives (grid JPS pathfinding, vector flow fields, spatial Quadtree, Fog of War, collisions, projectiles, zones, traps, input/gamepad routing, Canvas 2D renderer, and the 11-mode visual + IDE **Editor**, which defaults to **Empty Starter**).
+   - **Game Content (`games/<id>/<id>.json`, `games/<id>/*-sprite-collection.png/.json`, user custom games):** Owns worlds, terrain/props/debris/fog ASCII grids, buildings, `playerConfigs`/`shopItems`/`unitsTemplate` (creeps & minions), unit overrides & custom units, paths/regions, declarative `actions`, custom sprites/atlases, game-scoped UI screen flow, and **per-game custom JavaScript bundled as base64 ZIP (`GameData.scriptsZip`: `"data:application/zip;base64,..."`)**. All specific data (`playerConfigs`, `shopItems`, `unitsTemplate`, scripts, and screens) lives exclusively inside `games/game-name/name.json`.
+   - **Game Engine & Editor Code (`src/`, `src/ui.json`):** `src/ui.json` holds only global game-shell and Editor screens (`start_menu`, `choose_game`, `load_menu`, `save_conflict_modal`, `options_modal`, `gamepad_simulator`, `editor`, and editor modals). Engine code provides reusable 2D simulation primitives (grid JPS pathfinding, vector flow fields, spatial Quadtree, Fog of War, collisions, projectiles, zones, traps, input/gamepad routing, Canvas 2D renderer, and the 11-mode visual + IDE **Editor**, which defaults to **Empty Starter**).
 2. **Single-File Portable Build (`src/` -> `index.html`)**
    - Editable source lives under `src/` (including `src/ui.json`), shared platform artwork in `assets/`, and built-in games with their dedicated sprite collections in `games/<id>/`.
    - `vite.config.ts` bundles JS, CSS, and assets (deduplicating identical built-in PNG atlases across `games/` and `assets/`) into root `index.html` via `npm run build`. Never hand-edit root `index.html`.
@@ -24,8 +24,8 @@ For full module inventories, JSON schemas, Custom Map Script API specs, Action M
    - Keep identical `border-width` and box-model sizing across dark and light UI themes (light mode renders crisp SVG `border-image` frames), and mark intentionally dark custom-themed panels with `data-dark-surface="true"`.
    - Anchor bottom HUD control boxes to their screen corners so Options scale (`bottomHudScale`: `0.2..3`, default `1`) and offset (`bottomHudOffset`: `-20..300px`, default `-2`) sliders resize uniformly without drifting from the corners.
 5. **Sprite-First Assets & Cached Previews**
-   - Avoid creating images on the fly at runtime. Store and cache reusable images, icons, backgrounds, and map thumbnails in `assets/` (sprite collections) or inside each map's sprite collection (`customSprites` / atlas).
-   - Avoid generating static artwork or previews with `<canvas>` or `<svg>` during render; prefer stored sprites unless there is a specific use case (such as live gameplay rendering, interactive minimaps, or an explicit one-time editor capture/export that writes the resulting image back into the map's sprite collection).
+   - Avoid creating images on the fly at runtime. Store and cache reusable images, icons, backgrounds, and game thumbnails in `assets/` (sprite collections) or inside each game's sprite collection (`customSprites` / atlas).
+   - Avoid generating static artwork or previews with `<canvas>` or `<svg>` during render; prefer stored sprites unless there is a specific use case (such as live gameplay rendering, interactive minimaps, or an explicit one-time editor capture/export that writes the resulting image back into the game's sprite collection).
 
 ---
 
@@ -36,16 +36,16 @@ Game JSON (`games/<id>/<id>.json`: terrain, fog, paths, objects, playerConfigs, 
    │
    ├──► Editor (`src/components/gameEditor/`, defaults to `games/empty/empty.json`)
    │      11 Modes: Image | Atlas | Frame | Tiles | Paths | Objects | Actions | Sample | MIDI | UI Flow (`src/ui.json` + game `uiFlow`) | Script IDE (`ProjectZipStore`)
-   │      └─► Edits live map content + `map-scripts/*.js` (packed into `scriptsZip` via JSZip) -> Test / Save / Export JSON / Export Zip / Export index.html
+   │      └─► Edits live game content + `map-scripts/*.js` (packed into `scriptsZip` via JSZip) -> Test / Save / Export JSON / Export Zip / Export index.html
    │
-   └──► Runtime (`Engine` + `MapScriptRuntime` + `renderer/` + `App.tsx`)
-          ├─► `MapScriptRuntime` unpacks `MapData.scriptsZip` and runs hooks (`onMapStart`, `onUpdate`, `onRenderWorld`, `onRenderScreen`, `onRenderMinimap`, `onGroundClick`, `onPointerMove`, `onHudAction`, `onKeyDown`, combat/armor/AI hooks)
+   └──► Runtime (`Engine` + `ScriptRuntime` + `renderer/` + `App.tsx`)
+          ├─► `ScriptRuntime` unpacks `GameData.scriptsZip` and runs hooks (`onMapStart`, `onUpdate`, `onRenderWorld`, `onRenderScreen`, `onRenderMinimap`, `onGroundClick`, `onPointerMove`, `onHudAction`, `onKeyDown`, combat/armor/AI hooks)
           └─► Core engine handles generic JPS/flowfields, fog of war, collisions, projectiles, zones, and state serialization
 ```
 
 ---
 
-## 3. Maps to Build (Multi-Genre Roadmap, Progress & Implementation Analysis)
+## 3. Games to Build (Multi-Genre Roadmap, Progress & Implementation Analysis)
 
 **Overall Progress:** **6 / 31** genres playable as built-in games (**5 complete**, **1 playable baseline with planned expansion**, **25 planned**), plus the clean blank starter template (`games/empty/empty.json`, **"Empty Starter"**, default game in **Editor**, launching directly into `in_game` with no hero picker, shop drawer, or buyback banner).
 
@@ -56,11 +56,11 @@ Game JSON (`games/<id>/<id>.json`: terrain, fog, paths, objects, playerConfigs, 
 
 1. **RTS — Warcraft 2, Starcraft** — **Status: Implemented (`games/rts/rts.json`, "Crown & Crypt RTS")** · *Complexity: High*
     - *Joystick Cursor:* Supports smooth cursor aiming via gamepad left stick, virtual gamepad simulator, D-pad stepping, and the on-screen HUD touch joystick (`api.touchMove`), rendered as a crisp color-coded screen-space pointer + reticle across select, move, build-placement, and attack-move modes.
-   - *Progress:* 68×50 world (`cellSize: 64`), `fogOfWar: true`, dedicated RTS sprite collection (`games/rts/rts-sprite-collection.png/.json`) & map thumbnail, `8` custom units, `unitsTemplate`, custom `choose_faction` screen (hosted via `ScriptScreenHost.tsx`), and 5 modular scripts (`01_rts_config.js`–`05_rts_ai.js`) powering gold/lumber harvesting, base building, training queues, combat, Fog of War, and skirmish AI.
+   - *Progress:* 68×50 world (`cellSize: 64`), `fogOfWar: true`, dedicated RTS sprite collection (`games/rts/rts-sprite-collection.png/.json`) & game thumbnail, `8` custom units, `unitsTemplate`, custom `choose_faction` screen (hosted via `ScriptScreenHost.tsx`), and 5 modular scripts (`01_rts_config.js`–`05_rts_ai.js`) powering gold/lumber harvesting, base building, training queues, combat, Fog of War, and skirmish AI.
    - *Analysis:* Proves the engine can host full script-driven non-hero RTS matches via `onUpdate { skipDefaultUpdate: true }`, script HUD strips/command cards, interactive minimap panning, and selection/control-group input. Remaining polish areas are deeper multi-building pathfinding around dynamic footprints, richer formation steering, and optional multi-map RTS campaigns.
 
 2. **Tower Defense — Kingdom Rush** — **Status: Implemented (`games/td/td.json`, "Sunlit Kingdom Pass")** · *Complexity: Medium*
-   - *Progress:* 40×24 sunlit valley world (`cellSize: 40`, `1600×960` with full camera pan margins), dedicated TD sprite collection (`games/td/td-sprite-collection.png/.json`) & map thumbnail, 5-stage `choose_stage` overland map screen (hosted via `ScriptScreenHost.tsx` with responsive mobile layout and `localStorage` star progress), and 4 scripts (`01_td_data.js`–`04_td_render.js`) implementing 3 converging lanes, 5 escalating creep types (including bosses), 16 concrete build pads, 4 upgradable towers (Arrow, Cannon, Ice Mage, Barracks) with branching Tier 4 specialties, radial build/upgrade/sell picker on pads, Barracks rally points, target-priority cycling, early wave calling, 2× speed toggle, and interactive minimap.
+   - *Progress:* 40×24 sunlit valley world (`cellSize: 40`, `1600×960` with full camera pan margins), dedicated TD sprite collection (`games/td/td-sprite-collection.png/.json`) & game thumbnail, 5-stage `choose_stage` overland map screen (hosted via `ScriptScreenHost.tsx` with responsive mobile layout and `localStorage` star progress), and 4 scripts (`01_td_data.js`–`04_td_render.js`) implementing 3 converging lanes, 5 escalating creep types (including bosses), 16 concrete build pads, 4 upgradable towers (Arrow, Cannon, Ice Mage, Barracks) with branching Tier 4 specialties, radial build/upgrade/sell picker on pads, Barracks rally points, target-priority cycling, early wave calling, 2× speed toggle, and interactive minimap.
    - *Analysis:* Cleanly decouples wave progression, radial pad interaction, and custom rendering inside `scriptsZip`, proving that `onPointerMove`, `onGroundClick`, `onHudAction`, `worldToScreen`, and `onRenderMinimap` cover mouse and touch TD loops without engine hacks. Future enhancements could add hero units on the lane, active spell cooldowns (reinforcements/meteor), and custom TD audio samples.
 
 3. **MOBA — Dota, LoL** — **Status: In Progress (`games/moba/moba.json`, "Mythic Arena MOBA" — baseline complete)** · *Complexity: High*
@@ -68,7 +68,7 @@ Game JSON (`games/<id>/<id>.json`: terrain, fog, paths, objects, playerConfigs, 
    - *Analysis:* The core MOBA loop is production-ready and serves as the reference implementation for ability casting, buffs, armor shred, turret targeting, jungle camps, buyback, and AI bots. The roadmap's expanded 10-hero roster (*Yunero, Lina, Drow, Pudge, Earthshaker* vs. *Vi, Heimerdinger, Jinx, Braum, Ekko*) has **not** yet been built; adding it requires per-hero sprite sheets, custom `onCastAbility`/`onAutoAttack`/`onUnitDeath` scripts, and multi-lane/3v3 map balancing rather than engine changes.
 
 4. **Space Ship — Comet Bursters, Asteroids** — **Status: Planned** · *Complexity: Low*
-   - *Analysis:* Ideal early custom-script map. `onUpdate { skipDefaultUpdate: true }` replaces unit movement with velocity/angular inertia and screen-wrap math; `onRenderScreen` draws crisp vector or sprite ships, splitting asteroids, lasers, and score/lives counters. `onKeyDown` handles rotate/thrust/fire cleanly; touch controls need an optional virtual D-pad/fire trigger mapping.
+   - *Analysis:* Ideal early custom-script game. `onUpdate { skipDefaultUpdate: true }` replaces unit movement with velocity/angular inertia and screen-wrap math; `onRenderScreen` draws crisp vector or sprite ships, splitting asteroids, lasers, and score/lives counters. `onKeyDown` handles rotate/thrust/fire cleanly; touch controls need an optional virtual D-pad/fire trigger mapping.
 
 5. **War Planes — Aero Fighters** — **Status: Planned** · *Complexity: Medium*
    - *Analysis:* Straightforward scrolling shmup using `onUpdate { skipDefaultUpdate: true }` with fixed vertical scroll coordinates, parametric enemy wave formations, bullet arrays, power-up drops, bomb charges, and boss patterns. The renderer handles hundreds of simple projectiles easily; adding a lightweight script-side bullet pool avoids GC spikes at high wave density.
@@ -77,13 +77,13 @@ Game JSON (`games/<id>/<id>.json`: terrain, fog, paths, objects, playerConfigs, 
    - *Analysis:* Strong fit for existing engine strengths: `fogOfWar: true`, JPS click-to-move, closed-polygon `entity_in_region` triggers, `spawnBurst`, floating damage numbers, and `playerConfigs`/`shopItems`. Main new work lives in game scripts: procedural or multi-room dungeon layout, loot rarity/affix drops, inventory/equipment drawer overrides via `uiFlow`, and boss phase AI.
 
 7. **Mini Race — Super Off Road** — **Status: Planned** · *Complexity: Medium*
-   - *Analysis:* Good fit for `MapPath` splines (closed track + ordered checkpoints) paired with arcade drift/traction physics in `onUpdate { skipDefaultUpdate: true }`. Core gaps are tire-friction/wall-bounce response against off-track tile masks and waypoint-following AI racers with rubber-banding.
+   - *Analysis:* Good fit for `Path` splines (closed track + ordered checkpoints) paired with arcade drift/traction physics in `onUpdate { skipDefaultUpdate: true }`. Core gaps are tire-friction/wall-bounce response against off-track tile masks and waypoint-following AI racers with rubber-banding.
 
 8. **Dating Sim — Doki Doki** — **Status: Planned** · *Complexity: Low–Medium*
    - *Analysis:* Very lightweight simulation: dialogue graph, flags, and affection counters live cleanly in JSON-serializable `api.state`, with portrait framing and choice boxes rendered via `onRenderScreen` or custom `uiFlow` screens. Biggest effort is authoring branching story scripts, character expressions, and mood audio (`soundtrack` / MIDI presets).
 
 9. **Side Scroller — Mega Man** — **Status: Planned** · *Complexity: Medium*
-   - *Analysis:* Engine already ships `cameraMode: 'side_scroller'`, `gravityEnabled: true`, and `jumpImpulse`, plus `blocksPathfinding` tile layers. Map scripts still need tight platformer feel (coyote time, jump buffering, ladder climbing, knockback invulnerability frames, charged shots) and multi-room boss doors/health bars.
+   - *Analysis:* Engine already ships `cameraMode: 'side_scroller'`, `gravityEnabled: true`, and `jumpImpulse`, plus `blocksPathfinding` tile layers. Game scripts still need tight platformer feel (coyote time, jump buffering, ladder climbing, knockback invulnerability frames, charged shots) and multi-room boss doors/health bars.
 
 10. **Action Puzzle — NES Tetris** — **Status: Implemented (`games/tetro/tetro.json`, "Tetro")** · *Complexity: Low*
     - *Analysis:* Implemented as an editor-native `24×24` (`cellSize: 32`) matte 8-bit console game framing a `10×20` active well (`settings.physicsEnabled: false`), with a dedicated baked sprite collection (`games/tetro/tetro-sprite-collection.png` + `.json`) including `tetro-thumb`, 8 selectable block units (`customUnits`), 23 pre-placed Object Mode blocks powering Puzzle Stage 1, 14 synth `audioSamples`, and a looping 4-bar chiptune `soundtrack` editable in Sample/MIDI modes. Uses the genre-neutral `MAP_SETUP` / `choose_map_mode` setup screen supporting **Marathon**, **Sprint 40**, and **8 Puzzle stages** across selectable **Classic** and **Modern** (SRS wall kicks, 7-bag, Hold, Ghost, Hard Drop, lock delay) rulesets. The 5-module script suite (`01_tetro_config.js`–`05_tetro_setup.js`) renders gameplay blocks on canvas while driving the entire HUD through the shared DOM `GameHud.tsx` (`hudTheme` matching the setup palette, `cornerBoxes` with `INFO`/`HOLD` top-left and `BGM`/`RETRY` utility controls above `NEXT` top-right, holdable `bottomControls` responding to Options scale/offset sliders, top `Back` button, and shared Pause/Game Over modals), with DAS/ARR keyboard + gamepad + multi-touch controls, JSON-serializable save/restore, and local high-score persistence.

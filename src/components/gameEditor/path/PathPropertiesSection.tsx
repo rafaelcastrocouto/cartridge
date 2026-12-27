@@ -1,6 +1,6 @@
 import React from 'react';
 import type { SpriteSheetEntry } from '../../../app/atlas';
-import { MapPath } from '../../../app/constants';
+import { Path } from '../../../app/constants';
 import type { ParticleEmitterConfig } from '../../../app/particles';
 import { ParticleEmitterInspector } from '../shared/ParticleEmitterInspector';
 import { SelectedMapEntity } from '../types';
@@ -8,13 +8,13 @@ import { SelectedMapEntity } from '../types';
 interface PathPropertiesSectionProps {
   selectedEntitySource: SelectedMapEntity['source'];
   selectedEntityId?: string;
-  selectedPathObj: MapPath;
+  selectedPathObj: Path;
   sprites?: SpriteSheetEntry[];
   tileSpriteUrls?: Record<string, string>;
   editGame?: boolean;
   onTogglePathClosed: (pathId: string, closed: boolean) => void;
-  onSelectPathLine: (path: MapPath) => void;
-  onSelectPathPoint: (path: MapPath, ptIndex: number) => void;
+  onSelectPathLine: (path: Path) => void;
+  onSelectPathPoint: (path: Path, ptIndex: number) => void;
   onUpdatePathParticleEmitter?: (
     pathId: string,
     config: ParticleEmitterConfig | undefined,

@@ -24,7 +24,7 @@ import type {
 } from '../types';
 import type { JumpPointFinder, VectorFlowField } from '../pathfinding';
 import type { ParticlePool } from '../particles';
-import type { MapScriptRuntime } from './scripts';
+import type { ScriptRuntime } from './scripts';
 
 export interface ActionTriggerContext {
   unit?: CombatEntity;
@@ -48,13 +48,13 @@ export interface EngineInternals {
   particleEmitterAccumulators: Record<string, { accumulator: number }>;
   scriptState: Record<string, unknown>;
   mapOptions: Record<string, string | number | boolean>;
-  scriptRuntime: MapScriptRuntime;
+  scriptRuntime: ScriptRuntime;
   fogGrid: Uint8Array;
   fogCols: number;
   fogRows: number;
   heroGrounded: Set<string>;
 
-  mapId: string;
+  gameId: string;
   playerHeroId: HeroId;
   phase: GamePhase;
   difficulty: Difficulty;
@@ -126,9 +126,9 @@ export interface EngineInternals {
   assignMinionLanePath(m: MinionEntity, preferredPathId?: string, preferredPointIndex?: number): void;
   getMinionFlowField(m: MinionEntity): { field: VectorFlowField; isFinalPoint: boolean } | null;
   getMinionWaypoint(minion: MinionEntity, target: CombatEntity): Point;
-  getLanePaths(): import('../constants').MapPath[];
-  resolvePathLaneKey(path: import('../constants').MapPath): UnitLane;
-  resolveMinionLaneForward(path: import('../constants').MapPath, team: Team): boolean;
+  getLanePaths(): import('../constants').Path[];
+  resolvePathLaneKey(path: import('../constants').Path): UnitLane;
+  resolveMinionLaneForward(path: import('../constants').Path, team: Team): boolean;
   getEffectiveStats(hero: HeroEntity): import('../types').EffectiveStats;
   findNearestEnemy(src: CombatEntity, range: number, includeTowers?: boolean, includeNeutral?: boolean): CombatEntity | null;
   findLowestHpEnemy(src: CombatEntity, range: number, includeTowers?: boolean, includeNeutral?: boolean): CombatEntity | null;
@@ -147,7 +147,7 @@ export interface EngineInternals {
   tryAutoCastThirdSkill(h: HeroEntity, st: import('../types').EffectiveStats): void;
   createHero(heroId: HeroId, team: Team, isPlayer: boolean, overrideKey?: string): HeroEntity;
   respawnHeroAtPosition(h: HeroEntity, x: number, y: number): void;
-  dispatchActionTrigger(eventType: import('../gameActions').MapTriggerType, ctx: ActionTriggerContext): void;
+  dispatchActionTrigger(eventType: import('../gameActions').TriggerType, ctx: ActionTriggerContext): void;
   isPointUnsafeForAi(hero: HeroEntity, x: number, y: number): boolean;
   initFogGrid(initialRows?: string[]): void;
   updateFogOfWar(): void;
@@ -155,7 +155,7 @@ export interface EngineInternals {
   setTileWalkable(col: number, row: number, walkable: boolean): void;
   findPath(x1: number, y1: number, x2: number, y2: number): Point[];
   setCamera(x: number, y: number, viewW?: number, viewH?: number): void;
-  compileMapScripts(): void;
+  compileScripts(): void;
   renderScriptWorld(ctx: CanvasRenderingContext2D, viewW: number, viewH: number): void;
   renderScriptScreen(ctx: CanvasRenderingContext2D, canvasW: number, canvasH: number): void;
   renderScriptMinimap(

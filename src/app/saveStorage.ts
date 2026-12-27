@@ -223,7 +223,7 @@ export function createSavedMatchRecord(
     updatedAt: nowIso,
     schemaVersion: SAVE_SCHEMA_VERSION,
     meta: {
-      mapId: state.mapId || MAP_DATA.id,
+      gameId: state.gameId || MAP_DATA.id,
       difficulty: state.difficulty,
       playerHeroId,
       enemyHeroId,

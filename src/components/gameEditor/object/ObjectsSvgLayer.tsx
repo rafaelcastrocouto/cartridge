@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapData, ProceduralMapObject } from '../../../app/constants';
+import { GameData, ProceduralMapObject } from '../../../app/constants';
 import {
   EditorMode,
   EditorSnapshot,
@@ -10,7 +10,7 @@ import {
 } from '../types';
 
 interface ObjectsSvgLayerProps {
-  baseMap: MapData;
+  baseData: GameData;
   snapshot: EditorSnapshot;
   objectLayersVisible: Record<ObjectLayerKey, boolean>;
   activeTool: EditorToolId;
@@ -37,7 +37,7 @@ interface ObjectsSvgLayerProps {
 }
 
 export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
-  baseMap,
+  baseData,
   snapshot,
   objectLayersVisible,
   activeTool,
@@ -57,7 +57,7 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
   return (
     <>
       <g>
-        {(baseMap.obstacles ?? []).map((obs, idx) => {
+        {(baseData.obstacles ?? []).map((obs, idx) => {
           if (snapshot.removedObstacleIndices.includes(idx)) return null;
           const isMine = obs.kind === 'goldMine';
           const isBuilding = obs.kind.startsWith('building') || obs.kind === 'forgeBuilding';
@@ -112,7 +112,7 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
 
       {objectLayersVisible.neutrals && (
         <g>
-          {baseMap.camps.map((camp) => {
+          {baseData.camps.map((camp) => {
             if (snapshot.removedCampIds.includes(camp.id)) return null;
             const spriteKey = `creep_${camp.kind}`;
             const dimensions = getEditorSpriteDimensions(spriteKey);
@@ -154,7 +154,7 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
 
       {objectLayersVisible.buildings && (
         <g>
-          {baseMap.buildings.landmarks.map((building, index) => {
+          {baseData.buildings.landmarks.map((building, index) => {
             if (snapshot.removedBuildingIndices.includes(index)) return null;
             const isMine = building.kind === 'goldMine';
             const buildingSelectable = activeTool !== 'select' || editorMode === 'objects';
@@ -202,9 +202,9 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
             );
           })}
           {(['blue', 'red'] as const).map((team) => {
-            const fountain = baseMap.buildings.fountains[team];
-            const forge = baseMap.buildings.forges[team];
-            const tower = baseMap.buildings.towers[team];
+            const fountain = baseData.buildings.fountains[team];
+            const forge = baseData.buildings.forges[team];
+            const tower = baseData.buildings.towers[team];
             const structureSelectable = activeTool !== 'select' || editorMode === 'objects';
             const structures = [
               {

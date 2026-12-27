@@ -10,7 +10,7 @@ import { BindableAction, GamepadAction, GamepadBindings, KeyBindings } from './t
 const STORAGE_KEY = '2dmoba_keybinds_v4';
 const GAMEPAD_STORAGE_KEY = '2dmoba_gamepad_v1';
 const MAP_KEYBINDS_PREFIX = '2dmoba_map_keybinds_v1:';
-const MAP_GAMEPAD_PREFIX = '2dmoba_map_gamepad_v1:';
+const GAMEPAD_PREFIX = '2dmoba_map_gamepad_v1:';
 const PREFS_STORAGE_KEY = '2dmoba_options_v4';
 
 export const KEYBOARD_PRESETS: Record<
@@ -537,7 +537,7 @@ export function loadGamepadBindings(): GamepadBindings {
   }
 }
 
-export function saveGamepadBindings(bindings: GamepadBindings): void {
+export function saveGlobalGamepadBindings(bindings: GamepadBindings): void {
   try {
     localStorage.setItem(GAMEPAD_STORAGE_KEY, JSON.stringify(bindings));
   } catch {
@@ -546,13 +546,13 @@ export function saveGamepadBindings(bindings: GamepadBindings): void {
 }
 
 export function loadGameKeyBindings(
-  mapId: string,
+  gameId: string,
   controls?: MapControlBindings | null
 ): KeyBindings {
   const defaults = getDefaultKeyBindingsFromControls(controls);
-  if (!mapId) return defaults;
+  if (!gameId) return defaults;
   try {
-    const raw = localStorage.getItem(`${MAP_KEYBINDS_PREFIX}${mapId}`);
+    const raw = localStorage.getItem(`${MAP_KEYBINDS_PREFIX}${gameId}`);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<Record<BindableAction, string>>;
     const next: KeyBindings = { ...defaults };
@@ -567,23 +567,23 @@ export function loadGameKeyBindings(
   }
 }
 
-export function saveGameKeyBindings(mapId: string, bindings: KeyBindings): void {
-  if (!mapId) return;
+export function saveGameKeyBindings(gameId: string, bindings: KeyBindings): void {
+  if (!gameId) return;
   try {
-    localStorage.setItem(`${MAP_KEYBINDS_PREFIX}${mapId}`, JSON.stringify(bindings));
+    localStorage.setItem(`${MAP_KEYBINDS_PREFIX}${gameId}`, JSON.stringify(bindings));
   } catch {
     // ignore storage failures
   }
 }
 
 export function loadMapGamepadBindings(
-  mapId: string,
+  gameId: string,
   controls?: MapControlBindings | null
 ): GamepadBindings {
   const defaults = getDefaultGamepadBindingsFromControls(controls);
-  if (!mapId) return defaults;
+  if (!gameId) return defaults;
   try {
-    const raw = localStorage.getItem(`${MAP_GAMEPAD_PREFIX}${mapId}`);
+    const raw = localStorage.getItem(`${GAMEPAD_PREFIX}${gameId}`);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<Record<GamepadAction, number>>;
     const next: GamepadBindings = { ...defaults };
@@ -599,10 +599,10 @@ export function loadMapGamepadBindings(
   }
 }
 
-export function saveMapGamepadBindings(mapId: string, bindings: GamepadBindings): void {
-  if (!mapId) return;
+export function saveGamepadBindings(gameId: string, bindings: GamepadBindings): void {
+  if (!gameId) return;
   try {
-    localStorage.setItem(`${MAP_GAMEPAD_PREFIX}${mapId}`, JSON.stringify(bindings));
+    localStorage.setItem(`${GAMEPAD_PREFIX}${gameId}`, JSON.stringify(bindings));
   } catch {
     // ignore storage failures
   }

@@ -1,12 +1,19 @@
 import React from 'react';
 import { AutotileSetDef } from '../../../app/atlas';
-import { MapTerrainTileLayerSettings } from '../../../app/constants';
+import {
+  MapTerrainTileLayerSettings,
+  TileMapProjection,
+} from '../../../app/constants';
+import { TILE_MAP_PROJECTIONS } from '../../../app/tileProjection';
 
 interface TilesLayerOptionsProps {
   activeTileLayerId: string;
   activeLayerName: string;
   activeTerrainSettings: MapTerrainTileLayerSettings;
   autotileSets: AutotileSetDef[];
+  activeMapName?: string;
+  activeMapProjection?: TileMapProjection;
+  onChangeMapProjection?: (projection: TileMapProjection) => void;
   onRenameLayer: (layerId: string, name: string) => void;
   onUpdateTerrainSettings: (
     layerId: string,
@@ -19,10 +26,38 @@ export const TilesLayerOptions: React.FC<TilesLayerOptionsProps> = ({
   activeLayerName,
   activeTerrainSettings,
   autotileSets,
+  activeMapName,
+  activeMapProjection = 'orthogonal',
+  onChangeMapProjection,
   onRenameLayer,
   onUpdateTerrainSettings,
 }) => (
   <div className="rpg-well p-1.5 flex flex-col gap-1.5">
+    {onChangeMapProjection && (
+      <div className="flex flex-col gap-1 border-b border-[#3b2d22] pb-1.5">
+        <div className="flex items-center justify-between gap-1 text-[8px] text-[#d4c3a2]">
+          <span>Projection</span>
+          {activeMapName && (
+            <span className="text-[#ffe9b3] truncate max-w-[120px]">{activeMapName}</span>
+          )}
+        </div>
+        <div className="grid grid-cols-3 gap-1">
+          {TILE_MAP_PROJECTIONS.map((proj) => (
+            <button
+              key={proj.id}
+              type="button"
+              onClick={() => onChangeMapProjection(proj.id)}
+              aria-pressed={activeMapProjection === proj.id}
+              className={`rpg-btn px-1 py-0.5 text-[7.5px] ${
+                activeMapProjection === proj.id ? 'rpg-btn-active' : ''
+              }`}
+            >
+              {proj.shortBadge}
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
     <label className="text-[8px] text-[#d4c3a2] flex items-center justify-between gap-1.5">
       <span className="shrink-0">Layer name</span>
       <input

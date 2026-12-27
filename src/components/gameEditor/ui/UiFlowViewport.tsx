@@ -1298,6 +1298,35 @@ export const UiFlowViewport: React.FC<UiFlowViewportProps> = ({
                 id: {screen.id}
                 {screen.phase ? ` · ${screen.phase}` : ''}
               </text>
+              {typeof screen.params?.mapId === 'string' && (
+                <g pointerEvents="none">
+                  <rect
+                    x={screen.width - 78}
+                    y={28}
+                    width={70}
+                    height={14}
+                    rx={3}
+                    fill="#14322b"
+                    stroke="#34d399"
+                    strokeWidth={0.9}
+                  />
+                  <text
+                    x={screen.width - 43}
+                    y={38}
+                    textAnchor="middle"
+                    fill="#6ee7b7"
+                    fontSize={7.2}
+                    fontWeight="bold"
+                  >
+                    {screen.params.projection === 'isometric_2_1'
+                      ? 'ISO 2:1'
+                      : screen.params.projection === 'dimetric_3_4'
+                        ? '3/4'
+                        : 'ORTHO'}{' '}
+                    {screen.params.tilesX ?? '?'}×{screen.params.tilesY ?? '?'}
+                  </text>
+                </g>
+              )}
 
               {/* Footer: Input methods (left) & Output signals (right) */}
               <line

@@ -23,7 +23,7 @@ import {
   Trees,
   Workflow,
 } from 'lucide-react';
-import { MapData } from '../../../app/constants';
+import { GameData } from '../../../app/constants';
 import { ResolvedUiTheme } from '../../../app/keybindings';
 import { EditorClipboardData, isClipboardCompatibleWithMode } from '../clipboard';
 import { EditorMode, ZOOM_LEVELS } from '../types';
@@ -38,7 +38,7 @@ export interface EditorHeaderIcons {
 
 interface EditorHeaderToolbarProps {
   icons: EditorHeaderIcons;
-  baseMap: MapData;
+  baseData: GameData;
   worldTilesX: number;
   worldTilesY: number;
   worldWidth: number;
@@ -72,7 +72,7 @@ interface EditorHeaderToolbarProps {
 
 export const EditorHeaderToolbar: React.FC<EditorHeaderToolbarProps> = ({
   icons,
-  baseMap,
+  baseData,
   worldTilesX,
   worldTilesY,
   worldWidth,
@@ -116,7 +116,7 @@ export const EditorHeaderToolbar: React.FC<EditorHeaderToolbarProps> = ({
       >
         <Sliders size={11} className="shrink-0 text-[#e6b85f]" />
         <span className="truncate underline decoration-[#6b5237] underline-offset-2">
-          {baseMap.name} · {worldTilesX}×{worldTilesY} tiles ({worldWidth}×{worldHeight}px)
+          {baseData.name} · {worldTilesX}×{worldTilesY} tiles ({worldWidth}×{worldHeight}px)
         </span>
       </button>
     </div>

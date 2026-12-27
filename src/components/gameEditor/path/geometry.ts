@@ -1,4 +1,4 @@
-import { MapPath } from '../../../app/constants';
+import { Path } from '../../../app/constants';
 import { pointToSegmentDist } from '../../../app/pathfinding';
 import { SelectedMapEntity } from '../types';
 
@@ -20,7 +20,7 @@ export function isPointInPolygon(
   return inside;
 }
 
-export function buildPathEntity(path: MapPath, pathWidth: number): SelectedMapEntity {
+export function buildPathEntity(path: Path, pathWidth: number): SelectedMapEntity {
   const count = path.points.length;
   const cx = count > 0 ? Math.round(path.points.reduce((sum, pt) => sum + pt.x, 0) / count) : 0;
   const cy = count > 0 ? Math.round(path.points.reduce((sum, pt) => sum + pt.y, 0) / count) : 0;
@@ -37,7 +37,7 @@ export function buildPathEntity(path: MapPath, pathWidth: number): SelectedMapEn
   };
 }
 
-export function buildPathPointEntity(path: MapPath, pointIndex: number): SelectedMapEntity {
+export function buildPathPointEntity(path: Path, pointIndex: number): SelectedMapEntity {
   const pt = path.points[pointIndex] ?? { x: 0, y: 0 };
   return {
     id: `${path.id}:${pointIndex}`,
@@ -53,12 +53,12 @@ export function buildPathPointEntity(path: MapPath, pointIndex: number): Selecte
 }
 
 export function findPathPointHit(
-  currentPaths: MapPath[],
+  currentPaths: Path[],
   x: number,
   y: number,
   maxDist: number
-): { path: MapPath; pointIndex: number } | null {
-  let hitPath: MapPath | null = null;
+): { path: Path; pointIndex: number } | null {
+  let hitPath: Path | null = null;
   let hitPtIdx = -1;
   let minPointDist = maxDist;
   for (const path of currentPaths) {
@@ -76,13 +76,13 @@ export function findPathPointHit(
 }
 
 export function findPathLineHit(
-  currentPaths: MapPath[],
+  currentPaths: Path[],
   x: number,
   y: number,
   maxDist: number,
   includePoints = false
-): MapPath | null {
-  let closestPath: MapPath | null = null;
+): Path | null {
+  let closestPath: Path | null = null;
   let minDist = maxDist;
   for (const path of currentPaths) {
     if (includePoints) {
