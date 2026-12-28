@@ -1,6 +1,6 @@
-# 2DMOBA Architecture & Roadmap Guide
+# CARDRIDGE Architecture & Roadmap Guide
 
-High-level architectural principles and the multi-genre roadmap for **2DMOBA**.
+High-level architectural principles and the multi-genre roadmap for **CARDRIDGE**.
 This file is the **only** place in the repository that tracks external reference titles for the multi-genre roadmap; game JSONs, UI copy, scripts, and editor labels stay genre-neutral.
 For full module inventories, JSON schemas, Custom Game Script API specs, Action Mode recipes, and serialization checklists, see [`documentation.md`](../documentation.md). For mandatory workflow and build rules, see [`AGENTS.md`](../AGENTS.md).
 

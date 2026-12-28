@@ -53,7 +53,6 @@ Vite prints the local development URL in the terminal.
 | `npm run dev` | Start the development server on port 3000. |
 | `npm run lint` | Run the TypeScript check. |
 | `npm run build` | Build the game and generate the standalone root `index.html`. |
-| `npm run preview` | Preview the production build. |
 | `npm run sprites:update` | Sync artist sprite collections into `games/<id>/<id>.json` and rebuild root `index.html` (supports `--from-json`, `--export-sprites`, `--no-build`). |
 | `npm run version:patch` / `minor` / `major` | Bump SemVer version in `package.json` and rebuild root `index.html` (supports `node scripts/version.mjs <prerelease|x.y.z> [--no-build]`). |
 

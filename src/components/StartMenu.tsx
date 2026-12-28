@@ -52,11 +52,11 @@ export const StartMenu: React.FC<StartMenuProps> = ({
     : null;
   const titleEl = resolveUiElementOverride(screenNode, 'el_start_title', {
     className: DEFAULT_WYSIWYG_TITLE_CLASS,
-    text: '2DMOBA',
+    text: 'CARDRIDGE',
   });
   const useCustomTitleRender =
     Boolean(rawTitleDef) &&
-    (titleEl.text !== '2DMOBA' || titleEl.className !== DEFAULT_WYSIWYG_TITLE_CLASS);
+    (titleEl.text !== 'CARDRIDGE' || titleEl.className !== DEFAULT_WYSIWYG_TITLE_CLASS);
 
   const taglineEl = resolveUiElementOverride(screenNode, 'el_start_tagline', {
     className:
@@ -131,7 +131,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({
           )}
           {githubEl.visible && (
             <a
-              href="https://github.com/rafaelcastrocouto/2dmoba"
+              href="https://github.com/rafaelcastrocouto/cardridge"
               target="_blank"
               rel="noopener noreferrer"
               data-gamepad-focusable="true"
@@ -179,16 +179,16 @@ export const StartMenu: React.FC<StartMenuProps> = ({
               {useCustomTitleRender ? (
                 <h1 className={titleEl.className}>{titleEl.text}</h1>
               ) : (
-                <h1 className="start-menu-title font-rpg-title m-0 tracking-[3px]" aria-label="2DMOBA">
+                <h1 className="start-menu-title font-rpg-title m-0 tracking-[3px]" aria-label="CARDRIDGE">
                   <span className="start-menu-title-shadow" aria-hidden="true">
-                    2DMOBA
+                    CARDRIDGE
                   </span>
                   <span className="start-menu-title-gradient" aria-hidden="true">
-                    <span className="start-menu-logo-2d">2D</span>
-                    <span className="start-menu-logo-moba">MOBA</span>
+                    <span className="start-menu-logo-2d">CARD</span>
+                    <span className="start-menu-logo-moba">RIDGE</span>
                   </span>
-                  <span className="start-menu-title-shine" data-text="2DMOBA" aria-hidden="true">
-                    2DMOBA
+                  <span className="start-menu-title-shine" data-text="CARDRIDGE" aria-hidden="true">
+                    CARDRIDGE
                   </span>
                 </h1>
               )}

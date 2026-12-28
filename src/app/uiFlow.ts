@@ -396,7 +396,8 @@ export interface UiSignalEmissionRecord {
 
 export const UI_FLOW_WORLD_W = 1480;
 export const UI_FLOW_WORLD_H = 980;
-export const UI_FLOW_STORAGE_KEY = '2dmoba_ui_json_v1';
+export const UI_FLOW_STORAGE_KEY = 'cardridge_ui_json_v1';
+const LEGACY_UI_FLOW_STORAGE_KEY = '2dmoba_ui_json_v1';
 
 export const GAME_UI_SCREEN_IDS = new Set<string>([
   'choose_hero',
@@ -1027,14 +1028,18 @@ export function backfillDefaultConnectionTransitions(graph: UiFlowGraph): UiFlow
 
 export function getLiveUiFlowGraph(): UiFlowGraph {
   if (typeof window !== 'undefined') {
-    const standaloneUi = (
-      window as unknown as { __2DMOBA_STANDALONE_UI__?: unknown }
-    ).__2DMOBA_STANDALONE_UI__;
+    const w = window as unknown as {
+      __CARDRIDGE_STANDALONE_UI__?: unknown;
+      __2DMOBA_STANDALONE_UI__?: unknown;
+    };
+    const standaloneUi = w.__CARDRIDGE_STANDALONE_UI__ ?? w.__2DMOBA_STANDALONE_UI__;
     if (isValidUiFlowGraph(standaloneUi)) {
       return backfillDefaultConnectionTransitions(cloneUiFlowGraph(standaloneUi));
     }
     try {
-      const stored = window.localStorage.getItem(UI_FLOW_STORAGE_KEY);
+      const stored =
+        window.localStorage.getItem(UI_FLOW_STORAGE_KEY) ??
+        window.localStorage.getItem(LEGACY_UI_FLOW_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored) as unknown;
         if (isValidUiFlowGraph(parsed)) {

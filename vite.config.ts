@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig, type Plugin} from 'vite';
+import {defineConfig, normalizePath, type Plugin} from 'vite';
 
 const rootDir = import.meta.dirname;
 const pkgJson = JSON.parse(fs.readFileSync(path.resolve(rootDir, 'package.json'), 'utf8')) as {
@@ -64,82 +64,65 @@ function singleFileBuildPlugin(): Plugin {
   return {
     name: 'single-file-build-html',
     apply: 'build',
-    enforce: 'post',
-    closeBundle(error?: Error) {
-      if (error) return;
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        const cssContents: string[] = [];
+        const jsContents: string[] = [];
+        let html = '';
 
-      const buildDir = path.resolve(rootDir, 'build');
-      const buildTemplateHtml = path.resolve(buildDir, 'src/vite_template.html');
-      const buildOutputHtml = path.resolve(buildDir, 'build.html');
-      const rootIndexHtml = path.resolve(rootDir, 'index.html');
-      const assetsDir = path.resolve(buildDir, 'assets');
-
-      if (!fs.existsSync(buildTemplateHtml)) return;
-
-      let html = fs.readFileSync(buildTemplateHtml, 'utf8');
-
-      // Collect all built CSS and JS files from build/assets
-      const cssContents: string[] = [];
-      const jsContents: string[] = [];
-
-      if (fs.existsSync(assetsDir)) {
-        const files = fs.readdirSync(assetsDir).sort();
-        for (const file of files) {
-          const full = path.join(assetsDir, file);
-          if (file.endsWith('.css')) {
-            cssContents.push(fs.readFileSync(full, 'utf8'));
-            fs.rmSync(full, {force: true});
-          } else if (file.endsWith('.js')) {
-            jsContents.push(fs.readFileSync(full, 'utf8'));
-            fs.rmSync(full, {force: true});
+        for (const file of Object.values(bundle)) {
+          if (file.type === 'chunk') {
+            jsContents.push(file.code);
+          } else if (file.fileName.endsWith('.css')) {
+            cssContents.push(String(file.source));
+          } else if (file.fileName.endsWith('.html')) {
+            html = String(file.source);
           }
         }
-        if (fs.readdirSync(assetsDir).length === 0) {
-          fs.rmSync(assetsDir, {recursive: true, force: true});
+
+        if (!html || jsContents.length === 0) {
+          this.error('single-file build: missing HTML or JS');
         }
-      }
 
-      // Remove external bundled module script, modulepreload, and local stylesheet link tags
-      html = html.replace(/<script\b[^>]*type=["']module["'][^>]*>\s*<\/script>\s*/gi, '');
-      html = html.replace(
-        /<link\b[^>]*rel=["'](?:stylesheet|modulepreload)["'][^>]*href=["']\.?\/assets\/[^"']*["'][^>]*>\s*/gi,
-        ''
-      );
-      html = html.replace(
-        /<link\b[^>]*href=["']\.?\/assets\/[^"']*["'][^>]*rel=["'](?:stylesheet|modulepreload)["'][^>]*>\s*/gi,
-        ''
-      );
+        // Remove external bundled module script, modulepreload, and local stylesheet link tags
+        html = html.replace(/<script\b[^>]*type=["']module["'][^>]*>\s*<\/script>\s*/gi, '');
+        html = html.replace(
+          /<link\b[^>]*rel=["'](?:stylesheet|modulepreload)["'][^>]*href=["']\.?\/assets\/[^"']*["'][^>]*>\s*/gi,
+          ''
+        );
+        html = html.replace(
+          /<link\b[^>]*href=["']\.?\/assets\/[^"']*["'][^>]*rel=["'](?:stylesheet|modulepreload)["'][^>]*>\s*/gi,
+          ''
+        );
 
-      // Inline CSS into <head>
-      if (cssContents.length > 0) {
-        const cleanedCss = cssContents
-          .join('\n')
-          .replace(
-            /(img,svg,video,canvas,audio,iframe,embed,object\{)([^}]*?)vertical-align:middle;([^}]*display:block)/g,
-            '$1$2$3'
-          )
-          .replace(
-            /(img,svg,video,canvas,audio,iframe,embed,object\{)([^}]*?display:block;)vertical-align:middle([;}])/g,
-            '$1$2$3'
-          )
-          .replace(/\{[^}]*-webkit-line-clamp:[^}]*\}/g, (block) => {
-            if (/(?:^|[;{])line-clamp:/.test(block)) return block;
-            return block.replace(/-webkit-line-clamp:([^;}]+)/, '$&;line-clamp:$1');
-          });
-        const safeCss = cleanedCss.replace(/<\/(style)/gi, '<\\/$1');
-        html = html.replace('</head>', () => `  <style>\n${safeCss}\n  </style>\n  </head>`);
-      }
+        // Inline CSS into <head>
+        if (cssContents.length > 0) {
+          const cleanedCss = cssContents
+            .join('\n')
+            .replace(
+              /(img,svg,video,canvas,audio,iframe,embed,object\{)([^}]*?)vertical-align:middle;([^}]*display:block)/g,
+              '$1$2$3'
+            )
+            .replace(
+              /(img,svg,video,canvas,audio,iframe,embed,object\{)([^}]*?display:block;)vertical-align:middle([;}])/g,
+              '$1$2$3'
+            )
+            .replace(/\{[^}]*-webkit-line-clamp:[^}]*\}/g, (block) => {
+              if (/(?:^|[;{])line-clamp:/.test(block)) return block;
+              return block.replace(/-webkit-line-clamp:([^;}]+)/, '$&;line-clamp:$1');
+            });
+          const safeCss = cleanedCss.replace(/<\/(style)/gi, '<\\/$1');
+          html = html.replace('</head>', () => `  <style>\n${safeCss}\n  </style>\n  </head>`);
+        }
 
-      // Inline classic IIFE JS bundle right before </body> so #root exists
-      if (jsContents.length > 0) {
+        // Inline classic IIFE JS bundle right before </body> so #root exists
         const safeJs = jsContents.join('\n').replace(/<\/(script)/gi, '<\\/$1');
         html = html.replace('</body>', () => `  <script>\n${safeJs}\n  </script>\n  </body>`);
-      }
 
-      html = injectVersionMeta(html);
-      fs.writeFileSync(buildOutputHtml, html, 'utf8');
-      fs.writeFileSync(rootIndexHtml, html, 'utf8');
-      fs.rmSync(path.resolve(buildDir, 'src'), {recursive: true, force: true});
+        html = injectVersionMeta(html);
+        fs.writeFileSync(path.resolve(rootDir, 'index.html'), html, 'utf8');
+      },
     },
   };
 }
@@ -153,7 +136,7 @@ function singleFileBuildPlugin(): Plugin {
  * re-attaches the single shared inlined PNG URL.
  */
 function dedupeBuiltInAtlasesPlugin(): Plugin {
-  const gamesDir = path.resolve(rootDir, 'games') + path.sep;
+  const gamesDir = `${normalizePath(path.resolve(rootDir, 'games'))}/`;
   const assetsDir = path.resolve(rootDir, 'assets');
   const assetShaToFile = new Map<string, string>();
 
@@ -186,7 +169,7 @@ function dedupeBuiltInAtlasesPlugin(): Plugin {
       scanSpritePngs(assetsDir);
     },
     transform(code, id) {
-      const cleanId = id.split('?')[0];
+      const cleanId = normalizePath(id.split('?')[0]);
       if (!cleanId.startsWith(gamesDir) || !cleanId.endsWith('.json')) return null;
       if (
         cleanId.endsWith('-sprite-collection.json') ||
@@ -225,29 +208,12 @@ export default defineConfig(({command}) => {
       react(),
       tailwindcss(),
       singleFileDevPlugin(),
-      // Copies root assets/ into build/assets/ so relative URLs like
-      // "./assets/favicon.ico" and "/assets/..." resolve in production builds.
-      {
-        name: 'copy-unbundled-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const buildDir = path.resolve(rootDir, 'build');
-          const rootAssets = path.resolve(rootDir, 'assets');
-          const buildAssets = path.resolve(buildDir, 'assets');
-          if (fs.existsSync(buildDir) && fs.existsSync(rootAssets)) {
-            fs.cpSync(rootAssets, buildAssets, {recursive: true, force: true});
-          }
-        },
-      },
       singleFileBuildPlugin(),
     ],
     build:
       command === 'build'
         ? {
-            outDir: 'build',
+            write: false,
             chunkSizeWarningLimit: 2048,
             assetsInlineLimit: 100_000_000,
             cssCodeSplit: false,
@@ -266,6 +232,9 @@ export default defineConfig(({command}) => {
       },
     },
     server: {
+      host: '0.0.0.0',
+      port: 3000,
+      allowedHosts: true,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

@@ -8,7 +8,8 @@ import {
 } from './types';
 
 // Versioned localStorage collection storing full match snapshots + lightweight list metadata.
-export const SAVE_STORAGE_KEY = '2dmoba_saves_v1';
+export const SAVE_STORAGE_KEY = 'cardridge_saves_v1';
+const LEGACY_SAVE_STORAGE_KEY = '2dmoba_saves_v1';
 export const SAVE_SCHEMA_VERSION = 1 as const;
 
 export interface ImportConflict {
@@ -162,7 +163,8 @@ function validateSavedMatchRecord(raw: unknown): SavedMatchRecord | null {
 
 export function loadSavedMatches(): SavedMatchRecord[] {
   try {
-    const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(SAVE_STORAGE_KEY) ?? localStorage.getItem(LEGACY_SAVE_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     const rawList = Array.isArray(parsed)
@@ -266,7 +268,7 @@ export function exportSavesToFile(): { count: number; filename: string } {
   const saves = loadSavedMatches();
   const bundle = buildExportBundle(saves);
   const datePart = new Date().toISOString().slice(0, 10);
-  const filename = `2dmoba-saves-${datePart}.json`;
+  const filename = `cardridge-saves-${datePart}.json`;
   const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -310,7 +312,7 @@ export function analyzeAndApplyImport(rawJsonText: string): {
   } else {
     return {
       ok: false,
-      error: 'File does not match 2DMOBA save format.',
+      error: 'File does not match CARDRIDGE save format.',
     };
   }
 

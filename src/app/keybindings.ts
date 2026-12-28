@@ -7,11 +7,16 @@ import type {
 } from './constants/types';
 import { BindableAction, GamepadAction, GamepadBindings, KeyBindings } from './types';
 
-const STORAGE_KEY = '2dmoba_keybinds_v4';
-const GAMEPAD_STORAGE_KEY = '2dmoba_gamepad_v1';
-const MAP_KEYBINDS_PREFIX = '2dmoba_map_keybinds_v1:';
-const GAMEPAD_PREFIX = '2dmoba_map_gamepad_v1:';
-const PREFS_STORAGE_KEY = '2dmoba_options_v4';
+const STORAGE_KEY = 'cardridge_keybinds_v4';
+const LEGACY_STORAGE_KEY = '2dmoba_keybinds_v4';
+const GAMEPAD_STORAGE_KEY = 'cardridge_gamepad_v1';
+const LEGACY_GAMEPAD_STORAGE_KEY = '2dmoba_gamepad_v1';
+const MAP_KEYBINDS_PREFIX = 'cardridge_map_keybinds_v1:';
+const LEGACY_MAP_KEYBINDS_PREFIX = '2dmoba_map_keybinds_v1:';
+const GAMEPAD_PREFIX = 'cardridge_map_gamepad_v1:';
+const LEGACY_GAMEPAD_PREFIX = '2dmoba_map_gamepad_v1:';
+const PREFS_STORAGE_KEY = 'cardridge_options_v4';
+const LEGACY_PREFS_STORAGE_KEY = '2dmoba_options_v4';
 
 export const KEYBOARD_PRESETS: Record<
   KeyboardControlPresetId,
@@ -408,7 +413,8 @@ export function subscribeOptionsPrefs(
 
 export function loadOptionsPrefs(): UserOptionsPrefs {
   try {
-    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(PREFS_STORAGE_KEY) ?? localStorage.getItem(LEGACY_PREFS_STORAGE_KEY);
     if (!raw) {
       cachedOptionsPrefs = { ...DEFAULT_OPTIONS_PREFS };
       return cachedOptionsPrefs;
@@ -496,7 +502,7 @@ export function saveOptionsPrefs(prefs: UserOptionsPrefs): void {
 
 export function loadKeyBindings(): KeyBindings {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_KEYBINDINGS };
     const parsed = JSON.parse(raw) as Partial<Record<BindableAction, string>>;
     const next: KeyBindings = { ...DEFAULT_KEYBINDINGS };
@@ -521,7 +527,8 @@ export function saveKeyBindings(bindings: KeyBindings): void {
 
 export function loadGlobalGamepadBindings(): GamepadBindings {
   try {
-    const raw = localStorage.getItem(GAMEPAD_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(GAMEPAD_STORAGE_KEY) ?? localStorage.getItem(LEGACY_GAMEPAD_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_GAMEPAD_BINDINGS };
     const parsed = JSON.parse(raw) as Partial<Record<GamepadAction, number>>;
     const next: GamepadBindings = { ...DEFAULT_GAMEPAD_BINDINGS };
@@ -552,7 +559,9 @@ export function loadGameKeyBindings(
   const defaults = getDefaultKeyBindingsFromControls(controls);
   if (!gameId) return defaults;
   try {
-    const raw = localStorage.getItem(`${MAP_KEYBINDS_PREFIX}${gameId}`);
+    const raw =
+      localStorage.getItem(`${MAP_KEYBINDS_PREFIX}${gameId}`) ??
+      localStorage.getItem(`${LEGACY_MAP_KEYBINDS_PREFIX}${gameId}`);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<Record<BindableAction, string>>;
     const next: KeyBindings = { ...defaults };
@@ -583,7 +592,9 @@ export function loadGamepadBindings(
   const defaults = getDefaultGamepadBindingsFromControls(controls);
   if (!gameId) return defaults;
   try {
-    const raw = localStorage.getItem(`${GAMEPAD_PREFIX}${gameId}`);
+    const raw =
+      localStorage.getItem(`${GAMEPAD_PREFIX}${gameId}`) ??
+      localStorage.getItem(`${LEGACY_GAMEPAD_PREFIX}${gameId}`);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<Record<GamepadAction, number>>;
     const next: GamepadBindings = { ...defaults };

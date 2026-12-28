@@ -3,7 +3,6 @@ import {
   AudioLines,
   Code2,
   Eraser,
-  Film,
   Link2,
   MousePointer2,
   Music,
@@ -38,11 +37,9 @@ import {
   FrameAnimationLibrary,
   MidiInstrument,
   MidiSong,
-  Path,
   PathScatterSettings,
   GameSoundtrack,
   TerrainTileLayerSettings,
-  MidiQuantizeGrid,
   TileMapProjection,
   WORLD_TILES_X,
   WORLD_TILES_Y,
@@ -237,7 +234,8 @@ import { useGamePersistence } from './useGamePersistence';
 
 export type { GameEditorMenuProps } from './types';
 
-const LAST_EDITOR_MODE_KEY = '2dmoba_last_editor_mode_v1';
+const LAST_EDITOR_MODE_KEY = 'cardridge_last_editor_mode_v1';
+const LEGACY_LAST_EDITOR_MODE_KEY = '2dmoba_last_editor_mode_v1';
 const VALID_EDITOR_MODES = new Set<EditorMode>([
   'image',
   'atlas',
@@ -254,7 +252,9 @@ const VALID_EDITOR_MODES = new Set<EditorMode>([
 
 function loadLastEditorMode(): EditorMode {
   try {
-    const raw = window.localStorage.getItem(LAST_EDITOR_MODE_KEY);
+    const raw =
+      window.localStorage.getItem(LAST_EDITOR_MODE_KEY) ??
+      window.localStorage.getItem(LEGACY_LAST_EDITOR_MODE_KEY);
     if (raw && VALID_EDITOR_MODES.has(raw as EditorMode)) {
       return raw as EditorMode;
     }
@@ -5105,11 +5105,11 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setScriptBusyLabel('zip');
     try {
       const blob = await scriptStore.exportProjectZipBlob();
-      const safeName = (baseData.name || '2dmoba-project')
+      const safeName = (baseData.name || 'cardridge-project')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
-      downloadBlobFile(blob, `${safeName || '2dmoba'}-project.zip`);
+      downloadBlobFile(blob, `${safeName || 'cardridge'}-project.zip`);
       setStatusMessage(
         `Exported project archive (${scriptStore.getEditablePaths().length} files + ${scriptStore.getBinaryAssetPaths().length} assets).`
       );

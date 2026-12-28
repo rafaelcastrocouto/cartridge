@@ -12,7 +12,7 @@
 - **Build Outputs & Naming:**
   - The root `index.html` is the **only** `index.html` in the repository (the generated, self-contained single-file build served by GitHub Pages and standalone downloads). Do not create other `index.html` files or edit root `index.html` directly.
   - `src/vite_template.html` is the Vite HTML source template used by both `npm run dev` and `npm run build`.
-  - `npm run build` (`vite build`) runs `singleFileBuildPlugin` in `vite.config.ts`, inlines JS/CSS/assets (deduplicating identical `*-sprite-collection.png` files), writes the output to `build/build.html` (gitignored `build/` folder, never `dist/`) and updates the root `index.html`.
+  - `npm run build` (`vite build`) runs `singleFileBuildPlugin` in `vite.config.ts` with `write: false` and `generateBundle` (`order: 'post'`), inlines JS/CSS/assets (deduplicating identical `*-sprite-collection.png` files via normalized paths), and writes the root `index.html` directly from memory (no `build/` or `dist/` output folder).
   - `npm run lint` (`tsc --noEmit`) only performs TypeScript type-checking; it does **not** compile or regenerate root `index.html`.
   - The dev server (`npm run dev` / `vite`) and platform compile checks serve `src/vite_template.html` dynamically without updating root `index.html`—so always run `npm run build` after each set of changes before committing or syncing to GitHub.
 - **Semantic Versioning:**

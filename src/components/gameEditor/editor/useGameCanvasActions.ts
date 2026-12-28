@@ -239,7 +239,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     activeTileMap,
     mirrorSymmetry,
     mirrorAxis,
-    showLanePath,
     hidePathLines,
     showPathRegions,
     selectedLayerMode,

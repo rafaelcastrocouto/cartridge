@@ -7,7 +7,9 @@ import { GameSelectMenu } from './components/GameSelectMenu';
 import { OptionsModal } from './components/OptionsModal';
 import { ScreenTransitionOverlay } from './components/ScreenTransitionOverlay';
 import { ScriptScreenHost } from './components/ScriptScreenHost';
+import { ScriptTrustModal } from './components/ScriptTrustModal';
 import { StartMenu } from './components/StartMenu';
+import { trustGameScripts } from './app/scriptTrust';
 import {
   applyGameData,
   cloneGameData,
@@ -237,6 +239,20 @@ export default function App() {
   );
   const [, setSpriteRevision] = useState(0);
   const [hud, setHud] = useState<HudSnapshot>(() => buildHudSnapshot(engineRef.current!));
+  const [pendingScriptApproval, setPendingScriptApproval] = useState<{
+    gameData: GameData;
+    scriptNames: string[];
+  } | null>(null);
+
+  useEffect(() => {
+    const engine = engineRef.current!;
+    engine.onUntrustedScriptsBlocked = (gameData, scriptNames) => {
+      setPendingScriptApproval({ gameData, scriptNames });
+    };
+    return () => {
+      engine.onUntrustedScriptsBlocked = null;
+    };
+  }, []);
 
   useEffect(() => {
     setResolvedUiTheme(applyUiThemeToDocument(optionsPrefs.uiTheme));
@@ -338,13 +354,13 @@ export default function App() {
     typeof customGameOptions.autoCastE === 'boolean' ? customGameOptions.autoCastE : false;
 
   useEffect(() => {
-    let title = '2DMOBA';
+    let title = 'CARDRIDGE';
     if (phase === 'EDITOR') {
       const name = editorMapTitle.trim();
-      if (name) title = `2DMOBA - ${name}`;
+      if (name) title = `CARDRIDGE - ${name}`;
     } else if (phase === 'PLAYING' || phase === 'PAUSED' || phase === 'GAME_OVER') {
       const name = activeGameData.name.trim();
-      if (name) title = `2DMOBA - ${name}`;
+      if (name) title = `CARDRIDGE - ${name}`;
     }
     document.title = title;
   }, [phase, activeGameData.name, editorMapTitle]);
@@ -737,6 +753,7 @@ export default function App() {
 
   const handleTestEditorMap = useCallback(
     (customMap: GameData) => {
+      trustGameScripts(customMap);
       customTestGameRef.current = cloneGameData(customMap);
       activateMap(customMap);
       const mergedFlow = mergeShellAndGameUiFlow(liveUiFlow, customMap.uiFlow);
@@ -837,6 +854,7 @@ export default function App() {
 
   const handleSavedCustomMap = useCallback(
     (savedGame: GameData) => {
+      trustGameScripts(savedGame);
       setInGames(getGames());
       setSelectedGameId(savedGame.id);
       activateMap(savedGame);
@@ -2768,6 +2786,27 @@ export default function App() {
               gamepadSimulator: false,
             });
             uiSignalBus.emit('gamepad_simulator', 'simulator_disabled');
+          }}
+        />
+      )}
+
+      {pendingScriptApproval && (
+        <ScriptTrustModal
+          gameName={pendingScriptApproval.gameData.name}
+          scriptNames={pendingScriptApproval.scriptNames}
+          onAllow={() => {
+            const approved = pendingScriptApproval.gameData;
+            trustGameScripts(approved);
+            setPendingScriptApproval(null);
+            const engine = engineRef.current!;
+            engine.compileScripts();
+            if (engine.phase === 'PLAYING' || engine.phase === 'PAUSED') {
+              engine.scriptRuntime.onGameStart(engine);
+            }
+            syncUiFromEngine();
+          }}
+          onDeny={() => {
+            setPendingScriptApproval(null);
           }}
         />
       )}

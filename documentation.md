@@ -1,4 +1,4 @@
-# 2DMOBA Documentation
+# CARDRIDGE Documentation
 
 Complete technical reference covering **Game Content & Data Schemas** (JSON games, ASCII grids, Action rules, Custom Game Scripts, and UI flow definitions) separately from the **Game Engine & Editor Codebase**.
 

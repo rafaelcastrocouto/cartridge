@@ -25,7 +25,6 @@ import type {
   HeroConfig,
   HeroEntity,
   HeroId,
-  Projectile,
   Team,
 } from '../types';
 import { isCreep, isHero, isTower } from './math';

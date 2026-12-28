@@ -32,8 +32,6 @@ import {
   UnitStats,
   resolveHeroConfigsFromGameData,
   syncClosedRegionFlags,
-  WORLD_TILES_X,
-  WORLD_TILES_Y,
 } from '../../app/constants';
 import { cloneFrameAnimationLibrary } from '../../app/frameAnimations';
 import { cloneGameActionRules, ActionRule } from '../../app/gameActions';
@@ -297,7 +295,7 @@ export interface ObjectOverride {
   particleEmitter?: ParticleEmitterConfig;
 }
 
-export const EDITOR_MAP_STORAGE_KEY = '2dmoba_editor_map_v1';
+export const EDITOR_MAP_STORAGE_KEY = 'cardridge_editor_map_v1';
 
 export const TERRAIN_ITEMS: PaletteItem[] = [
   { id: 'grass0', label: 'Meadow', spriteKey: 'grass0', group: 'grass', paletteKind: 'terrain', kindHint: 'Grass Tile', defaultRadius: 24, drawSize: CELL_SIZE, previewColor: '#567e2c' },

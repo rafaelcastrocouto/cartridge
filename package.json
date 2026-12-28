@@ -1,13 +1,12 @@
 {
-  "name": "2dmoba",
+  "name": "cardridge",
   "private": true,
   "version": "0.1.1",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview",
-    "clean": "rm -rf build server.js",
+    "clean": "rm -rf server.js",
     "lint": "tsc --noEmit",
     "sprites:update": "node scripts/game-generation/index.mjs update",
     "version:patch": "node scripts/version.mjs patch",

@@ -3,7 +3,6 @@ import { Archive, Disc3, FileCode2, FilePlus2, FlipHorizontal2, Grid3X3, Mic, Pl
 import { AutotileSetDef, SpriteCollectionManifest, SpriteSheetEntry } from '../../../app/atlas';
 import {
   CustomTileLayerDef,
-  FrameKeyframe,
   FrameTrackProperty,
   GameTileMap,
   AudioSample,
@@ -1382,7 +1381,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                 <svg
                   viewBox={`0 0 ${svgViewW} ${svgViewH}`}
                   role="img"
-                  aria-label="2DMOBA editor canvas"
+                  aria-label="CARDRIDGE editor canvas"
                   onPointerDown={onCanvasPointerDown}
                   onPointerMove={onCanvasPointerMove}
                   onPointerLeave={onCanvasPointerLeave}

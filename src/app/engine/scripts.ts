@@ -81,12 +81,14 @@ export interface ScriptStorageApi {
 
 export function createGameStorage(gameId: string): ScriptStorageApi {
   const safeId = gameId || 'default';
-  const prefix = `2dmoba_map_storage_v1:${safeId}:`;
+  const prefix = `cardridge_map_storage_v1:${safeId}:`;
+  const legacyPrefix = `2dmoba_map_storage_v1:${safeId}:`;
   return {
     get<T = unknown>(key: string, fallback?: T): T | undefined {
       if (typeof localStorage === 'undefined' || !key) return fallback;
       try {
-        const raw = localStorage.getItem(prefix + key);
+        const raw =
+          localStorage.getItem(prefix + key) ?? localStorage.getItem(legacyPrefix + key);
         if (raw === null) return fallback;
         return JSON.parse(raw) as T;
       } catch {

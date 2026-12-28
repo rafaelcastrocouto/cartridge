@@ -216,13 +216,13 @@ export async function generateStandaloneIndexHtml(
   if (mapOverrides.defaultMap || mapOverrides.emptyMap) {
     const safeJson = JSON.stringify(mapOverrides).replace(/<\/(script)/gi, '<\\/$1');
     bootstrapScripts.push(
-      `<script data-standalone-override="true">window.__2DMOBA_STANDALONE_MAPS__=${safeJson};</script>`
+      `<script data-standalone-override="true">window.__CARDRIDGE_STANDALONE_MAPS__=${safeJson};</script>`
     );
   }
   if (uiOverride) {
     const safeUiJson = JSON.stringify(uiOverride).replace(/<\/(script)/gi, '<\\/$1');
     bootstrapScripts.push(
-      `<script data-standalone-override="true">window.__2DMOBA_STANDALONE_UI__=${safeUiJson};</script>`
+      `<script data-standalone-override="true">window.__CARDRIDGE_STANDALONE_UI__=${safeUiJson};</script>`
     );
   }
 

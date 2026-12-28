@@ -28,7 +28,8 @@ import type { HeroId } from './types';
 import { isValidFrameAnimationLibrary } from './frameAnimations';
 import { isValidUiFlowGraph } from './uiFlow';
 
-export const CUSTOM_GAMES_STORAGE_KEY = '2dmoba_custom_games_v1';
+export const CUSTOM_GAMES_STORAGE_KEY = 'cardridge_custom_games_v1';
+const LEGACY_CUSTOM_GAMES_STORAGE_KEY = '2dmoba_custom_games_v1';
 
 export interface InGameEntry {
   gameData: GameData;
@@ -409,7 +410,9 @@ function formatSaveClock(seconds: number): string {
 
 export function loadCustomGames(): GameData[] {
   try {
-    const raw = window.localStorage.getItem(CUSTOM_GAMES_STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(CUSTOM_GAMES_STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_CUSTOM_GAMES_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];

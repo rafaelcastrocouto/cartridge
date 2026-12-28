@@ -6,6 +6,7 @@ import {
   BLUE_TOWER_POS,
   CLOSED_REGIONS_CHECK,
   CLOSED_REGIONS_TRIGGER_CHECK,
+  cloneGameData,
   getGamePaths,
   getGameSettings,
   getMinionBaseTemplate,
@@ -13,6 +14,7 @@ import {
   HERO_RADIUS,
   JUNGLE_CAMPS,
   GAME_DATA,
+  type GameData,
   type Path,
   MINION_RADIUS,
   RECALL_DURATION,
@@ -23,6 +25,7 @@ import {
 } from '../constants';
 import type { TriggerType } from '../gameActions';
 import { resolveGameScripts } from '../gameScriptsZip';
+import { getExecutableScriptNames, isGameScriptsTrusted } from '../scriptTrust';
 import {
   buildLaneFlowFields,
   buildGameObstaclesAndJPS,
@@ -214,6 +217,7 @@ export class Engine implements EngineInternals {
   gameOptions: Record<string, string | number | boolean> = {};
   lastViewW = 1280;
   lastViewH = 720;
+  onUntrustedScriptsBlocked: ((gameData: GameData, scriptNames: string[]) => void) | null = null;
 
   constructor() {
     const built = buildGameObstaclesAndJPS();
@@ -313,6 +317,14 @@ export class Engine implements EngineInternals {
   }
 
   compileScripts(): void {
+    if (!isGameScriptsTrusted(GAME_DATA)) {
+      this.scriptRuntime.compileScripts(undefined);
+      const scriptNames = getExecutableScriptNames(GAME_DATA);
+      if (scriptNames.length > 0) {
+        this.onUntrustedScriptsBlocked?.(cloneGameData(GAME_DATA), scriptNames);
+      }
+      return;
+    }
     this.scriptRuntime.compileScripts(resolveGameScripts(GAME_DATA));
   }
 

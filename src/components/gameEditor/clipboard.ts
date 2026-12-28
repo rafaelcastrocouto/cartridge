@@ -6,10 +6,8 @@ import {
   GameData,
   Path,
   PathScatterSettings,
-  WORLD_HEIGHT,
   WORLD_TILES_X,
   WORLD_TILES_Y,
-  WORLD_WIDTH,
 } from '../../app/constants';
 import { cloneGameActionRules, ActionRule } from '../../app/gameActions';
 import type { ImageBox } from './paint';
