@@ -193,7 +193,6 @@ import {
   ALL_PALETTE_ITEMS,
   cloneSnapshot,
   customUnitDefToPaletteItem,
-  DEBRIS_ITEMS,
   DEFAULT_OBJECT_LAYERS_VISIBLE,
   EditorLayerMode,
   EditorMode,
@@ -213,6 +212,7 @@ import {
   PaletteItem,
   PROP_ITEMS,
   SelectedEntity,
+  shopItemToPaletteItem,
   SelectionDrag,
   serializeEditedGameData,
   TERRAIN_ITEMS,
@@ -1078,8 +1078,9 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const activeUnitItems = useMemo<PaletteItem[]>(() => {
     const removedSet = new Set(removedPaletteUnitIds);
     const baseUnits = UNIT_ITEMS.filter((item) => !removedSet.has(item.id));
+    const shopPaletteItems = (baseData.shopItems ?? []).map(shopItemToPaletteItem);
     const customPaletteUnits = customUnits.map(customUnitDefToPaletteItem);
-    return [...baseUnits, ...customPaletteUnits].map((item) => {
+    return [...shopPaletteItems, ...baseUnits, ...customPaletteUnits].map((item) => {
       const override = objectOverrides[item.id];
       if (!override) return item;
       return {
@@ -1089,10 +1090,10 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         drawSize: override.drawSize || item.drawSize,
       };
     });
-  }, [customUnits, removedPaletteUnitIds, objectOverrides]);
+  }, [baseData.shopItems, customUnits, removedPaletteUnitIds, objectOverrides]);
 
   const allEditorPaletteItems = useMemo<PaletteItem[]>(
-    () => [...TERRAIN_ITEMS, ...PROP_ITEMS, ...DEBRIS_ITEMS, ...activeUnitItems],
+    () => [...TERRAIN_ITEMS, ...PROP_ITEMS, ...activeUnitItems],
     [activeUnitItems]
   );
 
@@ -1142,7 +1143,6 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const visibleUnitItems = useMemo(() => {
     if (editorMode === 'objects' || editorMode === 'paths') {
       if (unitTab === 'props') return PROP_ITEMS;
-      if (unitTab === 'debris') return DEBRIS_ITEMS;
       return activeUnitItems.filter((item) => item.unitTab === unitTab);
     }
     if (selectedLayerKey === 'obstacles') return PROP_ITEMS;
@@ -1265,25 +1265,6 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       ? layerSettings.tiles.lane.label ?? 'Lane'
       : layerSettings.tiles.grass.label ?? 'Grass';
 
-  const baseDebrisByTile = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const fd of baseData.floorDebris ?? []) {
-      const c = Math.max(0, Math.min(worldTilesX - 1, Math.floor(fd.x / worldCellSize)));
-      const r = Math.max(0, Math.min(worldTilesY - 1, Math.floor(fd.y / worldCellSize)));
-      map.set(`${c},${r}`, fd.kind);
-    }
-    return map;
-  }, [baseData.floorDebris, worldTilesX, worldTilesY, worldCellSize]);
-
-  const effectiveDebrisByTile = useMemo(() => {
-    const map = new Map(baseDebrisByTile);
-    for (const [key, value] of Object.entries(snapshot.paintedDebris)) {
-      if (!value) map.delete(key);
-      else map.set(key, value);
-    }
-    return map;
-  }, [baseDebrisByTile, snapshot.paintedDebris]);
-
   const flowFieldPreview = useMemo(() => {
     if (!showFlowArrows) return null;
     let targetPt: { x: number; y: number } | null = null;
@@ -1405,7 +1386,6 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       baseData,
       snapshot,
       objectLayersVisible,
-      effectiveDebrisByTile,
       end: { x: hoverCoords.x, y: hoverCoords.y },
       left: hoverCoords.x,
       right: hoverCoords.x,
@@ -1422,7 +1402,6 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     baseData,
     snapshot,
     objectLayersVisible,
-    effectiveDebrisByTile,
   ]);
 
   const persistence = useGamePersistence({
@@ -1649,7 +1628,6 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         ? {
             ...m,
             paintedTiles: { ...snapshot.paintedTiles },
-            paintedDebris: { ...snapshot.paintedDebris },
             customLayerTiles: Object.fromEntries(
               Object.entries(snapshot.customLayerTiles).map(([k, v]) => [k, [...v]])
             ),
@@ -1676,7 +1654,6 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setSnapshot((prev) => ({
       ...prev,
       paintedTiles: { ...(target.paintedTiles ?? {}) },
-      paintedDebris: { ...(target.paintedDebris ?? {}) },
       customLayerTiles: Object.fromEntries(
         Object.entries(target.customLayerTiles ?? {}).map(([k, v]) => [k, [...v]])
       ),
@@ -1707,7 +1684,6 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setSnapshot((prev) => ({
       ...prev,
       paintedTiles: {},
-      paintedDebris: {},
       customLayerTiles: {},
     }));
     commitTileMapsUpdate(nextMaps, created.id, true);
@@ -1736,7 +1712,6 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       setSnapshot((prev) => ({
         ...prev,
         paintedTiles: { ...(fallback.paintedTiles ?? {}) },
-        paintedDebris: { ...(fallback.paintedDebris ?? {}) },
         customLayerTiles: Object.fromEntries(
           Object.entries(fallback.customLayerTiles ?? {}).map(([k, v]) => [k, [...v]])
         ),
@@ -1822,8 +1797,6 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     snapObjectsToGrid,
     snapPathsToGrid,
     editorClipboard,
-    baseDebrisByTile,
-    effectiveDebrisByTile,
     worldCellSize,
     worldTilesX,
     worldTilesY,
@@ -2549,7 +2522,6 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         entity.source === 'building' ||
         entity.source === 'camp' ||
         entity.source === 'structure' ||
-        entity.source === 'debris' ||
         entity.source === 'path' ||
         entity.source === 'pathPoint'
     ) ||
@@ -2558,12 +2530,10 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     selectedEntity.source === 'building' ||
     selectedEntity.source === 'camp' ||
     selectedEntity.source === 'structure' ||
-    selectedEntity.source === 'debris' ||
     selectedEntity.source === 'path' ||
     selectedEntity.source === 'pathPoint';
 
   const paintedTileEntries = Object.entries(snapshot.paintedTiles);
-  const paintedDebrisEntries = Array.from(effectiveDebrisByTile.entries());
   const grassPreviewId =
     allTileItems.find((item) => layerSettings.tiles.grass.sprites.includes(item.id))?.id ??
     layerSettings.tiles.grass.sprites[0] ??
@@ -4660,11 +4630,12 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const objectEditorItem =
     allEditorPaletteItems.find((item) => item.id === objectEditorItemId) ?? PROP_ITEMS[0];
   const canRemoveSelectedUnit =
-    (unitTab === 'heroes' ||
+    (unitTab === 'items' ||
+      unitTab === 'heroes' ||
       unitTab === 'minions' ||
       unitTab === 'neutrals' ||
       unitTab === 'buildings') &&
-    visibleUnitItems.some((item) => item.id === selectedBrushId);
+    visibleUnitItems.some((item) => item.id === selectedBrushId && !item.isShopItem);
   const hasRemovedBuiltInUnits = removedPaletteUnitIds.length > 0;
 
   const objectLayerCounts = useMemo<Record<ObjectLayerKey, number>>(() => {
@@ -4719,15 +4690,20 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       proceduralObjects.filter(
         (p) => activeUnitItems.find((u) => u.id === p.itemId)?.paletteKind === 'building'
       ).length;
+    const itemsCount =
+      snapshot.placedItems.filter((p) => p.paletteKind === 'item').length +
+      proceduralObjects.filter(
+        (p) => activeUnitItems.find((u) => u.id === p.itemId)?.paletteKind === 'item'
+      ).length;
     return {
       props: propsCount,
-      debris: effectiveDebrisByTile.size,
+      items: itemsCount,
       heroes: heroesCount,
       minions: minionsCount,
       neutrals: neutralsCount,
       buildings: buildingsCount,
     };
-  }, [baseData, snapshot, effectiveDebrisByTile, proceduralObjects, activeUnitItems]);
+  }, [baseData, snapshot, proceduralObjects, activeUnitItems]);
 
   const canUndo =
     editorMode === 'script'
@@ -5356,7 +5332,6 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             baseStoneCells={baseStoneCells}
             snapshot={snapshot}
             paintedTileEntries={paintedTileEntries}
-            paintedDebrisEntries={paintedDebrisEntries}
             gamePaths={gamePaths}
             selectedPathId={selectedPathId}
             hoveredPathTarget={hoveredPathTarget}
@@ -6205,10 +6180,6 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
                 for (const key of Object.keys(next.paintedTiles)) {
                   const [c, r] = key.split(',').map(Number);
                   if (c < 0 || r < 0 || c >= maxX || r >= maxY) delete next.paintedTiles[key];
-                }
-                for (const key of Object.keys(next.paintedDebris)) {
-                  const [c, r] = key.split(',').map(Number);
-                  if (c < 0 || r < 0 || c >= maxX || r >= maxY) delete next.paintedDebris[key];
                 }
                 for (const [layerId, tiles] of Object.entries(next.customLayerTiles)) {
                   next.customLayerTiles[layerId] = tiles.filter((key) => {

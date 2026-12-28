@@ -35,7 +35,6 @@ interface TilesSvgLayerProps {
   autotileSets: AutotileSetDef[];
   customSprites: Record<string, string>;
   layersVisible: Record<LayerKey, boolean>;
-  debrisVisible: boolean;
   tileSpriteUrls: Record<string, string>;
   grassPreviewId: string;
   stonePreviewId: string;
@@ -43,7 +42,6 @@ interface TilesSvgLayerProps {
   baseStoneCells: Array<{ col: number; row: number }>;
   snapshot: EditorSnapshot;
   paintedTileEntries: Array<[string, string]>;
-  paintedDebrisEntries: Array<[string, string]>;
 }
 
 export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
@@ -52,7 +50,6 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
   autotileSets,
   customSprites,
   layersVisible,
-  debrisVisible,
   tileSpriteUrls,
   grassPreviewId,
   stonePreviewId,
@@ -60,7 +57,6 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
   baseStoneCells,
   snapshot,
   paintedTileEntries,
-  paintedDebrisEntries,
 }) => {
   const [customImages, setCustomImages] = useState<Map<string, HTMLImageElement>>(
     () => new Map()
@@ -500,37 +496,6 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
             })}
           </g>
         ))}
-        {debrisVisible &&
-          paintedDebrisEntries.map(([key, itemId]) => {
-            const [colStr, rowStr] = key.split(',');
-            const col = Number(colStr);
-            const row = Number(rowStr);
-            const center = gridToScreen(col, row, projBounds, projection);
-            const item = ALL_PALETTE_ITEMS.find((p) => p.id === itemId);
-            const spriteUrl = tileSpriteUrls[itemId];
-            const size = projBounds.tileH * 0.65;
-            if (spriteUrl) {
-              return (
-                <image
-                  key={`iso-debris-${key}`}
-                  href={spriteUrl}
-                  x={center.x - size / 2}
-                  y={center.y - size / 2}
-                  width={size}
-                  height={size}
-                />
-              );
-            }
-            return (
-              <circle
-                key={`iso-debris-${key}`}
-                cx={center.x}
-                cy={center.y}
-                r={size * 0.35}
-                fill={item?.previewColor ?? '#9f9482'}
-              />
-            );
-          })}
       </>
     );
   }
@@ -611,37 +576,6 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
             })}
           </g>
         ))}
-        {debrisVisible &&
-          paintedDebrisEntries.map(([key, itemId]) => {
-            const [colStr, rowStr] = key.split(',');
-            const col = Number(colStr);
-            const row = Number(rowStr);
-            const rect = getTileRect(col, row, projBounds, projection);
-            const item = ALL_PALETTE_ITEMS.find((p) => p.id === itemId);
-            const spriteUrl = tileSpriteUrls[itemId];
-            const size = Math.min(rect.width, rect.height) * 0.68;
-            if (spriteUrl) {
-              return (
-                <image
-                  key={`dim-debris-${key}`}
-                  href={spriteUrl}
-                  x={rect.x + (rect.width - size) / 2}
-                  y={rect.y + (rect.height - size) / 2}
-                  width={size}
-                  height={size}
-                />
-              );
-            }
-            return (
-              <circle
-                key={`dim-debris-${key}`}
-                cx={rect.x + rect.width / 2}
-                cy={rect.y + rect.height / 2}
-                r={size * 0.35}
-                fill={item?.previewColor ?? '#9f9482'}
-              />
-            );
-          })}
       </>
     );
   }
@@ -812,36 +746,6 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
           )}
         </g>
       ))}
-
-      {debrisVisible &&
-        paintedDebrisEntries.map(([key, itemId]) => {
-          const [colStr, rowStr] = key.split(',');
-          const col = Number(colStr);
-          const row = Number(rowStr);
-          const item = ALL_PALETTE_ITEMS.find((p) => p.id === itemId);
-          const spriteUrl = tileSpriteUrls[itemId];
-          if (spriteUrl) {
-            return (
-              <image
-                key={`debris-${key}`}
-                href={spriteUrl}
-                x={col * cellSize + 8}
-                y={row * cellSize + 8}
-                width={cellSize - 16}
-                height={cellSize - 16}
-              />
-            );
-          }
-          return (
-            <circle
-              key={`debris-${key}`}
-              cx={col * cellSize + cellSize / 2}
-              cy={row * cellSize + cellSize / 2}
-              r={10}
-              fill={item?.previewColor ?? '#9f9482'}
-            />
-          );
-        })}
     </>
   );
 };

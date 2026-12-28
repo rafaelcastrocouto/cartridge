@@ -282,13 +282,15 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
           const visible =
             placed.paletteKind === 'prop'
               ? objectLayersVisible.props
-              : placed.paletteKind === 'hero'
-                ? objectLayersVisible.heroes
-                : placed.paletteKind === 'minion'
-                  ? objectLayersVisible.minions
-                  : placed.paletteKind === 'building'
-                    ? objectLayersVisible.buildings
-                    : objectLayersVisible.neutrals;
+              : placed.paletteKind === 'item'
+                ? objectLayersVisible.items
+                : placed.paletteKind === 'hero'
+                  ? objectLayersVisible.heroes
+                  : placed.paletteKind === 'minion'
+                    ? objectLayersVisible.minions
+                    : placed.paletteKind === 'building'
+                      ? objectLayersVisible.buildings
+                      : objectLayersVisible.neutrals;
           if (!visible) return null;
           const placedSelectable = activeTool !== 'select' || editorMode === 'objects';
           const selected = selectedEntity.id === placed.id || isBoxSelected('placed', placed.id);
@@ -353,7 +355,9 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
                     ? objectLayersVisible.buildings
                     : item.paletteKind === 'prop'
                       ? objectLayersVisible.props
-                      : objectLayersVisible.neutrals;
+                      : item.paletteKind === 'item'
+                        ? objectLayersVisible.items
+                        : objectLayersVisible.neutrals;
             if (!visible) return null;
             const url = tileSpriteUrls[item.spriteKey] ?? tileSpriteUrls[item.id];
             return (

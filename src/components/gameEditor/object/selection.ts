@@ -1,6 +1,5 @@
-import { CELL_SIZE, GameData } from '../../../app/constants';
+import { GameData } from '../../../app/constants';
 import {
-  DEBRIS_ITEMS,
   EditorSnapshot,
   ObjectLayerKey,
   SelectedEntity,
@@ -10,7 +9,6 @@ export function collectObjectsInSelection(params: {
   baseData: GameData;
   snapshot: EditorSnapshot;
   objectLayersVisible: Record<ObjectLayerKey, boolean>;
-  effectiveDebrisByTile?: Map<string, string>;
   end: { x: number; y: number };
   left: number;
   right: number;
@@ -23,7 +21,6 @@ export function collectObjectsInSelection(params: {
     baseData,
     snapshot,
     objectLayersVisible,
-    effectiveDebrisByTile,
     end,
     left,
     right,
@@ -36,35 +33,6 @@ export function collectObjectsInSelection(params: {
     x + radius >= left && x - radius <= right && y + radius >= top && y - radius <= bottom;
 
   const selected: SelectedEntity[] = [];
-
-  if (effectiveDebrisByTile && objectLayersVisible.debris) {
-    const cellSize = baseData.world?.cellSize || CELL_SIZE;
-    effectiveDebrisByTile.forEach((debrisKind, key) => {
-      const [colStr, rowStr] = key.split(',');
-      const col = Number(colStr);
-      const row = Number(rowStr);
-      const x = Math.round(col * cellSize + cellSize / 2);
-      const y = Math.round(row * cellSize + cellSize / 2);
-      const hit = isClick
-        ? Math.hypot(x - end.x, y - end.y) <= Math.max(20, cellSize * 0.45) + hitPadding
-        : intersectsSelection(x, y, 14);
-      if (!hit) return;
-      const debrisDef = DEBRIS_ITEMS.find((item) => item.id === debrisKind);
-      selected.push({
-        id: key,
-        itemId: debrisKind,
-        source: 'debris',
-        title: debrisDef?.label ?? debrisKind,
-        kind: 'Floor Debris',
-        behavior: 'Drag to move or press Delete to remove',
-        x,
-        y,
-        radius: 14,
-        blocksPathfinding: false,
-        spriteKey: debrisKind,
-      });
-    });
-  }
 
   (baseData.obstacles ?? []).forEach((obstacle, index) => {
     if (snapshot.removedObstacleIndices.includes(index)) return;
@@ -203,13 +171,15 @@ export function collectObjectsInSelection(params: {
     const visible =
       placed.paletteKind === 'prop'
         ? objectLayersVisible.props
-        : placed.paletteKind === 'hero'
-          ? objectLayersVisible.heroes
-          : placed.paletteKind === 'minion'
-            ? objectLayersVisible.minions
-            : placed.paletteKind === 'building'
-              ? objectLayersVisible.buildings
-              : objectLayersVisible.neutrals;
+        : placed.paletteKind === 'item'
+          ? objectLayersVisible.items
+          : placed.paletteKind === 'hero'
+            ? objectLayersVisible.heroes
+            : placed.paletteKind === 'minion'
+              ? objectLayersVisible.minions
+              : placed.paletteKind === 'building'
+                ? objectLayersVisible.buildings
+                : objectLayersVisible.neutrals;
     if (!visible) return;
     const r = Math.max(placed.radius, placed.drawSize / 2);
     const hit = isClick

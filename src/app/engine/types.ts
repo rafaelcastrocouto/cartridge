@@ -2,7 +2,7 @@ import type {
   CombatEntity,
   Difficulty,
   FloatingText,
-  FloorDebris,
+  GroundProp,
   GamePhase,
   GoldMineState,
   HeroEntity,
@@ -12,6 +12,7 @@ import type {
   KillFeedItem,
   MinionEntity,
   Obstacle,
+  PlacedWorldItem,
   Point,
   Projectile,
   SerializedMatchState,
@@ -37,7 +38,8 @@ export interface ActionTriggerContext {
 export interface EngineInternals {
   jps: JumpPointFinder;
   obstacles: Obstacle[];
-  floorDebris: FloorDebris[];
+  groundProps: GroundProp[];
+  placedItems: PlacedWorldItem[];
   laneFlowFields: Map<UnitLane, VectorFlowField[]>;
   mineProximityTimer: number;
   minePresence: { blue: boolean; red: boolean }[];

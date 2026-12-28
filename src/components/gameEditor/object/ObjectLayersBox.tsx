@@ -16,7 +16,7 @@ interface ObjectLayersBoxProps {
 
 const OBJECT_LAYER_DEFS: Array<{ key: ObjectLayerKey; label: string }> = [
   { key: 'props', label: 'Props' },
-  { key: 'debris', label: 'Debris' },
+  { key: 'items', label: 'Items' },
   { key: 'heroes', label: 'Heroes' },
   { key: 'minions', label: 'Minions' },
   { key: 'neutrals', label: 'Neutrals' },

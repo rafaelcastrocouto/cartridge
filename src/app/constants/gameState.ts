@@ -377,12 +377,7 @@ export function applyGameData(next: GameData): void {
   GAME_DATA.propsLegend = next.propsLegend
     ? next.propsLegend.map((entry) => ({ ...entry }))
     : undefined;
-  GAME_DATA.debris = next.debris ? [...next.debris] : undefined;
-  GAME_DATA.debrisLegend = next.debrisLegend
-    ? next.debrisLegend.map((entry) => ({ ...entry }))
-    : undefined;
   GAME_DATA.obstacles = next.obstacles ? next.obstacles.map((o) => ({ ...o })) : undefined;
-  GAME_DATA.floorDebris = next.floorDebris ? next.floorDebris.map((d) => ({ ...d })) : undefined;
   GAME_DATA.buildings.landmarks = Array.isArray(next.buildings.landmarks)
     ? next.buildings.landmarks.map((building) => ({ ...building }))
     : [];

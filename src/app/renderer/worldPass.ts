@@ -273,13 +273,18 @@ export function renderGame(
     }
   }
 
-  for (const fd of engine.floorDebris) {
-    if (fogEnabled && !engine.isWorldPosExploredByPlayer(fd.x, fd.y)) continue;
-    const enabledTileSprites = GAME_DATA.editorLayers?.tiles.sprites;
-    if (enabledTileSprites && !enabledTileSprites.includes(fd.kind)) continue;
-    const sp = worldToScreen(fd.x, fd.y, engine.camX, engine.camY, viewW, viewH);
+  for (const gp of engine.groundProps) {
+    if (fogEnabled && !engine.isWorldPosExploredByPlayer(gp.x, gp.y)) continue;
+    const sp = worldToScreen(gp.x, gp.y, engine.camX, engine.camY, viewW, viewH);
     if (sp.x < -40 || sp.x > viewW + 40 || sp.y < -40 || sp.y > viewH + 40) continue;
-    drawSprite(ctx, fd.kind, sp.x, sp.y, fd.size, fd.size);
+    drawSprite(ctx, gp.kind, sp.x, sp.y, gp.size, gp.size);
+  }
+
+  for (const item of engine.placedItems) {
+    if (fogEnabled && !engine.isWorldPosExploredByPlayer(item.x, item.y)) continue;
+    const sp = worldToScreen(item.x, item.y, engine.camX, engine.camY, viewW, viewH);
+    if (sp.x < -40 || sp.x > viewW + 40 || sp.y < -40 || sp.y > viewH + 40) continue;
+    drawSprite(ctx, item.spriteKey, sp.x, sp.y, item.size, item.size);
   }
 
   for (const camp of JUNGLE_CAMPS) {

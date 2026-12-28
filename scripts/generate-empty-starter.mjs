@@ -1302,8 +1302,6 @@ const emptyStarterGame = {
       blocksPathfinding: true,
     },
   ],
-  debris: Array.from({ length: TILES_Y }, () => '.'.repeat(TILES_X)),
-  debrisLegend: [],
   editorLayers: {
     tiles: {
       procedural: true,

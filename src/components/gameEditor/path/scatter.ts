@@ -14,7 +14,6 @@ import { pointToSegmentDist } from '../../../app/pathfinding';
 import { terrainHash } from '../tiles';
 import {
   cloneSnapshot,
-  DEBRIS_ITEMS,
   EditorSnapshot,
   mirrorGridCell,
   mirrorWorldPoint,
@@ -41,7 +40,6 @@ export function scatterObjectsAlongPath(
     new Set([
       ...UNIT_ITEMS.map((item) => item.id),
       ...PROP_ITEMS.map((item) => item.id),
-      ...DEBRIS_ITEMS.map((item) => item.id),
     ]);
   const unitTypes = scatter.unitTypes.filter((id) => allowedIds.has(id));
   const count = scatter.procedural
@@ -324,7 +322,7 @@ export function getProceduralGameObjects(
   const validUnitIds = new Set<string>([
     ...UNIT_ITEMS.map((item) => item.id),
     ...PROP_ITEMS.map((item) => item.id),
-    ...DEBRIS_ITEMS.map((item) => item.id),
+    ...(gameData.shopItems ?? []).map((item) => item.id),
     ...(gameData.customUnits ?? []).map((u) => u.id),
   ]);
   const hasPerPathScatter = paths.some((path) => path.scatter !== undefined);

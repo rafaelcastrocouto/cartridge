@@ -1,7 +1,7 @@
 export type SpriteCategory =
   | 'tiles'
   | 'auto-tiles'
-  | 'debris'
+  | 'items'
   | 'props'
   | 'heroes'
   | 'minions'
@@ -14,7 +14,7 @@ export type SpriteCategory =
 export const SPRITE_CATEGORIES: SpriteCategory[] = [
   'tiles',
   'auto-tiles',
-  'debris',
+  'items',
   'props',
   'heroes',
   'minions',
@@ -36,7 +36,7 @@ export function normalizeSpriteCategory(
   const lowerKey = key.toLowerCase();
   if (autotileSlot || lowerKey.includes('_auto_')) return 'auto-tiles';
   if (lowerKey.startsWith('grass') || lowerKey.startsWith('stone')) return 'tiles';
-  if (lowerKey.startsWith('debris')) return 'debris';
+  if (lowerKey.startsWith('debris')) return 'props';
   if (lowerKey.startsWith('ro')) return 'props';
   if (lowerKey.startsWith('hero_')) return 'heroes';
   if (lowerKey.startsWith('minion_')) return 'minions';

@@ -26,15 +26,17 @@ export const ObjectPaletteControls: React.FC<ObjectPaletteControlsProps> = ({
   renderPaletteButton,
 }) => {
   const isUnitTab =
+    unitTab === 'items' ||
     unitTab === 'heroes' ||
     unitTab === 'minions' ||
     unitTab === 'neutrals' ||
     unitTab === 'buildings';
+  const noun = unitTab === 'items' ? 'item' : 'unit';
 
   return (
     <>
       <div className="grid grid-cols-3 gap-1">
-        {(['props', 'debris', 'heroes', 'minions', 'neutrals', 'buildings'] as const).map(
+        {(['props', 'items', 'heroes', 'minions', 'neutrals', 'buildings'] as const).map(
           (tab) => (
             <button
               key={tab}
@@ -56,17 +58,17 @@ export const ObjectPaletteControls: React.FC<ObjectPaletteControlsProps> = ({
           <button
             type="button"
             onClick={onAddPaletteUnit}
-            title={`Add a new unit to ${unitTab}`}
+            title={`Add a new ${noun} to ${unitTab}`}
             className="rpg-btn flex-1 px-1.5 py-1 text-[8px] inline-flex items-center justify-center gap-1"
           >
             <Plus size={11} />
-            <span>Add unit</span>
+            <span>{unitTab === 'items' ? 'Add item' : 'Add unit'}</span>
           </button>
           <button
             type="button"
             onClick={onRemovePaletteUnit}
             disabled={!canRemoveSelectedUnit}
-            title="Remove selected unit from palette"
+            title={`Remove selected ${noun} from palette`}
             className="rpg-btn flex-1 px-1.5 py-1 text-[8px] inline-flex items-center justify-center gap-1 disabled:opacity-45"
           >
             <Minus size={11} />
@@ -91,7 +93,7 @@ export const ObjectPaletteControls: React.FC<ObjectPaletteControlsProps> = ({
           visibleUnitItems.map(renderPaletteButton)
         ) : (
           <div className="col-span-3 py-3 text-center text-[8px] text-[#c7baaa]">
-            No items in this category. Click Add unit to create one.
+            No items in this category. Click {unitTab === 'items' ? 'Add item' : 'Add unit'} to create one.
           </div>
         )}
       </div>

@@ -56,16 +56,14 @@ export function pickTerrainVariantSprite(
 export function buildInspectedTileEntity(params: {
   baseData: GameData;
   snapshot: EditorSnapshot;
-  effectiveDebrisByTile: Map<string, string>;
   layerSettings: EditorLayerSettings;
   col: number;
   row: number;
 }): { entity: SelectedEntity; tileId: string } {
-  const { baseData, snapshot, effectiveDebrisByTile, layerSettings, col, row } = params;
+  const { baseData, snapshot, layerSettings, col, row } = params;
   const cellSize = baseData.world?.cellSize || CELL_SIZE;
   const key = `${col},${row}`;
   const tileId = snapshot.paintedTiles[key] ?? getDefaultTileKindFromGame(baseData, col, row);
-  const debrisId = effectiveDebrisByTile.get(key);
   const isLane = tileId.startsWith('stone');
   const layerCfg = isLane ? layerSettings.tiles.lane : layerSettings.tiles.grass;
   const resolvedSprite = pickTerrainVariantSprite(
@@ -82,7 +80,7 @@ export function buildInspectedTileEntity(params: {
       id: key,
       source: 'tile',
       title: `Tile (${col}, ${row})`,
-      kind: debrisId ? `${resolvedSprite} + ${debrisId}` : `Terrain (${resolvedSprite})`,
+      kind: `Terrain (${resolvedSprite})`,
       behavior: `Procedural: ${
         layerCfg.procedural ? layerCfg.pattern : 'off'
       }${layerCfg.blocksPathfinding ? ' · Blocked' : ''}`,
@@ -90,7 +88,7 @@ export function buildInspectedTileEntity(params: {
       y: row * cellSize + cellSize / 2,
       radius: cellSize / 2,
       blocksPathfinding: Boolean(layerCfg.blocksPathfinding),
-      spriteKey: debrisId ?? resolvedSprite,
+      spriteKey: resolvedSprite,
     },
   };
 }
@@ -147,8 +145,6 @@ export function paintTileSnapshot(params: {
     const k = `${c},${r}`;
     if (customSet) {
       customSet.add(k);
-    } else if (editorMode !== 'tiles' && activeBrush.paletteKind === 'debris') {
-      next.paintedDebris[k] = activeBrush.id;
     } else {
       next.paintedTiles[k] = tileId;
     }
@@ -296,7 +292,6 @@ export function applyTileAreaSnapshot(params: {
   selectedTileArea: TileArea;
   selectedLayerKey: LayerKey;
   selectedTileLayerId?: string;
-  baseDebrisByTile: Map<string, string>;
   mirrorSymmetry: boolean;
   mirrorAxis?: MirrorAxis;
   clear: boolean;
@@ -308,7 +303,6 @@ export function applyTileAreaSnapshot(params: {
     selectedTileArea,
     selectedLayerKey,
     selectedTileLayerId,
-    baseDebrisByTile,
     mirrorSymmetry,
     mirrorAxis = 'diagonal_point',
     clear,
@@ -347,12 +341,8 @@ export function applyTileAreaSnapshot(params: {
     const key = `${col},${row}`;
     if (clear) {
       delete next.paintedTiles[key];
-      if (baseDebrisByTile.has(key)) next.paintedDebris[key] = '';
-      else delete next.paintedDebris[key];
     } else {
       next.paintedTiles[key] = tileId;
-      if (baseDebrisByTile.has(key)) next.paintedDebris[key] = '';
-      else delete next.paintedDebris[key];
     }
   };
   for (let row = selectedTileArea.row1; row <= selectedTileArea.row2; row++) {

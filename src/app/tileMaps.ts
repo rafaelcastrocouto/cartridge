@@ -13,9 +13,7 @@ export function cloneGameTileMap(tileMap: GameTileMap): GameTileMap {
       variants: [...entry.variants],
     })),
     ...(tileMap.props ? { props: [...tileMap.props] } : {}),
-    ...(tileMap.debris ? { debris: [...tileMap.debris] } : {}),
     ...(tileMap.paintedTiles ? { paintedTiles: { ...tileMap.paintedTiles } } : {}),
-    ...(tileMap.paintedDebris ? { paintedDebris: { ...tileMap.paintedDebris } } : {}),
     ...(tileMap.customLayerTiles
       ? {
           customLayerTiles: Object.fromEntries(
@@ -47,7 +45,6 @@ export function synthesizeSingleTileMap(gameData: GameData): GameTileMap {
       variants: [...entry.variants],
     })),
     ...(gameData.props ? { props: [...gameData.props] } : {}),
-    ...(gameData.debris ? { debris: [...gameData.debris] } : {}),
   };
 }
 
@@ -121,7 +118,6 @@ export function createDefaultTileMap(opts: {
             },
           ],
     paintedTiles: {},
-    paintedDebris: {},
   };
 }
 
@@ -140,7 +136,6 @@ export function applyActiveTileMapToMapData(gameData: GameData, activeMap: GameT
       variants: [...entry.variants],
     })),
     ...(activeMap.props ? { props: [...activeMap.props] } : {}),
-    ...(activeMap.debris ? { debris: [...activeMap.debris] } : {}),
   };
 }
 
@@ -168,7 +163,6 @@ export function syncPrimaryMapFields(
       variants: [...entry.variants],
     })),
     ...(primary.props ? { props: [...primary.props] } : {}),
-    ...(primary.debris ? { debris: [...primary.debris] } : {}),
   };
 }
 

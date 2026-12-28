@@ -117,7 +117,6 @@ import {
 } from '../ui';
 import {
   ActionPickTarget,
-  DEBRIS_ITEMS,
   EditorMode,
   EditorSnapshot,
   EditorToolId,
@@ -1088,8 +1087,8 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                 objectEditorItem={objectEditorItem}
                 objectEditorItemId={objectEditorItemId}
                 propItems={PROP_ITEMS}
-                debrisItems={DEBRIS_ITEMS}
-                unitItems={activeUnitItems}
+                itemItems={activeUnitItems.filter((item) => item.paletteKind === 'item')}
+                unitItems={activeUnitItems.filter((item) => item.paletteKind !== 'item')}
                 spriteEntries={scopedAtlasSprites}
                 objectOverrides={objectOverrides}
                 tileSpriteUrls={tileSpriteUrls}

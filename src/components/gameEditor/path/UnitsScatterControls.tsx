@@ -162,7 +162,7 @@ export const UnitsScatterControls: React.FC<UnitsScatterControlsProps> = ({
       </div>
 
       <div className="grid grid-cols-3 gap-1">
-        {(['props', 'debris', 'heroes', 'minions', 'neutrals', 'buildings'] as const).map((tab) => (
+        {(['props', 'items', 'heroes', 'minions', 'neutrals', 'buildings'] as const).map((tab) => (
           <button
             key={tab}
             type="button"

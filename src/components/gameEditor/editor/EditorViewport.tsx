@@ -131,7 +131,6 @@ interface EditorViewportProps {
   baseStoneCells: Array<{ col: number; row: number }>;
   snapshot: EditorSnapshot;
   paintedTileEntries: [string, string][];
-  paintedDebrisEntries: [string, string][];
   gamePaths: Path[];
   selectedPathId: string | null;
   hoveredPathTarget: { pathId: string | null; pointId: string | null };
@@ -425,7 +424,6 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
   baseStoneCells,
   snapshot,
   paintedTileEntries,
-  paintedDebrisEntries,
   gamePaths,
   selectedPathId,
   hoveredPathTarget,
@@ -695,17 +693,16 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                   : editorMode === 'paths' && activeTool === 'erasePoint'
                     ? 'Click a path point to remove it'
                     : editorMode === 'objects' && activeTool === 'select'
-                      ? 'Drag objects & debris (touch & arrow keys supported), or drag empty space to box-select'
+                      ? 'Drag objects & items (touch & arrow keys supported), or drag empty space to box-select'
                       : activeTool === 'select'
                         ? 'Click to inspect or drag to box-select objects'
                         : activeTool === 'eraser'
-                          ? 'Click any tile, prop, debris, or unit to erase'
+                          ? 'Click any tile, prop, item, or unit to erase'
                           : activeTool === 'fill'
                             ? `Click terrain to flood fill (${activeBrush.label})`
                             : activeTool === 'spawn'
                               ? 'Click map to place spawn / objective marker'
-                              : activeBrush.paletteKind === 'terrain' ||
-                                  activeBrush.paletteKind === 'debris'
+                              : activeBrush.paletteKind === 'terrain'
                                 ? `Click or drag to place ${activeBrush.label}`
                                 : `Click map to place ${activeBrush.label}`;
 
@@ -1467,7 +1464,6 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                     autotileSets={autotileSets}
                     customSprites={customSprites}
                     layersVisible={layersVisible}
-                    debrisVisible={objectLayersVisible.debris}
                     tileSpriteUrls={tileSpriteUrls}
                     grassPreviewId={grassPreviewId}
                     stonePreviewId={stonePreviewId}
@@ -1475,7 +1471,6 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                     baseStoneCells={baseStoneCells}
                     snapshot={snapshot}
                     paintedTileEntries={paintedTileEntries}
-                    paintedDebrisEntries={paintedDebrisEntries}
                   />
 
                   {!isProjectedTilesView && (

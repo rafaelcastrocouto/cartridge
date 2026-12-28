@@ -3,7 +3,6 @@ import {
   cloneGameData,
   CustomTileLayerDef,
   DEFAULT_GAME_DATA,
-  getGameDebris,
   getGameObstacles,
   HERO_CONFIGS,
   GameBuildings,
@@ -162,13 +161,6 @@ export function isValidGameJson(raw: unknown): raw is GameData {
       Array.isArray(candidate.propsLegend)) ||
     Array.isArray(candidate.obstacles);
 
-  const hasDebris =
-    candidate.debris === undefined ||
-    (Array.isArray(candidate.debris) &&
-      candidate.debris.every((row) => typeof row === 'string') &&
-      Array.isArray(candidate.debrisLegend)) ||
-    Array.isArray(candidate.floorDebris);
-
   const validPaths =
     candidate.paths === undefined ||
     (Array.isArray(candidate.paths) &&
@@ -270,7 +262,6 @@ export function isValidGameJson(raw: unknown): raw is GameData {
     validFog &&
     Array.isArray(candidate.terrainLegend) &&
     hasProps &&
-    hasDebris &&
     Array.isArray(candidate.camps) &&
     validLayers &&
     validProceduralObjects &&
@@ -336,7 +327,6 @@ export function normalizeGameDataFromJson(raw: unknown): GameData {
     'buildingWatchtower',
   ]);
   const expandedObstacles = getGameObstacles(source as GameData);
-  const expandedDebris = getGameDebris(source as GameData);
   const hasLandmarks = Array.isArray((buildings as Partial<GameBuildings>).landmarks);
   const legacyLandmarks = hasLandmarks
     ? (buildings as Partial<GameBuildings>).landmarks ?? []
@@ -391,7 +381,6 @@ export function normalizeGameDataFromJson(raw: unknown): GameData {
       ? { playerConfigs: resolveHeroConfigsFromGameData(rest), heroConfigs: undefined }
       : {}),
     obstacles,
-    floorDebris: expandedDebris,
     buildings: {
       ...(cleanedBuildings as Omit<GameBuildings, 'landmarks'>),
       landmarks: legacyLandmarks.map((building) => ({ ...building })),

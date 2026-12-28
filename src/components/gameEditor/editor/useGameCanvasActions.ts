@@ -67,7 +67,6 @@ import {
 import {
   ActionPickTarget,
   cloneSnapshot,
-  DEBRIS_ITEMS,
   EditorLayerMode,
   EditorMode,
   EditorSnapshot,
@@ -149,8 +148,6 @@ interface UseMapCanvasActionsParams {
   snapObjectsToGrid: boolean;
   snapPathsToGrid: boolean;
   editorClipboard: EditorClipboardData | null;
-  baseDebrisByTile: Map<string, string>;
-  effectiveDebrisByTile: Map<string, string>;
   worldCellSize: number;
   worldTilesX: number;
   worldTilesY: number;
@@ -276,8 +273,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     snapObjectsToGrid,
     snapPathsToGrid,
     editorClipboard,
-    baseDebrisByTile,
-    effectiveDebrisByTile,
     worldCellSize,
     worldTilesX,
     worldTilesY,
@@ -415,13 +410,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     for (const procObj of selectedPathScatteredObjects) {
       const paletteItem = allEditorPaletteItems.find((item) => item.id === procObj.itemId);
       if (!paletteItem || paletteItem.paletteKind === 'terrain') {
-        continue;
-      }
-      if (paletteItem.paletteKind === 'debris') {
-        const col = Math.max(0, Math.min(worldTilesX - 1, Math.floor(procObj.x / worldCellSize)));
-        const row = Math.max(0, Math.min(worldTilesY - 1, Math.floor(procObj.y / worldCellSize)));
-        next.paintedDebris[`${col},${row}`] = paletteItem.id;
-        stampedCount++;
         continue;
       }
       const res = placeObjectSnapshot({
@@ -856,8 +844,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         src === 'obstacle' ||
         src === 'building' ||
         src === 'camp' ||
-        src === 'structure' ||
-        src === 'debris';
+        src === 'structure';
 
       const selectedObjects = boxSelectedEntities.filter((e) => isObjectSource(e.source));
       const targets =
@@ -869,7 +856,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
                 layer: unitTab,
                 baseData,
                 snapshot,
-                effectiveDebrisByTile,
                 objectOverrides,
                 allPaletteItems: allEditorPaletteItems,
               });
@@ -900,7 +886,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         const buildingIndices = new Set<number>();
         const campIds = new Set<string>();
         const structureIds = new Set<string>();
-        const debrisKeys = new Set<string>();
 
         for (const ent of targets) {
           if (!ent.id) continue;
@@ -913,7 +898,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
             if (Number.isInteger(idx)) buildingIndices.add(idx);
           } else if (ent.source === 'camp') campIds.add(ent.id);
           else if (ent.source === 'structure') structureIds.add(ent.id);
-          else if (ent.source === 'debris') debrisKeys.add(ent.id);
         }
 
         next.placedItems = next.placedItems.filter((p) => !placedIds.has(p.id));
@@ -928,10 +912,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         next.removedStructureIds.push(
           ...[...structureIds].filter((id) => !next.removedStructureIds.includes(id))
         );
-        debrisKeys.forEach((key) => {
-          if (baseDebrisByTile.has(key)) next.paintedDebris[key] = '';
-          else delete next.paintedDebris[key];
-        });
 
         commitSnapshot(next);
         setBoxSelectedEntities([]);
@@ -1154,28 +1134,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       editorClipboard.items.forEach((item, index) => {
         let nx = Math.max(0, Math.min(worldWidth, Math.round(item.x + offset)));
         let ny = Math.max(0, Math.min(worldHeight, Math.round(item.y + offset)));
-        if (item.entityKind === 'debris') {
-          const col = Math.max(0, Math.min(worldTilesX - 1, Math.floor(nx / worldCellSize)));
-          const row = Math.max(0, Math.min(worldTilesY - 1, Math.floor(ny / worldCellSize)));
-          const key = `${col},${row}`;
-          const sx = Math.round(col * worldCellSize + worldCellSize / 2);
-          const sy = Math.round(row * worldCellSize + worldCellSize / 2);
-          next.paintedDebris[key] = item.itemId;
-          pastedEntities.push({
-            id: key,
-            itemId: item.itemId,
-            source: 'debris',
-            title: item.label,
-            kind: 'Floor Debris',
-            behavior: 'Pasted debris',
-            x: sx,
-            y: sy,
-            radius: 14,
-            blocksPathfinding: false,
-            spriteKey: item.spriteKey,
-          });
-          return;
-        }
 
         if (snapObjectsToGrid) {
           nx = snapCoordToTileCenter(nx, 'x', {
@@ -1604,8 +1562,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     setUnitTab(key);
     if (key === 'props') {
       setSelectedBrushId(PROP_ITEMS[0].id);
-    } else if (key === 'debris') {
-      setSelectedBrushId(DEBRIS_ITEMS[0].id);
     } else {
       const firstMatch = activeUnitItems.find((item) => item.unitTab === key);
       if (firstMatch) setSelectedBrushId(firstMatch.id);
@@ -1789,44 +1745,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     }
 
     if (
-      selectedEntity.source === 'debris' &&
-      selectedEntity.id &&
-      (property === 'x' || property === 'y')
-    ) {
-      const nextX = property === 'x' ? boundedValue : selectedEntity.x;
-      const nextY = property === 'y' ? boundedValue : selectedEntity.y;
-      const newCol = Math.max(0, Math.min(worldTilesX - 1, Math.floor(nextX / worldCellSize)));
-      const newRow = Math.max(0, Math.min(worldTilesY - 1, Math.floor(nextY / worldCellSize)));
-      const oldKey = selectedEntity.id;
-      const newKey = `${newCol},${newRow}`;
-      const snappedX = Math.round(newCol * worldCellSize + worldCellSize / 2);
-      const snappedY = Math.round(newRow * worldCellSize + worldCellSize / 2);
-      if (oldKey !== newKey) {
-        const debrisKind =
-          selectedEntity.itemId ??
-          selectedEntity.spriteKey ??
-          effectiveDebrisByTile.get(oldKey) ??
-          'debrisLeaves';
-        const next = cloneSnapshot(snapshot);
-        if (baseDebrisByTile.has(oldKey)) next.paintedDebris[oldKey] = '';
-        else delete next.paintedDebris[oldKey];
-        next.paintedDebris[newKey] = debrisKind;
-        commitSnapshot(next);
-        const updatedEntity: SelectedEntity = {
-          ...selectedEntity,
-          id: newKey,
-          x: snappedX,
-          y: snappedY,
-        };
-        setSelectedEntity(updatedEntity);
-        setBoxSelectedEntities([updatedEntity]);
-      } else {
-        setSelectedEntity((current) => ({ ...current, x: snappedX, y: snappedY }));
-      }
-      return;
-    }
-
-    if (
       selectedEntity.source === 'pathPoint' &&
       selectedEntity.id &&
       (property === 'x' || property === 'y')
@@ -1924,7 +1842,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     const { entity, tileId } = buildInspectedTileEntity({
       baseData,
       snapshot,
-      effectiveDebrisByTile,
       layerSettings,
       col,
       row,
@@ -2012,17 +1929,14 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
 
     setSelectedBrushId(item.id);
     if (item.unitTab) setUnitTab(item.unitTab);
-    if (item.paletteKind === 'debris' && editorMode === 'objects') {
-      setObjectEditorItemId(item.id);
-      setActiveTool('add');
-    } else if (item.paletteKind !== 'terrain' && item.paletteKind !== 'debris') {
+    if (item.paletteKind !== 'terrain') {
       setObjectEditorItemId(item.id);
       setActiveTool('add');
     } else {
       setActiveTool('brush');
     }
     const behavior =
-      item.paletteKind === 'terrain' || item.paletteKind === 'debris'
+      item.paletteKind === 'terrain'
         ? 'Painted onto terrain tiles'
         : 'Placed on battlefield coordinates';
     setSelectedEntity({
@@ -2042,6 +1956,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
 
   const handleAddPaletteUnit = () => {
     if (
+      unitTab !== 'items' &&
       unitTab !== 'heroes' &&
       unitTab !== 'minions' &&
       unitTab !== 'neutrals' &&
@@ -2049,10 +1964,25 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     ) {
       return;
     }
+    const defaultItemSprite =
+      atlasManifest.sprites.find((s) => s.key === 'goldCoin')?.key ??
+      atlasManifest.sprites.find((s) => s.key.startsWith('icon_'))?.key ??
+      atlasManifest.sprites[0]?.key ??
+      'roTree';
     const tabMeta: Record<
-      'heroes' | 'minions' | 'neutrals' | 'buildings',
+      'items' | 'heroes' | 'minions' | 'neutrals' | 'buildings',
       Omit<CustomUnitDef, 'id' | 'label'> & { baseName: string }
     > = {
+      items: {
+        baseName: 'Custom Item',
+        spriteKey: defaultItemSprite,
+        paletteKind: 'item',
+        unitTab: 'items',
+        kindHint: 'Custom World Item',
+        defaultRadius: 16,
+        drawSize: 32,
+        previewColor: '#e6b85f',
+      },
       heroes: {
         baseName: 'Custom Hero',
         spriteKey: 'hero_heracles_blue_1',
@@ -2120,7 +2050,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
 
   const handleRemovePaletteUnit = () => {
     const target = visibleUnitItems.find((item) => item.id === selectedBrushId);
-    if (!target || target.paletteKind === 'prop' || target.paletteKind === 'debris') return;
+    if (!target || target.paletteKind === 'prop' || target.isShopItem) return;
     const isCustom = customUnits.some((unit) => unit.id === target.id);
     if (isCustom) {
       setCustomUnits((current) => current.filter((unit) => unit.id !== target.id));
@@ -2216,7 +2146,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       selectedTileArea,
       selectedLayerKey,
       selectedTileLayerId,
-      baseDebrisByTile,
       mirrorSymmetry,
       mirrorAxis,
       clear,
@@ -2260,7 +2189,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
 
   const placeObjectAt = (x: number, y: number, overrideItem?: PaletteItem) => {
     const item = overrideItem ?? activeBrush;
-    if (item.paletteKind === 'terrain' || item.paletteKind === 'debris') return;
+    if (item.paletteKind === 'terrain') return;
     const placeX = snapObjectsToGrid
       ? Math.round(Math.floor(x / worldCellSize) * worldCellSize + worldCellSize / 2)
       : x;
@@ -2309,8 +2238,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     const { next, message } = eraseAtPointSnapshot({
       baseData,
       snapshot,
-      effectiveDebrisByTile,
-      baseDebrisByTile,
       x,
       y,
       col,
@@ -2507,11 +2434,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
           .filter((entity) => entity.source === 'structure' && entity.id)
           .map((entity) => entity.id!)
       );
-      const debrisKeys = new Set(
-        boxSelectedEntities
-          .filter((entity) => entity.source === 'debris' && entity.id)
-          .map((entity) => entity.id!)
-      );
       if (mirrorSymmetry) {
         const tol = Math.max(24, worldCellSize * 0.65);
         for (const entity of boxSelectedEntities) {
@@ -2558,16 +2480,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
                     : baseData.buildings.towers[otherTeam].deleted;
               if (!twinDeleted) structureIds.add(twinId);
             }
-          } else if (entity.source === 'debris' && entity.id) {
-            const [cStr, rStr] = entity.id.split(',');
-            const mc = mirrorGridCell(
-              Number(cStr),
-              Number(rStr),
-              worldTilesX,
-              worldTilesY,
-              mirrorAxis
-            );
-            debrisKeys.add(`${mc.col},${mc.row}`);
           }
         }
       }
@@ -2577,8 +2489,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         [...obstacleIndices].filter((index) => !next.removedObstacleIndices.includes(index)).length +
         [...buildingIndices].filter((index) => !next.removedBuildingIndices.includes(index)).length +
         [...campIds].filter((id) => !next.removedCampIds.includes(id)).length +
-        [...structureIds].filter((id) => !next.removedStructureIds.includes(id)).length +
-        [...debrisKeys].filter((key) => effectiveDebrisByTile.has(key)).length;
+        [...structureIds].filter((id) => !next.removedStructureIds.includes(id)).length;
       if (removedCount === 0) {
         setStatusMessage('The selection contains no deletable objects.');
         return;
@@ -2595,10 +2506,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       next.removedStructureIds.push(
         ...[...structureIds].filter((id) => !next.removedStructureIds.includes(id))
       );
-      debrisKeys.forEach((key) => {
-        if (baseDebrisByTile.has(key)) next.paintedDebris[key] = '';
-        else delete next.paintedDebris[key];
-      });
       commitSnapshot(next);
       setBoxSelectedEntities([]);
       setSelectedEntity({
@@ -2825,42 +2732,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
           `Removed ${selectedEntity.title}${mirroredAdded ? ' + mirrored' : ''}.`
         );
       }
-    } else if (selectedEntity.source === 'debris') {
-      const key = selectedEntity.id;
-      if (effectiveDebrisByTile.has(key)) {
-        if (baseDebrisByTile.has(key)) next.paintedDebris[key] = '';
-        else delete next.paintedDebris[key];
-        if (mirrorSymmetry) {
-          const [cStr, rStr] = key.split(',');
-          const mCell = mirrorGridCell(
-            Number(cStr),
-            Number(rStr),
-            worldTilesX,
-            worldTilesY,
-            mirrorAxis
-          );
-          const mKey = `${mCell.col},${mCell.row}`;
-          if (mKey !== key) {
-            if (baseDebrisByTile.has(mKey)) next.paintedDebris[mKey] = '';
-            else delete next.paintedDebris[mKey];
-          }
-        }
-        commitSnapshot(next);
-        setBoxSelectedEntities([]);
-        setSelectedEntity({
-          source: 'none',
-          title: 'Selection Cleared',
-          kind: 'Editor',
-          behavior: 'Ready',
-          x: 0,
-          y: 0,
-          radius: 24,
-          spriteKey: 'ui_icon_select',
-        });
-        setStatusMessage(
-          `Removed ${selectedEntity.title} debris${mirrorSymmetry ? ' + mirrored' : ''}.`
-        );
-      }
     }
   };
 
@@ -2950,7 +2821,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     if (kind === 'unit') {
       const allVisible = {
         props: true,
-        debris: false,
+        items: false,
         heroes: true,
         minions: true,
         neutrals: true,
@@ -3079,7 +2950,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     let touchedSnapshot = false;
     let touchedBaseMap = false;
 
-    const debrisMoves: Array<{ oldKey: string; newKey: string; kind: string }> = [];
     const updatedEntities: SelectedEntity[] = [];
     const draggedKeys = new Set(drag.entities.map((e) => `${e.source}:${e.id ?? ''}`));
     const mirrorTol = Math.max(24, worldCellSize * 0.65);
@@ -3087,7 +2957,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     for (const entity of drag.entities) {
       let nx = Math.max(0, Math.min(worldWidth, Math.round(entity.x + dx)));
       let ny = Math.max(0, Math.min(worldHeight, Math.round(entity.y + dy)));
-      const snapThis = snapObjectsToGrid || entity.source === 'debris';
+      const snapThis = snapObjectsToGrid;
       const nc = Math.max(0, Math.min(worldTilesX - 1, Math.floor(nx / worldCellSize)));
       const nr = Math.max(0, Math.min(worldTilesY - 1, Math.floor(ny / worldCellSize)));
       if (snapThis) {
@@ -3138,36 +3008,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         });
         touchedSnapshot = true;
         updatedEntities.push({ ...entity, x: nx, y: ny });
-      } else if (entity.source === 'debris' && entity.id) {
-        const newKey = `${nc},${nr}`;
-        const kind = entity.itemId ?? entity.spriteKey ?? 'debrisLeaves';
-        debrisMoves.push({ oldKey: entity.id, newKey, kind });
-        if (mirrorSymmetry) {
-          const [ocStr, orStr] = entity.id.split(',');
-          const origMCell = mirrorGridCell(
-            Number(ocStr),
-            Number(orStr),
-            worldTilesX,
-            worldTilesY,
-            mirrorAxis
-          );
-          const newMCell = mirrorGridCell(nc, nr, worldTilesX, worldTilesY, mirrorAxis);
-          const origMKey = `${origMCell.col},${origMCell.row}`;
-          const newMKey = `${newMCell.col},${newMCell.row}`;
-          if (
-            origMKey !== entity.id &&
-            !draggedKeys.has(`debris:${origMKey}`) &&
-            effectiveDebrisByTile.has(origMKey)
-          ) {
-            debrisMoves.push({
-              oldKey: origMKey,
-              newKey: newMKey,
-              kind: effectiveDebrisByTile.get(origMKey) ?? kind,
-            });
-          }
-        }
-        touchedSnapshot = true;
-        updatedEntities.push({ ...entity, id: newKey, x: nx, y: ny });
       } else if (entity.source === 'obstacle' && entity.id) {
         const idx = Number(entity.id);
         if (nextBaseMap.obstacles?.[idx]) {
@@ -3413,16 +3253,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       }
     }
 
-    if (debrisMoves.length > 0) {
-      for (const move of debrisMoves) {
-        if (baseDebrisByTile.has(move.oldKey)) nextSnapshot.paintedDebris[move.oldKey] = '';
-        else delete nextSnapshot.paintedDebris[move.oldKey];
-      }
-      for (const move of debrisMoves) {
-        nextSnapshot.paintedDebris[move.newKey] = move.kind;
-      }
-    }
-
     if (touchedSnapshot) setSnapshot(nextSnapshot);
     if (touchedBaseMap) setBaseGame(nextBaseMap);
     if (updatedEntities.length > 0) {
@@ -3444,8 +3274,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         src === 'obstacle' ||
         src === 'building' ||
         src === 'camp' ||
-        src === 'structure' ||
-        src === 'debris';
+        src === 'structure';
       const selectedObjects = boxSelectedEntities.filter((e) => isObjectSource(e.source));
       const targets =
         selectedObjects.length > 0
@@ -3454,7 +3283,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
             ? [selectedEntity]
             : [];
       if (targets.length === 0) return false;
-      const usesTileGrid = snapObjectsToGrid || targets.every((t) => t.source === 'debris');
+      const usesTileGrid = snapObjectsToGrid;
       const step = usesTileGrid
         ? worldCellSize
         : coarseShift
@@ -3469,7 +3298,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         moved: true,
       };
       applyObjectDragDelta(drag, dxDir * step, dyDir * step);
-      if (targets.some((t) => t.source === 'placed' || t.source === 'debris')) {
+      if (targets.some((t) => t.source === 'placed')) {
         setUndoStack((prev) => [...prev.slice(-29), drag.initialSnapshot]);
         setRedoStack([]);
       }
@@ -3522,9 +3351,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     if (!drag) return false;
     objectDragRef.current = null;
     if (drag.moved) {
-      const usedSnapshot = drag.entities.some(
-        (entity) => entity.source === 'placed' || entity.source === 'debris'
-      );
+      const usedSnapshot = drag.entities.some((entity) => entity.source === 'placed');
       if (usedSnapshot) {
         setUndoStack((prev) => [...prev.slice(-29), drag.initialSnapshot]);
         setRedoStack([]);
@@ -3770,11 +3597,9 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     if (
       selectedLayerMode === 'tiles' &&
       (activeTool === 'spawn' ||
-        (activeTool === 'brush' &&
-          activeBrush.paletteKind !== 'terrain' &&
-          activeBrush.paletteKind !== 'debris'))
+        (activeTool === 'brush' && activeBrush.paletteKind !== 'terrain'))
     ) {
-      setStatusMessage('Raster mode paints tile and debris sprites only.');
+      setStatusMessage('Raster mode paints tile sprites only.');
       return;
     }
 
@@ -3783,7 +3608,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       (activeTool === 'fill' ||
         (activeTool === 'brush' && activeBrush.paletteKind === 'terrain'))
     ) {
-      setStatusMessage('Object mode places props, debris, units, and buildings.');
+      setStatusMessage('Object mode places props, items, units, and buildings.');
       return;
     }
 
@@ -3843,7 +3668,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
           baseData,
           snapshot,
           objectLayersVisible,
-          effectiveDebrisByTile,
           end: { x, y },
           left: x,
           right: x,
@@ -3969,7 +3793,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       return;
     }
 
-    if (activeBrush.paletteKind === 'terrain' || activeBrush.paletteKind === 'debris') {
+    if (activeBrush.paletteKind === 'terrain') {
       capturePointer();
       isPaintingRef.current = true;
       paintTileAt(col, row, true);
@@ -4005,7 +3829,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     if (
       isPaintingRef.current &&
       (activeTool === 'brush' || activeTool === 'add') &&
-      (activeBrush.paletteKind === 'terrain' || activeBrush.paletteKind === 'debris')
+      activeBrush.paletteKind === 'terrain'
     ) {
       paintTileAt(coords.col, coords.row, false);
     }
@@ -4031,8 +3855,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       entity.source === 'obstacle' ||
       entity.source === 'building' ||
       entity.source === 'camp' ||
-      entity.source === 'structure' ||
-      entity.source === 'debris'
+      entity.source === 'structure'
     );
   };
 
@@ -4172,7 +3995,6 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       baseData,
       snapshot,
       objectLayersVisible,
-      effectiveDebrisByTile,
       end,
       left,
       right,

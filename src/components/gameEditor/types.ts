@@ -9,10 +9,8 @@ import {
   cloneGameData,
   DEFAULT_GAME_DATA,
   encodeCustomLayerTilesToAscii,
-  encodeGameDebris,
   encodeGameProps,
   getCreepBaseTemplate,
-  getGameDebris,
   getGameObstacles,
   getGamePaths,
   getMinionBaseTemplate,
@@ -37,7 +35,7 @@ import { cloneFrameAnimationLibrary } from '../../app/frameAnimations';
 import { cloneGameActionRules, ActionRule } from '../../app/gameActions';
 import { cloneGameScripts, packScriptsZipDataUrlSync } from '../../app/gameScriptsZip';
 import { cloneParticleEmitter, type ParticleEmitterConfig } from '../../app/particles';
-import { FloorDebris, HeroId, Obstacle } from '../../app/types';
+import { HeroId, Obstacle, ShopItem } from '../../app/types';
 import { extractGameUiFlow, UiFlowGraph } from '../../app/uiFlow';
 import { exportSpriteCollectionSheetSync } from './paint/utils';
 
@@ -52,10 +50,10 @@ export type EditorToolId =
   | 'erasePoint'
   | 'add'
   | 'spawn';
-export type UnitTab = 'props' | 'debris' | 'buildings' | 'neutrals' | 'heroes' | 'minions';
-export type PaletteKind = 'terrain' | 'debris' | 'prop' | 'building' | 'neutral' | 'hero' | 'minion';
+export type UnitTab = 'props' | 'items' | 'buildings' | 'neutrals' | 'heroes' | 'minions';
+export type PaletteKind = 'terrain' | 'prop' | 'item' | 'building' | 'neutral' | 'hero' | 'minion';
 export type LayerKey = 'terrain' | 'terrainLane' | 'lane' | 'obstacles' | 'buildings' | 'camps';
-export type ObjectLayerKey = 'props' | 'debris' | 'heroes' | 'minions' | 'neutrals' | 'buildings';
+export type ObjectLayerKey = 'props' | 'items' | 'heroes' | 'minions' | 'neutrals' | 'buildings';
 export type EditorLayerMode = 'tiles' | 'path' | 'objects';
 export type EditorMode =
   | 'image'
@@ -204,7 +202,7 @@ export interface ImageSpriteLayer {
 
 export const DEFAULT_OBJECT_LAYERS_VISIBLE: Record<ObjectLayerKey, boolean> = {
   props: true,
-  debris: true,
+  items: true,
   heroes: true,
   minions: true,
   neutrals: true,
@@ -215,12 +213,15 @@ export interface PaletteItem {
   id: string;
   label: string;
   spriteKey: string;
-  group?: 'grass' | 'stone' | 'debris';
+  group?: 'grass' | 'stone';
   paletteKind: PaletteKind;
   unitTab?: UnitTab;
   kindHint: string;
   defaultRadius: number;
   drawSize: number;
+  defaultSize?: number;
+  defaultBlocksPathfinding?: boolean;
+  isShopItem?: boolean;
   previewColor: string;
   team?: 'blue' | 'red';
 }
@@ -230,7 +231,7 @@ export interface PlacedMapItem {
   itemId: string;
   label: string;
   kindHint: string;
-  paletteKind: Exclude<PaletteKind, 'terrain' | 'debris'>;
+  paletteKind: Exclude<PaletteKind, 'terrain'>;
   spriteKey: string;
   x: number;
   y: number;
@@ -251,7 +252,6 @@ export interface SelectedEntity {
     | 'building'
     | 'camp'
     | 'structure'
-    | 'debris'
     | 'tile'
     | 'palette'
     | 'path'
@@ -277,7 +277,6 @@ export interface SelectionDrag {
 
 export interface EditorSnapshot {
   paintedTiles: Record<string, string>;
-  paintedDebris: Record<string, string>;
   customLayerTiles: Record<string, string[]>;
   placedItems: PlacedMapItem[];
   removedObstacleIndices: number[];
@@ -304,21 +303,22 @@ export const TERRAIN_ITEMS: PaletteItem[] = [
 
   { id: 'stone0', label: 'Stone A', spriteKey: 'stone0', group: 'stone', paletteKind: 'terrain', kindHint: 'Stone Tile', defaultRadius: 24, drawSize: CELL_SIZE, previewColor: '#8d7d63' },
   { id: 'stone1', label: 'Stone B', spriteKey: 'stone1', group: 'stone', paletteKind: 'terrain', kindHint: 'Stone Tile', defaultRadius: 24, drawSize: CELL_SIZE, previewColor: '#78694c' },
-
-  { id: 'debrisLeaves', label: 'Leaves', spriteKey: 'debrisLeaves', group: 'debris', paletteKind: 'debris', kindHint: 'Floor Debris', defaultRadius: 14, drawSize: 28, previewColor: '#6f8e3b' },
-  { id: 'debrisFlowers', label: 'Flowers', spriteKey: 'debrisFlowers', group: 'debris', paletteKind: 'debris', kindHint: 'Floor Debris', defaultRadius: 14, drawSize: 28, previewColor: '#e6c86b' },
-  { id: 'debrisStones', label: 'Pebbles', spriteKey: 'debrisStones', group: 'debris', paletteKind: 'debris', kindHint: 'Floor Debris', defaultRadius: 14, drawSize: 28, previewColor: '#9f9482' },
 ];
 
+export const GROUND_PROP_IDS = new Set(['debrisLeaves', 'debrisFlowers', 'debrisStones']);
+
 export const PROP_ITEMS: PaletteItem[] = [
-  { id: 'roTree', label: 'Oak Tree', spriteKey: 'roTree', paletteKind: 'prop', kindHint: 'Forest Prop', defaultRadius: 24, drawSize: 72, previewColor: '#315d29' },
-  { id: 'roCypress', label: 'Cypress', spriteKey: 'roCypress', paletteKind: 'prop', kindHint: 'Forest Prop', defaultRadius: 22, drawSize: 76, previewColor: '#294c24' },
-  { id: 'roPine', label: 'Alpine Pine', spriteKey: 'roPine', paletteKind: 'prop', kindHint: 'Forest Prop', defaultRadius: 24, drawSize: 72, previewColor: '#254328' },
-  { id: 'roBoulder', label: 'Boulder', spriteKey: 'roBoulder', paletteKind: 'prop', kindHint: 'Rock Prop', defaultRadius: 22, drawSize: 56, previewColor: '#828791' },
-  { id: 'roRuin', label: 'Temple Ruin', spriteKey: 'roRuin', paletteKind: 'prop', kindHint: 'Ruin Prop', defaultRadius: 26, drawSize: 66, previewColor: '#a69a87' },
-  { id: 'roBrokenPillar', label: 'Pillar', spriteKey: 'roBrokenPillar', paletteKind: 'prop', kindHint: 'Ruin Prop', defaultRadius: 22, drawSize: 54, previewColor: '#b7ab98' },
-  { id: 'roStump', label: 'Stump', spriteKey: 'roStump', paletteKind: 'prop', kindHint: 'Forest Prop', defaultRadius: 17, drawSize: 46, previewColor: '#7a5738' },
-  { id: 'roBush', label: 'Bush', spriteKey: 'roBush', paletteKind: 'prop', kindHint: 'Foliage Prop', defaultRadius: 17, drawSize: 48, previewColor: '#48742f' },
+  { id: 'roTree', label: 'Oak Tree', spriteKey: 'roTree', paletteKind: 'prop', unitTab: 'props', kindHint: 'Forest Prop', defaultRadius: 24, drawSize: 72, defaultBlocksPathfinding: true, previewColor: '#315d29' },
+  { id: 'roCypress', label: 'Cypress', spriteKey: 'roCypress', paletteKind: 'prop', unitTab: 'props', kindHint: 'Forest Prop', defaultRadius: 22, drawSize: 76, defaultBlocksPathfinding: true, previewColor: '#294c24' },
+  { id: 'roPine', label: 'Alpine Pine', spriteKey: 'roPine', paletteKind: 'prop', unitTab: 'props', kindHint: 'Forest Prop', defaultRadius: 24, drawSize: 72, defaultBlocksPathfinding: true, previewColor: '#254328' },
+  { id: 'roBoulder', label: 'Boulder', spriteKey: 'roBoulder', paletteKind: 'prop', unitTab: 'props', kindHint: 'Rock Prop', defaultRadius: 22, drawSize: 56, defaultBlocksPathfinding: true, previewColor: '#828791' },
+  { id: 'roRuin', label: 'Temple Ruin', spriteKey: 'roRuin', paletteKind: 'prop', unitTab: 'props', kindHint: 'Ruin Prop', defaultRadius: 26, drawSize: 66, defaultBlocksPathfinding: true, previewColor: '#a69a87' },
+  { id: 'roBrokenPillar', label: 'Pillar', spriteKey: 'roBrokenPillar', paletteKind: 'prop', unitTab: 'props', kindHint: 'Ruin Prop', defaultRadius: 22, drawSize: 54, defaultBlocksPathfinding: true, previewColor: '#b7ab98' },
+  { id: 'roStump', label: 'Stump', spriteKey: 'roStump', paletteKind: 'prop', unitTab: 'props', kindHint: 'Forest Prop', defaultRadius: 17, drawSize: 46, defaultBlocksPathfinding: true, previewColor: '#7a5738' },
+  { id: 'roBush', label: 'Bush', spriteKey: 'roBush', paletteKind: 'prop', unitTab: 'props', kindHint: 'Foliage Prop', defaultRadius: 17, drawSize: 48, defaultBlocksPathfinding: true, previewColor: '#48742f' },
+  { id: 'debrisLeaves', label: 'Leaves', spriteKey: 'debrisLeaves', paletteKind: 'prop', unitTab: 'props', kindHint: 'Ground Prop', defaultRadius: 14, drawSize: 28, defaultSize: 19, defaultBlocksPathfinding: false, previewColor: '#6f8e3b' },
+  { id: 'debrisFlowers', label: 'Flowers', spriteKey: 'debrisFlowers', paletteKind: 'prop', unitTab: 'props', kindHint: 'Ground Prop', defaultRadius: 14, drawSize: 28, defaultSize: 20, defaultBlocksPathfinding: false, previewColor: '#e6c86b' },
+  { id: 'debrisStones', label: 'Pebbles', spriteKey: 'debrisStones', paletteKind: 'prop', unitTab: 'props', kindHint: 'Ground Prop', defaultRadius: 14, drawSize: 28, defaultSize: 22, defaultBlocksPathfinding: false, previewColor: '#9f9482' },
 ];
 
 export const UNIT_ITEMS: PaletteItem[] = [
@@ -354,10 +354,6 @@ export const UNIT_ITEMS: PaletteItem[] = [
   { id: 'minion_ranged_red', label: 'Red Ranged', spriteKey: 'minion_ranged_red', paletteKind: 'minion', unitTab: 'minions', team: 'red', kindHint: 'Red Lane Minion', defaultRadius: 16, drawSize: 54, previewColor: '#f87171' },
 ];
 
-export const DEBRIS_ITEMS: PaletteItem[] = TERRAIN_ITEMS
-  .filter((item) => item.paletteKind === 'debris')
-  .map((item) => ({ ...item, unitTab: 'debris' as const }));
-
 export const ALL_PALETTE_ITEMS: PaletteItem[] = [...TERRAIN_ITEMS, ...PROP_ITEMS, ...UNIT_ITEMS];
 export const TILE_MODE_ITEMS = TERRAIN_ITEMS
   .filter((item) => item.id === 'grass0' || item.id === 'stone0')
@@ -365,6 +361,22 @@ export const TILE_MODE_ITEMS = TERRAIN_ITEMS
 export const TERRAIN_SPRITE_IDS = new Set(
   TERRAIN_ITEMS.filter((item) => item.paletteKind === 'terrain').map((item) => item.id)
 );
+
+export function shopItemToPaletteItem(item: ShopItem): PaletteItem {
+  return {
+    id: item.id,
+    label: item.name,
+    spriteKey: item.icon || item.id,
+    paletteKind: 'item',
+    unitTab: 'items',
+    kindHint: 'World Item',
+    defaultRadius: 16,
+    drawSize: 32,
+    defaultBlocksPathfinding: false,
+    isShopItem: true,
+    previewColor: '#e6b85f',
+  };
+}
 
 export function customUnitDefToPaletteItem(def: CustomUnitDef): PaletteItem {
   return {
@@ -376,6 +388,7 @@ export function customUnitDefToPaletteItem(def: CustomUnitDef): PaletteItem {
     kindHint: def.kindHint,
     defaultRadius: def.defaultRadius,
     drawSize: def.drawSize,
+    defaultBlocksPathfinding: def.paletteKind === 'item' ? false : undefined,
     previewColor: def.previewColor,
     team: def.team,
   };
@@ -489,7 +502,7 @@ export function getDefaultUnitStats(item: PaletteItem): UnitStats {
     };
   }
   if (item.paletteKind === 'prop') {
-    return { blocksPathfinding: true };
+    return { blocksPathfinding: item.defaultBlocksPathfinding !== false };
   }
   return { blocksPathfinding: false };
 }
@@ -601,7 +614,6 @@ export const DEFAULT_LAYER_SETTINGS: EditorLayerSettings = {
 
 export const EMPTY_SNAPSHOT: EditorSnapshot = {
   paintedTiles: {},
-  paintedDebris: {},
   customLayerTiles: {},
   placedItems: [],
   removedObstacleIndices: [],
@@ -617,7 +629,6 @@ export function cloneSnapshot(s: EditorSnapshot): EditorSnapshot {
   }
   return {
     paintedTiles: { ...s.paintedTiles },
-    paintedDebris: { ...s.paintedDebris },
     customLayerTiles,
     placedItems: s.placedItems.map((p) => ({
       ...p,
@@ -702,12 +713,9 @@ export function syncLaneFromPaths(gameData: GameData, paths: Path[]): GameData {
 export function hydrateEditorGameData(gameData: GameData): GameData {
   const cloned = cloneGameData(gameData);
   cloned.obstacles = getGameObstacles(cloned);
-  cloned.floorDebris = getGameDebris(cloned);
   cloned.paths = getGamePaths(cloned);
   delete cloned.props;
   delete cloned.propsLegend;
-  delete cloned.debris;
-  delete cloned.debrisLegend;
   if (cloned.atlasLayout) {
     cloned.atlasLayout = {
       ...cloned.atlasLayout,
@@ -730,6 +738,7 @@ export function hydratePlacedItemsFromGameData(
   if (objects.length === 0) return [];
   const paletteItems: PaletteItem[] = [
     ...ALL_PALETTE_ITEMS,
+    ...(gameData.shopItems ?? []).map(shopItemToPaletteItem),
     ...(customUnits ?? gameData.customUnits ?? []).map(customUnitDefToPaletteItem),
   ];
   const byId = new Map(paletteItems.map((item) => [item.id, item] as const));
@@ -737,7 +746,14 @@ export function hydratePlacedItemsFromGameData(
   for (const obj of objects) {
     if (!obj || typeof obj.id !== 'string' || obj.id.startsWith('procedural-')) continue;
     const item = byId.get(obj.itemId);
-    if (!item || (item.paletteKind !== 'hero' && item.paletteKind !== 'minion')) continue;
+    if (
+      !item ||
+      (item.paletteKind !== 'hero' &&
+        item.paletteKind !== 'minion' &&
+        item.paletteKind !== 'item')
+    ) {
+      continue;
+    }
     result.push({
       id: obj.id,
       itemId: item.id,
@@ -1078,11 +1094,16 @@ export function serializeEditedGameData(params: {
       out.buildings.forges[team].y = placed.y;
       delete out.buildings.forges[team].deleted;
     } else if (placed.paletteKind === 'prop' && placed.itemId !== 'spawn_marker') {
+      const propDef = PROP_ITEMS.find((p) => p.id === placed.itemId);
+      const overrideSize = objectOverrides[placed.itemId]?.drawSize;
       mergedObstacles.push({
         kind: placed.itemId as Obstacle['kind'],
         x: placed.x,
         y: placed.y,
         radius: placed.radius,
+        ...(GROUND_PROP_IDS.has(placed.itemId)
+          ? { size: overrideSize ?? propDef?.defaultSize ?? 20 }
+          : {}),
         blocksPathfinding: placed.blocksPathfinding,
       });
     } else if (placed.paletteKind === 'building' && placed.itemId !== 'spawn_marker') {
@@ -1125,13 +1146,20 @@ export function serializeEditedGameData(params: {
           (u) => u.id === obj.itemId
         );
         if (customPalette) return false;
+        const shopPalette = (baseData.shopItems ?? []).find((item) => item.id === obj.itemId);
+        if (shopPalette) return false;
         return true;
       })()
   );
   out.proceduralObjects.push(
     ...preservedNonPaletteObjects.map((obj) => ({ ...obj })),
     ...snapshot.placedItems
-      .filter((placed) => placed.paletteKind === 'hero' || placed.paletteKind === 'minion')
+      .filter(
+        (placed) =>
+          placed.paletteKind === 'hero' ||
+          placed.paletteKind === 'minion' ||
+          placed.paletteKind === 'item'
+      )
       .map(({ id, itemId, x, y, blocksPathfinding, particleEmitter }) => ({
         id,
         itemId,
@@ -1142,45 +1170,20 @@ export function serializeEditedGameData(params: {
       }))
   );
 
-  const encodedProps = encodeGameProps(mergedObstacles, out.world, out.propsLegend);
+  const encodedProps = encodeGameProps(
+    mergedObstacles.map((obs) => {
+      if (!GROUND_PROP_IDS.has(obs.kind)) return obs;
+      const overrideSize = objectOverrides[obs.kind]?.drawSize;
+      return overrideSize ? { ...obs, size: overrideSize } : obs;
+    }),
+    out.world,
+    out.propsLegend
+  );
   out.props = encodedProps.props;
   out.propsLegend = encodedProps.propsLegend;
   delete out.obstacles;
 
-  // 3) Merge floor debris and encode as string grid + legend
-  const cellSize = out.world.cellSize || CELL_SIZE;
-  const debrisByTile = new Map<string, FloorDebris>();
-  for (const fd of out.floorDebris ?? []) {
-    const c = Math.max(0, Math.min(out.world.tilesX - 1, Math.floor(fd.x / cellSize)));
-    const r = Math.max(0, Math.min(out.world.tilesY - 1, Math.floor(fd.y / cellSize)));
-    const overrideSize = objectOverrides[fd.kind]?.drawSize;
-    debrisByTile.set(`${c},${r}`, overrideSize ? { ...fd, size: overrideSize } : fd);
-  }
-  for (const [key, debrisKind] of Object.entries(snapshot.paintedDebris)) {
-    if (!debrisKind) {
-      debrisByTile.delete(key);
-      continue;
-    }
-    const [colStr, rowStr] = key.split(',');
-    const c = Number(colStr);
-    const r = Number(rowStr);
-    debrisByTile.set(key, {
-      kind: debrisKind as FloorDebris['kind'],
-      x: c * cellSize + cellSize / 2,
-      y: r * cellSize + cellSize / 2,
-      size: objectOverrides[debrisKind]?.drawSize ?? 20,
-    });
-  }
-  const encodedDebris = encodeGameDebris(
-    Array.from(debrisByTile.values()),
-    out.world,
-    out.debrisLegend
-  );
-  out.debris = encodedDebris.debris;
-  out.debrisLegend = encodedDebris.debrisLegend;
-  delete out.floorDebris;
-
-  // 4) Remove deleted camps
+  // 3) Remove deleted camps
   const removedCampSet = new Set(snapshot.removedCampIds);
   out.camps = out.camps.filter((c) => !removedCampSet.has(c.id));
 

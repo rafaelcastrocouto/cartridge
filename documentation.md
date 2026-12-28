@@ -20,8 +20,7 @@ Game content lives declaratively inside per-game folders (`games/empty/empty.jso
 | `settings` | Gameplay, camera, physics, fog & economy | `Partial<GameSettings>` (defaults merged via `getSettings`). |
 | `terrain`, `terrainLegend` | Base tile grid + variant rules | ASCII `string[]` (`tilesY` rows × `tilesX` cols) + `random` / `chess` / `autotile`. |
 | `fog` | Optional Fog of War grid | ASCII `string[]` using `F` (unexplored), `H` (explored/out of range), `N` (visible). |
-| `props`, `propsLegend` | Grid-snapped props/obstacles | Compact ASCII grid + `{ character, id, radius, blocksPathfinding }`. |
-| `debris`, `debrisLegend` | Decorative non-blocking floor detail | Compact ASCII grid + `{ character, id, size }`. |
+| `props`, `propsLegend` | Grid-snapped solid & ground props | Compact ASCII grid + `{ character, id, radius, size?, blocksPathfinding? }`. Walkable ground props (`blocksPathfinding: false`) render beneath units without blocking pathfinding. |
 | `buildings`, `camps`, `goldMine` | Structures & neutral camps | Fountains, forges, towers (`deleted?: boolean`), landmarks, `JungleCampDef[]`. |
 | `lane`, `paths` | Waypoints, lanes & scatter regions | `Path[]` (`points`, `closed`, `visible`, `scatter`). |
 | `proceduralObjects` | Placed heroes, minions & scattered objects | `{ id, itemId, x, y, blocksPathfinding? }[]`. |
@@ -36,7 +35,7 @@ Game content lives declaratively inside per-game folders (`games/empty/empty.jso
 
 ## 2. ASCII Tile-Grid Data Convention
 
-Whenever storing tile-aligned grid data (`terrain`, `props`, `debris`, custom tile layers, `fog` state), encode rows in compact **ASCII string-grid arrays** (`string[]` of `tilesY` rows × `tilesX` columns paired with compact legend arrays) rather than verbose cell coordinate arrays.
+Whenever storing tile-aligned grid data (`terrain`, `props`, custom tile layers, `fog` state), encode rows in compact **ASCII string-grid arrays** (`string[]` of `tilesY` rows × `tilesX` columns paired with compact legend arrays) rather than verbose cell coordinate arrays.
 - Use `encodeCustomLayerTilesToAscii` / `decodeCustomLayerTiles` (`src/app/constants/gridEncoding.ts`).
 - Reserve `{ x, y }` coordinate lists strictly for off-grid entities, landmarks, placed units, and path waypoints.
 
@@ -225,7 +224,7 @@ Engine.update(dt)  ──► MapActionRules & ScriptRuntime hooks (`onUpdate`, `
 
 | Class / Singleton | Location | Responsibilities & Key APIs |
 | :--- | :--- | :--- |
-| `Engine` | `src/app/engine/` | Authoritative match simulation. Owns `jps`, `obstacles`, `floorDebris`, `laneFlowFields`, `actionTimerState`, `liveTileWalkability`, `fogGrid`, `scriptRuntime`, `scriptState`, and entity arrays. Methods: `rebuildGame()`, `update(dt)`, `dispatchActionTrigger()`, `getEffectiveStats()`, `castAbility()`, `buyItem()`, `setHeroPath()`, `exportMatchState()`, `restoreMatchState()`. |
+| `Engine` | `src/app/engine/` | Authoritative match simulation. Owns `jps`, `obstacles`, `groundProps`, `placedItems`, `laneFlowFields`, `actionTimerState`, `liveTileWalkability`, `fogGrid`, `scriptRuntime`, `scriptState`, and entity arrays. Methods: `rebuildGame()`, `update(dt)`, `dispatchActionTrigger()`, `getEffectiveStats()`, `castAbility()`, `buyItem()`, `setHeroPath()`, `exportMatchState()`, `restoreMatchState()`. |
 | `ScriptRuntime` | `src/app/engine/scripts.ts` | Unpacks `GAME_DATA.scriptsZip` (`resolveGameScripts`) and runs script hooks safely inside the match loop, exposing `api` helpers and isolating per-script exceptions. |
 | `Quadtree<T>` | `src/app/pathfinding/` | Static spatial tree (`capacity=6`, `maxDepth=6`) for O(log n) radius obstacle queries. |
 | `JumpPointFinder` | `src/app/pathfinding/` | Grid JPS pathfinder (`cols × rows`, `walkable: Uint8Array`) with LOS smoothing & `resolveCircleCollision()`. |
@@ -241,7 +240,7 @@ Engine.update(dt)  ──► MapActionRules & ScriptRuntime hooks (`onUpdate`, `
 - **`MinionEntity`:** `kind: 'melee' | 'ranged'`, `isSummon`, `lifeTimer`, `summonOwnerId`, `lane`, `lanePointIndex`, `laneForward`, `path` (defaults synced from `unitsTemplate.minions`).
 - **`JungleCreepEntity` & `JungleCampDef`:** Neutral units with `homeX`/`homeY`, `aggroTargetId`, `respawnTimer`, `goldReward`, `xpReward` (defaults synced from `unitsTemplate.creeps`).
 - **`TowerEntity`:** Faction structure (`team`, `lane`, `range`, `ad`, `hp`, `targetId`, `aggroHeroId`).
-- **Structures & Ephemera:** `GoldMineState`, `GameBuildings`, `Obstacle`, `FloorDebris`, `Projectile`, `Trap`, `Zone`, `SlashEffect`, `Particle`, `FloatingText`, `KillFeedItem`.
+- **Structures & Ephemera:** `GoldMineState`, `GameBuildings`, `Obstacle`, `GroundProp`, `PlacedWorldItem`, `Projectile`, `Trap`, `Zone`, `SlashEffect`, `Particle`, `FloatingText`, `KillFeedItem`.
 
 ## 10. Recipes for Extending the Engine & Editor
 

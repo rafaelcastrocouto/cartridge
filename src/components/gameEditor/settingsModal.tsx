@@ -59,17 +59,14 @@ const EXCLUDED_ROOT_KEYS = new Set<string>([
   'world',
   'pathfinding',
   'settings',
-  // Tiles, props, debris, and layers mode
+  // Tiles, props, and layers mode
   'terrain',
   'terrainLegend',
   'props',
   'propsLegend',
-  'debris',
-  'debrisLegend',
   'fog',
   'editorLayers',
   'obstacles',
-  'floorDebris',
   // Paths & regions mode
   'paths',
   'lane',
@@ -389,7 +386,6 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
     const fillTerrainChar = next.terrainLegend[0]?.character || 'g';
     next.terrain = resizeGridRows(next.terrain, safeX, safeY, fillTerrainChar);
     if (next.props) next.props = resizeGridRows(next.props, safeX, safeY, '.');
-    if (next.debris) next.debris = resizeGridRows(next.debris, safeX, safeY, '.');
     if (settings.fogOfWar) {
       next.fog = resizeGridRows(next.fog ?? [], safeX, safeY, 'F');
     } else {
@@ -462,13 +458,6 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
         ...obs,
         x: clampCoord(obs.x, worldW),
         y: clampCoord(obs.y, worldH),
-      }));
-    }
-    if (next.floorDebris) {
-      next.floorDebris = next.floorDebris.map((d) => ({
-        ...d,
-        x: clampCoord(d.x, worldW),
-        y: clampCoord(d.y, worldH),
       }));
     }
     if (next.proceduralObjects) {

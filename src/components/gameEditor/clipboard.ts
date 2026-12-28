@@ -14,7 +14,6 @@ import type { ImageBox } from './paint';
 import { getDefaultTileKindFromGame, TileArea } from './tiles';
 import {
   cloneSnapshot,
-  DEBRIS_ITEMS,
   EditorMode,
   EditorSnapshot,
   ObjectLayerKey,
@@ -33,11 +32,11 @@ export interface ClipboardTileCell {
 }
 
 export interface ClipboardObjectEntry {
-  entityKind: 'placed' | 'debris';
+  entityKind: 'placed';
   itemId: string;
   label: string;
   kindHint: string;
-  paletteKind: PlacedMapItem['paletteKind'] | 'debris';
+  paletteKind: PlacedMapItem['paletteKind'];
   spriteKey: string;
   x: number;
   y: number;
@@ -121,37 +120,11 @@ export function collectAllEntitiesInObjectLayer(params: {
   layer: ObjectLayerKey;
   baseData: GameData;
   snapshot: EditorSnapshot;
-  effectiveDebrisByTile: Map<string, string>;
   objectOverrides: Record<string, ObjectOverride>;
   allPaletteItems: PaletteItem[];
 }): SelectedEntity[] {
-  const { layer, baseData, snapshot, effectiveDebrisByTile, allPaletteItems } = params;
+  const { layer, baseData, snapshot, allPaletteItems } = params;
   const result: SelectedEntity[] = [];
-
-  if (layer === 'debris') {
-    effectiveDebrisByTile.forEach((debrisKind, key) => {
-      const [colStr, rowStr] = key.split(',');
-      const col = Number(colStr);
-      const row = Number(rowStr);
-      const x = Math.round(col * CELL_SIZE + CELL_SIZE / 2);
-      const y = Math.round(row * CELL_SIZE + CELL_SIZE / 2);
-      const debrisDef = DEBRIS_ITEMS.find((item) => item.id === debrisKind);
-      result.push({
-        id: key,
-        itemId: debrisKind,
-        source: 'debris',
-        title: debrisDef?.label ?? debrisKind,
-        kind: 'Floor Debris',
-        behavior: 'Drag to move or press Delete to remove',
-        x,
-        y,
-        radius: 14,
-        blocksPathfinding: false,
-        spriteKey: debrisKind,
-      });
-    });
-    return result;
-  }
 
   if (layer === 'props' || layer === 'buildings') {
     (baseData.obstacles ?? []).forEach((obs, index) => {
@@ -268,6 +241,7 @@ export function collectAllEntitiesInObjectLayer(params: {
   snapshot.placedItems.forEach((placed) => {
     const matches =
       (layer === 'props' && placed.paletteKind === 'prop') ||
+      (layer === 'items' && placed.paletteKind === 'item') ||
       (layer === 'heroes' && placed.paletteKind === 'hero') ||
       (layer === 'minions' && placed.paletteKind === 'minion') ||
       (layer === 'neutrals' && placed.paletteKind === 'neutral') ||
@@ -303,26 +277,6 @@ export function serializeEntitiesToClipboardItems(params: {
   const items: ClipboardObjectEntry[] = [];
 
   for (const ent of entities) {
-    if (ent.source === 'debris') {
-      const debrisId = ent.itemId ?? ent.spriteKey ?? 'debrisLeaves';
-      const debrisDef = DEBRIS_ITEMS.find((d) => d.id === debrisId) ?? DEBRIS_ITEMS[0];
-      items.push({
-        entityKind: 'debris',
-        itemId: debrisDef.id,
-        label: ent.title || debrisDef.label,
-        kindHint: 'Floor Debris',
-        paletteKind: 'debris',
-        spriteKey: debrisDef.spriteKey,
-        x: ent.x,
-        y: ent.y,
-        radius: 14,
-        drawSize: objectOverrides[debrisDef.id]?.drawSize ?? debrisDef.drawSize,
-        color: debrisDef.previewColor,
-        blocksPathfinding: false,
-      });
-      continue;
-    }
-
     if (ent.source === 'placed' && ent.id) {
       const placed = snapshot.placedItems.find((p) => p.id === ent.id);
       if (placed) {
@@ -356,7 +310,7 @@ export function serializeEntitiesToClipboardItems(params: {
         ? 'neutral'
         : ent.source === 'building' || ent.source === 'structure'
           ? 'building'
-          : def.paletteKind === 'terrain' || def.paletteKind === 'debris'
+          : def.paletteKind === 'terrain'
             ? 'prop'
             : def.paletteKind;
 

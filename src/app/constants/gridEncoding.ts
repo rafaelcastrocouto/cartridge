@@ -1,5 +1,5 @@
-import type { FloorDebris, Obstacle } from '../types';
-import type { DebrisLegendEntry, GameData, Path, MapPattern, PropsLegendEntry } from './types';
+import type { Obstacle } from '../types';
+import type { GameData, Path, MapPattern, PropsLegendEntry } from './types';
 import { CELL_SIZE } from './gameState';
 
 export const DEFAULT_PROPS_LEGEND: PropsLegendEntry[] = [
@@ -11,12 +11,9 @@ export const DEFAULT_PROPS_LEGEND: PropsLegendEntry[] = [
   { character: 'I', id: 'roBrokenPillar', radius: 22, blocksPathfinding: true },
   { character: 'S', id: 'roStump', radius: 17, blocksPathfinding: true },
   { character: 'U', id: 'roBush', radius: 17, blocksPathfinding: true },
-];
-
-export const DEFAULT_DEBRIS_LEGEND: DebrisLegendEntry[] = [
-  { character: 'l', id: 'debrisLeaves', size: 19 },
-  { character: 'f', id: 'debrisFlowers', size: 20 },
-  { character: 's', id: 'debrisStones', size: 22 },
+  { character: 'l', id: 'debrisLeaves', radius: 14, size: 19, blocksPathfinding: false },
+  { character: 'f', id: 'debrisFlowers', radius: 14, size: 20, blocksPathfinding: false },
+  { character: 's', id: 'debrisStones', radius: 14, size: 22, blocksPathfinding: false },
 ];
 
 const LEGEND_CHAR_POOL =
@@ -71,6 +68,7 @@ export function getGameObstacles(gameData: GameData): (Obstacle & { blocksPathfi
           x: (c + 0.5) * cellSize,
           y: (r + 0.5) * cellSize,
           radius: entry.radius,
+          ...(entry.size !== undefined ? { size: entry.size } : {}),
           blocksPathfinding: entry.blocksPathfinding,
         });
       }
@@ -78,31 +76,6 @@ export function getGameObstacles(gameData: GameData): (Obstacle & { blocksPathfi
     return expanded;
   }
   return (gameData.obstacles ?? []).map((o) => ({ ...o }));
-}
-
-export function getGameDebris(gameData: GameData): FloorDebris[] {
-  if (Array.isArray(gameData.debris) && Array.isArray(gameData.debrisLegend)) {
-    const cellSize = gameData.world?.cellSize || CELL_SIZE;
-    const byChar = new Map(gameData.debrisLegend.map((entry) => [entry.character, entry] as const));
-    const expanded: FloorDebris[] = [];
-    for (let r = 0; r < gameData.debris.length; r++) {
-      const row = gameData.debris[r];
-      for (let c = 0; c < row.length; c++) {
-        const ch = row[c];
-        if (ch === '.' || ch === ' ') continue;
-        const entry = byChar.get(ch);
-        if (!entry) continue;
-        expanded.push({
-          kind: entry.id,
-          x: (c + 0.5) * cellSize,
-          y: (r + 0.5) * cellSize,
-          size: entry.size,
-        });
-      }
-    }
-    return expanded;
-  }
-  return (gameData.floorDebris ?? []).map((d) => ({ ...d }));
 }
 
 export function getGamePaths(gameData: GameData): Path[] {
@@ -197,7 +170,8 @@ export function encodeGameProps(
       (e) =>
         e.id === obs.kind &&
         e.radius === obs.radius &&
-        e.blocksPathfinding === obs.blocksPathfinding
+        e.blocksPathfinding === obs.blocksPathfinding &&
+        (e.size ?? undefined) === (obs.size ?? undefined)
     );
     if (!entry) {
       const def = DEFAULT_PROPS_LEGEND.find((d) => d.id === obs.kind);
@@ -207,6 +181,7 @@ export function encodeGameProps(
         character: allocChar(preferred),
         id: obs.kind,
         radius: obs.radius,
+        ...(obs.size !== undefined ? { size: obs.size } : {}),
         blocksPathfinding: obs.blocksPathfinding,
       };
       legend.push(entry);
@@ -223,62 +198,6 @@ export function encodeGameProps(
   return {
     props: grid.map((row) => row.join('')),
     propsLegend: legend.filter((entry) => activeChars.has(entry.character)),
-  };
-}
-
-export function encodeGameDebris(
-  debrisList: FloorDebris[],
-  world: { cellSize: number; tilesX: number; tilesY: number },
-  existingLegend?: DebrisLegendEntry[]
-): { debris: string[]; debrisLegend: DebrisLegendEntry[] } {
-  const { cellSize, tilesX, tilesY } = world;
-  const grid = Array.from({ length: tilesY }, () => Array.from({ length: tilesX }, () => '.'));
-  const legend: DebrisLegendEntry[] = (
-    existingLegend && existingLegend.length > 0 ? existingLegend : DEFAULT_DEBRIS_LEGEND
-  ).map((entry) => ({ ...entry }));
-  for (const def of DEFAULT_DEBRIS_LEGEND) {
-    if (!legend.some((e) => e.character === def.character)) {
-      legend.push({ ...def });
-    }
-  }
-  const usedChars = new Set<string>(['.', ' ']);
-  for (const entry of legend) usedChars.add(entry.character);
-
-  const allocChar = (): string => {
-    for (const ch of LEGEND_CHAR_POOL) {
-      if (!usedChars.has(ch)) {
-        usedChars.add(ch);
-        return ch;
-      }
-    }
-    return '?';
-  };
-
-  const activeChars = new Set<string>(DEFAULT_DEBRIS_LEGEND.map((d) => d.character));
-  for (const item of debrisList) {
-    let entry =
-      legend.find((e) => e.id === item.kind && e.size === item.size) ??
-      legend.find((e) => e.id === item.kind);
-    if (!entry) {
-      entry = {
-        character: allocChar(),
-        id: item.kind,
-        size: item.size || 20,
-      };
-      legend.push(entry);
-    }
-    const targetCol = Math.max(0, Math.min(tilesX - 1, Math.floor(item.x / cellSize)));
-    const targetRow = Math.max(0, Math.min(tilesY - 1, Math.floor(item.y / cellSize)));
-    const spot = findNearestEmptyGridCell(grid, targetCol, targetRow, tilesX, tilesY);
-    if (spot) {
-      grid[spot[1]][spot[0]] = entry.character;
-      activeChars.add(entry.character);
-    }
-  }
-
-  return {
-    debris: grid.map((row) => row.join('')),
-    debrisLegend: legend.filter((entry) => activeChars.has(entry.character)),
   };
 }
 

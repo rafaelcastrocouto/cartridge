@@ -4,7 +4,6 @@ import type { ParticleEmitterConfig } from '../particles';
 import type {
   BindableAction,
   CreepKind,
-  FloorDebris,
   GamepadAction,
   HeroConfig,
   HeroId,
@@ -66,9 +65,7 @@ export interface GameTileMap {
   terrain: string[];
   terrainLegend: GameData['terrainLegend'];
   props?: string[];
-  debris?: string[];
   paintedTiles?: Record<string, string>;
-  paintedDebris?: Record<string, string>;
   customLayerTiles?: Record<string, string[]>;
   backgroundColor?: string;
 }
@@ -150,7 +147,7 @@ export interface EditorLayerSettings {
     unitTypes: string[];
     pattern: MapPattern;
     layerLabels?: Partial<
-      Record<'props' | 'debris' | 'heroes' | 'minions' | 'neutrals' | 'buildings', string>
+      Record<'props' | 'items' | 'heroes' | 'minions' | 'neutrals' | 'buildings', string>
     >;
   };
 }
@@ -214,13 +211,8 @@ export interface PropsLegendEntry {
   character: string;
   id: Obstacle['kind'];
   radius: number;
+  size?: number;
   blocksPathfinding: boolean;
-}
-
-export interface DebrisLegendEntry {
-  character: string;
-  id: FloorDebris['kind'];
-  size: number;
 }
 
 export interface PathScatterSettings {
@@ -281,8 +273,8 @@ export interface CustomUnitDef {
   id: string;
   label: string;
   spriteKey: string;
-  paletteKind: 'building' | 'neutral' | 'hero' | 'minion';
-  unitTab: 'buildings' | 'neutrals' | 'heroes' | 'minions';
+  paletteKind: 'item' | 'building' | 'neutral' | 'hero' | 'minion';
+  unitTab: 'items' | 'buildings' | 'neutrals' | 'heroes' | 'minions';
   kindHint: string;
   defaultRadius: number;
   drawSize: number;
@@ -487,10 +479,7 @@ export interface GameData {
   }[];
   props?: string[];
   propsLegend?: PropsLegendEntry[];
-  debris?: string[];
-  debrisLegend?: DebrisLegendEntry[];
   obstacles?: (Obstacle & { blocksPathfinding: boolean })[];
-  floorDebris?: FloorDebris[];
   propDrawSizes: Record<string, { width: number; height: number }>;
   editorLayers?: EditorLayerSettings;
   proceduralObjects?: ProceduralObject[];

@@ -44,7 +44,7 @@ interface ObjectEditorPanelProps {
   objectEditorItem: PaletteItem;
   objectEditorItemId: string;
   propItems: PaletteItem[];
-  debrisItems: PaletteItem[];
+  itemItems?: PaletteItem[];
   unitItems: PaletteItem[];
   spriteEntries: SpriteSheetEntry[];
   objectOverrides: Record<string, ObjectOverride>;
@@ -60,7 +60,7 @@ export const ObjectEditorPanel: React.FC<ObjectEditorPanelProps> = ({
   objectEditorItem,
   objectEditorItemId,
   propItems,
-  debrisItems,
+  itemItems = [],
   unitItems,
   spriteEntries,
   objectOverrides,
@@ -158,13 +158,15 @@ export const ObjectEditorPanel: React.FC<ObjectEditorPanelProps> = ({
                 </option>
               ))}
             </optgroup>
-            <optgroup label="Debris">
-              {debrisItems.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {objectOverrides[item.id]?.label ?? item.label}
-                </option>
-              ))}
-            </optgroup>
+            {itemItems.length > 0 && (
+              <optgroup label="Items">
+                {itemItems.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {objectOverrides[item.id]?.label ?? item.label}
+                  </option>
+                ))}
+              </optgroup>
+            )}
             <optgroup label="Units and buildings">
               {unitItems.map((item) => (
                 <option key={item.id} value={item.id}>

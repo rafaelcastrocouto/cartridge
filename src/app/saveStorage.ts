@@ -76,11 +76,6 @@ function isValidSnapshot(value: unknown): boolean {
       value.props.every((row) => typeof row === 'string') &&
       Array.isArray(value.propsLegend)) ||
     Array.isArray(value.obstacles);
-  const hasDebris =
-    (Array.isArray(value.debris) &&
-      value.debris.every((row) => typeof row === 'string') &&
-      Array.isArray(value.debrisLegend)) ||
-    Array.isArray(value.floorDebris);
 
   return (
     typeof value.id === 'string' &&
@@ -91,7 +86,6 @@ function isValidSnapshot(value: unknown): boolean {
       (Array.isArray(value.fog) && value.fog.every((row) => typeof row === 'string'))) &&
     Array.isArray(value.terrainLegend) &&
     hasProps &&
-    hasDebris &&
     Array.isArray(value.camps) &&
     isRecordObject(lane) &&
     isPoint(lane.start) &&

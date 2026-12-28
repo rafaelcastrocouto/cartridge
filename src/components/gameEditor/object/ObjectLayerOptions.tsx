@@ -35,7 +35,7 @@ export const ObjectLayerOptions: React.FC<ObjectLayerOptionsProps> = ({
       </label>
     )}
     <p className="text-[8px] text-[#c7baaa] m-0">
-      Drag selected objects or debris with the Select tool to reposition them.
+      Drag selected objects or items with the Select tool to reposition them.
     </p>
   </div>
 );

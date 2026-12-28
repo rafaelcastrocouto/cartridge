@@ -1,7 +1,6 @@
 import {
   CELL_SIZE,
   decodeCustomLayerTiles,
-  getGameDebris,
   getGameObstacles,
   getGamePaths,
   GRID_COLS,
@@ -10,7 +9,7 @@ import {
   type GameData,
   type Path,
 } from '../constants';
-import type { FloorDebris, Obstacle, UnitLane } from '../types';
+import type { GroundProp, Obstacle, PlacedWorldItem, UnitLane } from '../types';
 import { VectorFlowField } from './flowField';
 import { JumpPointFinder } from './jps';
 import { pointToSegmentDist } from './math';
@@ -42,7 +41,8 @@ export function buildLaneFlowFields(
 export function buildNavigationGrid(gameData: GameData = GAME_DATA): {
   jps: JumpPointFinder;
   obstacles: Obstacle[];
-  floorDebris: FloorDebris[];
+  groundProps: GroundProp[];
+  placedItems: PlacedWorldItem[];
 } {
   const cellSize = gameData.world?.cellSize || CELL_SIZE;
   const cols = gameData.world?.tilesX || GRID_COLS;
@@ -51,7 +51,24 @@ export function buildNavigationGrid(gameData: GameData = GAME_DATA): {
   const worldH = rows * cellSize;
   const jps = new JumpPointFinder(cols, rows, worldW, worldH);
   const mapObstacles = getGameObstacles(gameData);
-  const obstacles = [...mapObstacles, ...gameData.buildings.landmarks].map(
+  const groundProps: GroundProp[] = [];
+  const solidMapObstacles: (Obstacle & { blocksPathfinding: boolean })[] = [];
+  const groundPropKinds = new Set(['debrisLeaves', 'debrisFlowers', 'debrisStones']);
+
+  for (const obs of mapObstacles) {
+    if (!obs.blocksPathfinding && (groundPropKinds.has(obs.kind) || obs.size !== undefined)) {
+      groundProps.push({
+        kind: obs.kind,
+        x: obs.x,
+        y: obs.y,
+        size: obs.size ?? 20,
+      });
+    } else {
+      solidMapObstacles.push(obs);
+    }
+  }
+
+  const obstacles = [...solidMapObstacles, ...gameData.buildings.landmarks].map(
     ({ blocksPathfinding: _blocksPathfinding, ...obstacle }) => obstacle
   );
   const proceduralBuildingKinds: Record<string, { kind: Obstacle['kind']; radius: number }> = {
@@ -72,15 +89,38 @@ export function buildNavigationGrid(gameData: GameData = GAME_DATA): {
     roStump: { kind: 'roStump', radius: 17 },
     roBush: { kind: 'roBush', radius: 17 },
   };
-  const floorDebris = getGameDebris(gameData);
-  const proceduralDebrisKinds = new Set(['debrisLeaves', 'debrisFlowers', 'debrisStones']);
+  const itemSpecs = new Map<string, { spriteKey: string; size: number }>();
+  for (const shopItem of gameData.shopItems ?? []) {
+    if (shopItem?.id && shopItem.icon) {
+      itemSpecs.set(shopItem.id, { spriteKey: shopItem.icon, size: 28 });
+    }
+  }
+  for (const unit of gameData.customUnits ?? []) {
+    if (unit.unitTab === 'items' || unit.paletteKind === 'item') {
+      itemSpecs.set(unit.id, { spriteKey: unit.spriteKey || unit.id, size: unit.drawSize || 28 });
+    }
+  }
+  const placedItems: PlacedWorldItem[] = [];
+
   for (const object of gameData.proceduralObjects ?? []) {
-    if (proceduralDebrisKinds.has(object.itemId)) {
-      floorDebris.push({
-        kind: object.itemId as FloorDebris['kind'],
+    if (groundPropKinds.has(object.itemId) && object.blocksPathfinding !== true) {
+      groundProps.push({
+        kind: object.itemId as Obstacle['kind'],
         x: object.x,
         y: object.y,
         size: 20,
+      });
+      continue;
+    }
+    const itemSpec = itemSpecs.get(object.itemId);
+    if (itemSpec) {
+      placedItems.push({
+        id: object.id,
+        itemId: object.itemId,
+        spriteKey: itemSpec.spriteKey,
+        x: object.x,
+        y: object.y,
+        size: itemSpec.size,
       });
       continue;
     }
@@ -212,16 +252,17 @@ export function buildNavigationGrid(gameData: GameData = GAME_DATA): {
   }
 
   obstacles.sort((a, b) => a.y - b.y);
-  return { jps, obstacles, floorDebris };
+  return { jps, obstacles, groundProps, placedItems };
 }
 
 export function buildGameObstaclesAndJPS(gameData: GameData = GAME_DATA): {
   jps: JumpPointFinder;
   obstacles: Obstacle[];
-  floorDebris: FloorDebris[];
+  groundProps: GroundProp[];
+  placedItems: PlacedWorldItem[];
   laneFlowFields: Map<UnitLane, VectorFlowField[]>;
 } {
-  const { jps, obstacles, floorDebris } = buildNavigationGrid(gameData);
+  const { jps, obstacles, groundProps, placedItems } = buildNavigationGrid(gameData);
   const laneFlowFields = buildLaneFlowFields(jps, getGamePaths(gameData));
-  return { jps, obstacles, floorDebris, laneFlowFields };
+  return { jps, obstacles, groundProps, placedItems, laneFlowFields };
 }

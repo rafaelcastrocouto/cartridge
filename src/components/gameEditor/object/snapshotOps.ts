@@ -64,6 +64,7 @@ export function placeObjectSnapshot(params: {
       : item.team;
   const resolvedBlocks =
     override?.stats?.blocksPathfinding ??
+    item.defaultBlocksPathfinding ??
     (item.paletteKind === 'prop' || item.paletteKind === 'building');
   const placed: PlacedMapItem = {
     id: `placed-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -102,6 +103,7 @@ export function placeObjectSnapshot(params: {
         team: mirroredItem.team,
         blocksPathfinding:
           mirrorOverride?.stats?.blocksPathfinding ??
+          mirroredItem.defaultBlocksPathfinding ??
           (mirroredItem.paletteKind === 'prop' || mirroredItem.paletteKind === 'building'),
       });
     }
@@ -130,8 +132,6 @@ export function placeObjectSnapshot(params: {
 export function eraseAtPointSnapshot(params: {
   baseData: GameData;
   snapshot: EditorSnapshot;
-  effectiveDebrisByTile: Map<string, string>;
-  baseDebrisByTile: Map<string, string>;
   x: number;
   y: number;
   col: number;
@@ -142,8 +142,6 @@ export function eraseAtPointSnapshot(params: {
   const {
     baseData,
     snapshot,
-    effectiveDebrisByTile,
-    baseDebrisByTile,
     x,
     y,
     col,
@@ -198,18 +196,6 @@ export function eraseAtPointSnapshot(params: {
 
   const key = `${col},${row}`;
   const mirroredKey = `${mirroredCol},${mirroredRow}`;
-  if (effectiveDebrisByTile.has(key) || (mirrorSymmetry && effectiveDebrisByTile.has(mirroredKey))) {
-    if (baseDebrisByTile.has(key)) next.paintedDebris[key] = '';
-    else delete next.paintedDebris[key];
-    if (mirrorSymmetry) {
-      if (baseDebrisByTile.has(mirroredKey)) next.paintedDebris[mirroredKey] = '';
-      else delete next.paintedDebris[mirroredKey];
-    }
-    return {
-      next,
-      message: `Erased floor debris at tile (${col}, ${row})${mirrorSymmetry ? ' + mirrored' : ''}.`,
-    };
-  }
 
   if (next.paintedTiles[key] || (mirrorSymmetry && next.paintedTiles[mirroredKey])) {
     delete next.paintedTiles[key];

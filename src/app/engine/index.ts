@@ -41,7 +41,7 @@ import type {
   Difficulty,
   EffectiveStats,
   FloatingText,
-  FloorDebris,
+  GroundProp,
   GamePhase,
   GoldMineState,
   HeroEntity,
@@ -51,6 +51,7 @@ import type {
   KillFeedItem,
   MinionEntity,
   Obstacle,
+  PlacedWorldItem,
   Point,
   Projectile,
   SerializedMatchState,
@@ -149,7 +150,8 @@ export type { ActionTriggerContext } from './types';
 export class Engine implements EngineInternals {
   jps: JumpPointFinder;
   obstacles: Obstacle[];
-  floorDebris: FloorDebris[];
+  groundProps: GroundProp[];
+  placedItems: PlacedWorldItem[];
   laneFlowFields: Map<UnitLane, VectorFlowField[]>;
   mineProximityTimer = 0;
   minePresence: { blue: boolean; red: boolean }[] = [];
@@ -223,7 +225,8 @@ export class Engine implements EngineInternals {
     const built = buildGameObstaclesAndJPS();
     this.jps = built.jps;
     this.obstacles = built.obstacles;
-    this.floorDebris = built.floorDebris;
+    this.groundProps = built.groundProps;
+    this.placedItems = built.placedItems;
     this.laneFlowFields = built.laneFlowFields;
     this.startNewMatch('heracles', 'champion', 'START_MENU');
   }
@@ -232,7 +235,8 @@ export class Engine implements EngineInternals {
     const built = buildGameObstaclesAndJPS();
     this.jps = built.jps;
     this.obstacles = built.obstacles;
-    this.floorDebris = built.floorDebris;
+    this.groundProps = built.groundProps;
+    this.placedItems = built.placedItems;
     const walkEntries = Object.entries(this.liveTileWalkability);
     if (walkEntries.length > 0) {
       for (const [key, mode] of walkEntries) {

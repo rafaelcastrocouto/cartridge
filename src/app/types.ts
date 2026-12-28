@@ -618,18 +618,31 @@ export interface Obstacle {
     | 'roBrokenPillar'
     | 'roStump'
     | 'roBush'
+    | 'debrisLeaves'
+    | 'debrisStones'
+    | 'debrisFlowers'
     | 'forgeBuilding'
     | 'goldMine'
     | 'buildingWatchtower';
   x: number;
   y: number;
   radius: number;
+  size?: number;
   team?: Team;
   shopInteractRange?: number;
 }
 
-export interface FloorDebris {
-  kind: 'debrisLeaves' | 'debrisStones' | 'debrisFlowers';
+export interface GroundProp {
+  kind: Obstacle['kind'];
+  x: number;
+  y: number;
+  size: number;
+}
+
+export interface PlacedWorldItem {
+  id: string;
+  itemId: string;
+  spriteKey: string;
   x: number;
   y: number;
   size: number;
