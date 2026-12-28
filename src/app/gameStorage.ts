@@ -28,7 +28,7 @@ import type { HeroId } from './types';
 import { isValidFrameAnimationLibrary } from './frameAnimations';
 import { isValidUiFlowGraph } from './uiFlow';
 
-export const CUSTOM_GAMES_STORAGE_KEY = 'cardridge_custom_games_v1';
+export const CUSTOM_GAMES_STORAGE_KEY = 'cartridge_custom_games_v1';
 const LEGACY_CUSTOM_GAMES_STORAGE_KEY = '2dmoba_custom_games_v1';
 
 export interface InGameEntry {

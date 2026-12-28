@@ -7,15 +7,15 @@ import type {
 } from './constants/types';
 import { BindableAction, GamepadAction, GamepadBindings, KeyBindings } from './types';
 
-const STORAGE_KEY = 'cardridge_keybinds_v4';
+const STORAGE_KEY = 'cartridge_keybinds_v4';
 const LEGACY_STORAGE_KEY = '2dmoba_keybinds_v4';
-const GAMEPAD_STORAGE_KEY = 'cardridge_gamepad_v1';
+const GAMEPAD_STORAGE_KEY = 'cartridge_gamepad_v1';
 const LEGACY_GAMEPAD_STORAGE_KEY = '2dmoba_gamepad_v1';
-const MAP_KEYBINDS_PREFIX = 'cardridge_map_keybinds_v1:';
+const MAP_KEYBINDS_PREFIX = 'cartridge_map_keybinds_v1:';
 const LEGACY_MAP_KEYBINDS_PREFIX = '2dmoba_map_keybinds_v1:';
-const GAMEPAD_PREFIX = 'cardridge_map_gamepad_v1:';
+const GAMEPAD_PREFIX = 'cartridge_map_gamepad_v1:';
 const LEGACY_GAMEPAD_PREFIX = '2dmoba_map_gamepad_v1:';
-const PREFS_STORAGE_KEY = 'cardridge_options_v4';
+const PREFS_STORAGE_KEY = 'cartridge_options_v4';
 const LEGACY_PREFS_STORAGE_KEY = '2dmoba_options_v4';
 
 export const KEYBOARD_PRESETS: Record<

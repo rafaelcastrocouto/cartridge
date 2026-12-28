@@ -141,10 +141,10 @@ const standaloneOverrideMaps =
   typeof window !== 'undefined'
     ? (() => {
         const w = window as unknown as {
-          __CARDRIDGE_STANDALONE_MAPS__?: { defaultMap?: GameData; emptyMap?: GameData };
+          __CARTRIDGE_STANDALONE_MAPS__?: { defaultMap?: GameData; emptyMap?: GameData };
           __2DMOBA_STANDALONE_MAPS__?: { defaultMap?: GameData; emptyMap?: GameData };
         };
-        return w.__CARDRIDGE_STANDALONE_MAPS__ ?? w.__2DMOBA_STANDALONE_MAPS__;
+        return w.__CARTRIDGE_STANDALONE_MAPS__ ?? w.__2DMOBA_STANDALONE_MAPS__;
       })()
     : undefined;
 

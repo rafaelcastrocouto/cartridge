@@ -1,4 +1,4 @@
-# [CARDRIDGE][1]
+# [CARTRIDGE][1]
 
 [![pixel-art sprite collection](assets/banner.jpg)][1]
 
@@ -78,6 +78,6 @@ The production build bundles the game into the root `index.html` for standalone 
 
 
 
-[1]: https://rafaelcastrocouto.github.io/cardridge
+[1]: https://rafaelcastrocouto.github.io/cartridge
 
 

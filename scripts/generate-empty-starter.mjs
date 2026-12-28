@@ -1,5 +1,5 @@
 // Generates classic 16-bit SNES/Genesis pixel-art starter atlas + games/empty/empty.json
-// Exact 8 sprites: empty-thumb, cardridge_portrait, cardridge_idle, cardridge_move,
+// Exact 8 sprites: empty-thumb, cartridge_portrait, cartridge_idle, cartridge_move,
 // grass0, grass1, grass2, tree.
 // Zero external image dependencies (pure Node RGBA + zlib PNG encoder + JSZip for scriptsZip).
 import fs from 'node:fs';
@@ -458,10 +458,10 @@ function makeTree() {
 }
 
 // ============================================================
-// 3. CARDRIDGE CHARACTER (cardridge_idle, cardridge_move)
+// 3. CARTRIDGE CHARACTER (cartridge_idle, cartridge_move)
 //    Drawn crisp on 32×36 pixel grid, scaled ×2 → 64×72!
 // ============================================================
-function drawCardridgeBody(art, ox, oy, pose) {
+function drawCartridgeBody(art, ox, oy, pose) {
   const isMove = pose === 'move';
   // Cute little gold connector pin feet
   const drawBoot = (bx, by, wide = false) => {
@@ -600,16 +600,16 @@ function drawCardridgeBody(art, ox, oy, pose) {
   art.px(bx + 3, by + 1, P.cartHi);
 }
 
-function makeCardridgeIdle() {
+function makeCartridgeIdle() {
   const small = createCanvas(32, 36);
-  drawCardridgeBody(small, 0, 2, 'idle');
+  drawCartridgeBody(small, 0, 2, 'idle');
   small.outline(P.ink);
   return small.scaleUp(2); // 64×72
 }
 
-function makeCardridgeMove() {
+function makeCartridgeMove() {
   const small = createCanvas(32, 36);
-  drawCardridgeBody(small, 0, 0, 'move');
+  drawCartridgeBody(small, 0, 0, 'move');
   small.outline(P.ink);
   // Crisp floating dust puffs drawn after outline so they stay separate from the boot
   const dust = createCanvas(32, 36);
@@ -622,9 +622,9 @@ function makeCardridgeMove() {
 }
 
 // ============================================================
-// 4. CARDRIDGE PORTRAIT (cardridge_portrait) — 64×64
+// 4. CARTRIDGE PORTRAIT (cartridge_portrait) — 64×64
 // ============================================================
-function makeCardridgePortrait() {
+function makeCartridgePortrait() {
   const c = createCanvas(64, 64);
   // Warm sky gradient with subtle Bayer dithering
   for (let y = 0; y < 64; y++) {
@@ -665,7 +665,7 @@ function makeCardridgePortrait() {
   drawSparkle(11, 10, P.goldHi);
   drawSparkle(53, 12, P.butter);
 
-  // Close-up large crisp Cardridge bust (drawn on 32×32, scaled ×2!)
+  // Close-up large crisp Cartridge bust (drawn on 32×32, scaled ×2!)
   const bust = createCanvas(32, 32);
   // Side body shell
   for (let y = 5; y <= 31; y++) {
@@ -744,9 +744,9 @@ function makeCardridgePortrait() {
 
 // ============================================================
 // 5. EMPTY STARTER THUMBNAIL (empty-thumb) — 256×144 (16:9)
-//    Vibrant 16-bit parallax meadow scene featuring Cardridge & tree!
+//    Vibrant 16-bit parallax meadow scene featuring Cartridge & tree!
 // ============================================================
-function makeEmptyThumb(treeSprite, cardridgeIdleSprite) {
+function makeEmptyThumb(treeSprite, cartridgeIdleSprite) {
   const W = 256;
   const H = 144;
   const c = createCanvas(W, H);
@@ -836,11 +836,11 @@ function makeEmptyThumb(treeSprite, cardridgeIdleSprite) {
   c.blit(treeSprite, 14, 56);
   c.blit(treeSprite, 194, 52);
 
-  // Ground shadow & happy Cardridge hero right in the spotlight!
+  // Ground shadow & happy Cartridge hero right in the spotlight!
   c.ellipse(128, 124, 24, 6, P.shadow, 120);
-  c.blit(cardridgeIdleSprite, 128 - 32, 124 - 64);
+  c.blit(cartridgeIdleSprite, 128 - 32, 124 - 64);
 
-  // Joyful floating pixel sparkles around Cardridge
+  // Joyful floating pixel sparkles around Cartridge
   const sp = (sx, sy, col) => {
     c.px(sx, sy, P.white);
     c.px(sx - 1, sy, col);
@@ -964,10 +964,10 @@ const grass0 = makeGrass0();
 const grass1 = makeGrass1();
 const grass2 = makeGrass2();
 const tree = makeTree();
-const cardridgeIdle = makeCardridgeIdle();
-const cardridgeMove = makeCardridgeMove();
-const cardridgePortrait = makeCardridgePortrait();
-const emptyThumb = makeEmptyThumb(tree, cardridgeIdle);
+const cartridgeIdle = makeCartridgeIdle();
+const cartridgeMove = makeCartridgeMove();
+const cartridgePortrait = makeCartridgePortrait();
+const emptyThumb = makeEmptyThumb(tree, cartridgeIdle);
 
 const GRID = {
   cols: 8,
@@ -986,9 +986,9 @@ const STEP_X = GRID.cellW + GRID.spacingX; // 46
 const STEP_Y = GRID.cellH + EFF_LABEL + GRID.spacingY; // 60
 
 const spritesDef = [
-  { key: 'cardridge_portrait', category: 'portraits', canvas: cardridgePortrait, col: 0, row: 0, spanCols: 2, spanRows: 2 },
-  { key: 'cardridge_idle', category: 'heroes', canvas: cardridgeIdle, col: 2, row: 0, spanCols: 2, spanRows: 2 },
-  { key: 'cardridge_move', category: 'heroes', canvas: cardridgeMove, col: 4, row: 0, spanCols: 2, spanRows: 2 },
+  { key: 'cartridge_portrait', category: 'portraits', canvas: cartridgePortrait, col: 0, row: 0, spanCols: 2, spanRows: 2 },
+  { key: 'cartridge_idle', category: 'heroes', canvas: cartridgeIdle, col: 2, row: 0, spanCols: 2, spanRows: 2 },
+  { key: 'cartridge_move', category: 'heroes', canvas: cartridgeMove, col: 4, row: 0, spanCols: 2, spanRows: 2 },
   { key: 'tree', category: 'props', canvas: tree, col: 6, row: 0, spanCols: 2, spanRows: 2 },
   { key: 'grass0', category: 'tiles', canvas: grass0, col: 0, row: 2, spanCols: 1, spanRows: 1 },
   { key: 'grass1', category: 'tiles', canvas: grass1, col: 1, row: 2, spanCols: 1, spanRows: 1 },
@@ -1154,7 +1154,7 @@ const uiFlow = {
 };
 
 const uiScreensJs = `// Game Gameplay UI Screens & Signal Handlers (ui_screens.js)
-// Minimal Empty Starter template (Cardridge spawns directly on grassy meadow).
+// Minimal Empty Starter template (Cartridge spawns directly on grassy meadow).
 
 // @moba-ui-flow:start
 export const GAME_UI_FLOW = ${JSON.stringify(uiFlow, null, 2)};
@@ -1220,7 +1220,7 @@ const CENTER_Y = Math.round(WORLD_H / 2); // 528
 const emptyStarterGame = {
   id: 'empty-grass',
   name: 'Empty Starter',
-  description: 'A clean, editor-friendly grassy starter featuring Cardridge, three grass tiles, and a tree.',
+  description: 'A clean, editor-friendly grassy starter featuring Cartridge, three grass tiles, and a tree.',
   version: 1,
   closedRegions: false,
   closedRegionsCheck: false,
@@ -1337,9 +1337,9 @@ const emptyStarterGame = {
   },
   proceduralObjects: [],
   playerConfigs: {
-    cardridge: {
-      id: 'cardridge',
-      name: 'Cardridge',
+    cartridge: {
+      id: 'cartridge',
+      name: 'Cartridge',
       role: 'Starter Character',
       rangeType: 'Melee',
       attackRange: 64,
@@ -1355,7 +1355,7 @@ const emptyStarterGame = {
       sightRange: 520,
       passiveName: 'Fresh Slot',
       passiveDescription: 'Ready for any adventure you build in the Editor.',
-      portrait: 'cardridge_portrait',
+      portrait: 'cartridge_portrait',
       abilities: {
         Q: { key: 'Q', name: 'Action 1', cooldown: 4, manaCost: 0, range: 120, description: 'Starter slot 1.', icon: '' },
         W: { key: 'W', name: 'Action 2', cooldown: 6, manaCost: 0, range: 120, description: 'Starter slot 2.', icon: '' },
@@ -1368,12 +1368,12 @@ const emptyStarterGame = {
     },
   },
   frameAnimations: {
-    activeAnimationId: 'anim_cardridge_idle',
+    activeAnimationId: 'anim_cartridge_idle',
     animations: [
       {
-        id: 'anim_cardridge_idle',
+        id: 'anim_cartridge_idle',
         name: 'Idle',
-        unitId: 'cardridge_idle',
+        unitId: 'cartridge_idle',
         duration: 0.9,
         loopMode: 'linear',
         autoplay: true,
@@ -1388,7 +1388,7 @@ const emptyStarterGame = {
             enabled: true,
             muted: false,
             keyframes: [
-              { id: 'kf_idle_sp0', time: 0, value: 'cardridge_idle', transition: 1 },
+              { id: 'kf_idle_sp0', time: 0, value: 'cartridge_idle', transition: 1 },
             ],
           },
           {
@@ -1420,9 +1420,9 @@ const emptyStarterGame = {
         ],
       },
       {
-        id: 'anim_cardridge_move',
+        id: 'anim_cartridge_move',
         name: 'Move',
-        unitId: 'cardridge_move',
+        unitId: 'cartridge_move',
         duration: 0.44,
         loopMode: 'linear',
         autoplay: true,
@@ -1437,8 +1437,8 @@ const emptyStarterGame = {
             enabled: true,
             muted: false,
             keyframes: [
-              { id: 'kf_move_sp0', time: 0, value: 'cardridge_move', transition: 1 },
-              { id: 'kf_move_sp1', time: 0.22, value: 'cardridge_idle', transition: 1 },
+              { id: 'kf_move_sp0', time: 0, value: 'cartridge_move', transition: 1 },
+              { id: 'kf_move_sp1', time: 0.22, value: 'cartridge_idle', transition: 1 },
             ],
           },
           {
@@ -1473,14 +1473,14 @@ const emptyStarterGame = {
   },
   actions: [
     {
-      id: 'rule_spawn_cardridge',
-      name: 'Spawn Cardridge',
+      id: 'rule_spawn_cartridge',
+      name: 'Spawn Cartridge',
       enabled: true,
       triggers: [{ id: 'trig_start', type: 'game_start' }],
       conditions: [{ id: 'cond_always', type: 'always' }],
       actions: [
         {
-          id: 'act_spawn_cardridge',
+          id: 'act_spawn_cartridge',
           type: 'spawn_hero',
           team: 'blue',
           spawnMode: 'coords',

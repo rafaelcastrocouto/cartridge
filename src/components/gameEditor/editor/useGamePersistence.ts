@@ -467,12 +467,12 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${edited.id || 'cardridge'}-game.json`;
+    link.download = `${edited.id || 'cartridge'}-game.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    setStatusMessage(`Exported ${edited.id || 'cardridge'}-game.json.`);
+    setStatusMessage(`Exported ${edited.id || 'cartridge'}-game.json.`);
   };
 
   const handleTriggerLoad = () => {

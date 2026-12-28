@@ -1,7 +1,7 @@
 import { BUILT_IN_GAMES, type GameData } from './constants';
 import { resolveGameScripts } from './gameScriptsZip';
 
-export const TRUSTED_SCRIPTS_STORAGE_KEY = 'cardridge_trusted_scripts_v1';
+export const TRUSTED_SCRIPTS_STORAGE_KEY = 'cartridge_trusted_scripts_v1';
 
 const BUILT_IN_GAME_IDS = new Set(BUILT_IN_GAMES.map((game) => game.id));
 

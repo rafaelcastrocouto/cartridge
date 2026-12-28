@@ -501,7 +501,7 @@ export function createDefaultScreenDomElements(
                   el('el_start_github', 'a', 'rpg-btn p-1.5 inline-flex items-center justify-center', {
                     label: 'GitHub Link',
                     spriteKey: 'ui_icon_github',
-                    href: 'https://github.com/rafaelcastrocouto/cardridge',
+                    href: 'https://github.com/rafaelcastrocouto/cartridge',
                   }),
                   el('el_start_discord', 'a', 'rpg-btn p-1.5 inline-flex items-center justify-center', {
                     label: 'Discord Link',
@@ -519,7 +519,7 @@ export function createDefaultScreenDomElements(
                     'font-rpg-title text-[36px] tracking-[3px] text-[#ffe9b3] m-0 drop-shadow-[0_3px_2px_rgba(12,9,16,0.95)]',
                     {
                       label: 'Title Heading',
-                      text: 'CARDRIDGE',
+                      text: 'CARTRIDGE',
                     }
                   ),
                   el(

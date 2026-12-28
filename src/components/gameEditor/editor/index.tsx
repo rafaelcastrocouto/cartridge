@@ -234,7 +234,7 @@ import { useGamePersistence } from './useGamePersistence';
 
 export type { GameEditorMenuProps } from './types';
 
-const LAST_EDITOR_MODE_KEY = 'cardridge_last_editor_mode_v1';
+const LAST_EDITOR_MODE_KEY = 'cartridge_last_editor_mode_v1';
 const LEGACY_LAST_EDITOR_MODE_KEY = '2dmoba_last_editor_mode_v1';
 const VALID_EDITOR_MODES = new Set<EditorMode>([
   'image',
@@ -5105,11 +5105,11 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setScriptBusyLabel('zip');
     try {
       const blob = await scriptStore.exportProjectZipBlob();
-      const safeName = (baseData.name || 'cardridge-project')
+      const safeName = (baseData.name || 'cartridge-project')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
-      downloadBlobFile(blob, `${safeName || 'cardridge'}-project.zip`);
+      downloadBlobFile(blob, `${safeName || 'cartridge'}-project.zip`);
       setStatusMessage(
         `Exported project archive (${scriptStore.getEditablePaths().length} files + ${scriptStore.getBinaryAssetPaths().length} assets).`
       );

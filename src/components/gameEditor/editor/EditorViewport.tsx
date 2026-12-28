@@ -1381,7 +1381,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                 <svg
                   viewBox={`0 0 ${svgViewW} ${svgViewH}`}
                   role="img"
-                  aria-label="CARDRIDGE editor canvas"
+                  aria-label="CARTRIDGE editor canvas"
                   onPointerDown={onCanvasPointerDown}
                   onPointerMove={onCanvasPointerMove}
                   onPointerLeave={onCanvasPointerLeave}

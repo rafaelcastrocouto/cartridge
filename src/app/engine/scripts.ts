@@ -81,7 +81,7 @@ export interface ScriptStorageApi {
 
 export function createGameStorage(gameId: string): ScriptStorageApi {
   const safeId = gameId || 'default';
-  const prefix = `cardridge_map_storage_v1:${safeId}:`;
+  const prefix = `cartridge_map_storage_v1:${safeId}:`;
   const legacyPrefix = `2dmoba_map_storage_v1:${safeId}:`;
   return {
     get<T = unknown>(key: string, fallback?: T): T | undefined {

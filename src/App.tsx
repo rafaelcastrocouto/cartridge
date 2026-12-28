@@ -354,13 +354,13 @@ export default function App() {
     typeof customGameOptions.autoCastE === 'boolean' ? customGameOptions.autoCastE : false;
 
   useEffect(() => {
-    let title = 'CARDRIDGE';
+    let title = 'CARTRIDGE';
     if (phase === 'EDITOR') {
       const name = editorMapTitle.trim();
-      if (name) title = `CARDRIDGE - ${name}`;
+      if (name) title = `CARTRIDGE - ${name}`;
     } else if (phase === 'PLAYING' || phase === 'PAUSED' || phase === 'GAME_OVER') {
       const name = activeGameData.name.trim();
-      if (name) title = `CARDRIDGE - ${name}`;
+      if (name) title = `CARTRIDGE - ${name}`;
     }
     document.title = title;
   }, [phase, activeGameData.name, editorMapTitle]);

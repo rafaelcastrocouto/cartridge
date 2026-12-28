@@ -16,7 +16,7 @@
   "autotileSets": [],
   "sprites": [
     {
-      "key": "cardridge_portrait",
+      "key": "cartridge_portrait",
       "category": "portraits",
       "x": 19,
       "y": 42,
@@ -28,7 +28,7 @@
       "spanRows": 2
     },
     {
-      "key": "cardridge_idle",
+      "key": "cartridge_idle",
       "category": "heroes",
       "x": 111,
       "y": 38,
@@ -40,7 +40,7 @@
       "spanRows": 2
     },
     {
-      "key": "cardridge_move",
+      "key": "cartridge_move",
       "category": "heroes",
       "x": 203,
       "y": 38,
