@@ -2715,10 +2715,13 @@ export default function App() {
           }}
           isEditorTest={Boolean(customTestGameRef.current)}
           onBackToEditor={() => {
-            uiSignalBus.emit(
+            const matched = uiSignalBus.emit(
               phase === 'GAME_OVER' ? 'game_over_modal' : 'pause_modal',
               'back_to_editor_pressed'
             );
+            if (matched === 0) {
+              handleBackToEditor();
+            }
           }}
           onCastAbility={handleCastAbilityFromHud}
           onAttackCommand={handleAttackCommand}

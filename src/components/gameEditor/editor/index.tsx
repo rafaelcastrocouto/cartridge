@@ -1972,7 +1972,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     const target = uiFlow.screens.find((s) => s.id === screenId);
     if (!target) return;
     if (!editGame && getUiScreenScope(target) !== 'game') {
-      setStatusMessage(`"${target.label}" is locked — enable "Edit Game" in Game Settings to edit it.`);
+      setStatusMessage(`"${target.label}" is locked — enable "Edit Cartridge" in Game Settings to edit it.`);
       return;
     }
     setEditingUiScreenId(screenId);
@@ -2108,7 +2108,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     const target = uiFlow.screens.find((s) => s.id === screenId);
     if (!target) return;
     if (!editGame && getUiScreenScope(target) !== 'game') {
-      setStatusMessage(`"${target.label}" is locked — enable "Edit Game" in Game Settings to remove it.`);
+      setStatusMessage(`"${target.label}" is locked — enable "Edit Cartridge" in Game Settings to remove it.`);
       return;
     }
     if (uiFlow.screens.length <= 1) {
@@ -2185,7 +2185,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     const scopeById = buildUiScopeById(uiFlow.screens);
     if (isUiBoundaryConnectionLockedFromDelete(target, editGame, scopeById)) {
       setStatusMessage(
-        `Connection ${target.sourceId}.${target.signal} → ${target.targetId} is a game boundary link locked while "Edit Game" is off (toggle On to disable).`
+        `Connection ${target.sourceId}.${target.signal} → ${target.targetId} is a game boundary link locked while "Edit Cartridge" is off (toggle On to disable).`
       );
       return;
     }
@@ -2238,12 +2238,12 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     if (endpoint === 'origin') {
       if (isUiConnectionOriginLocked(curConn, editGame)) {
         setStatusMessage(
-          'Arrow origin is locked for Choose Game (game_load) while "Edit Game" is off.'
+          'Arrow origin is locked for Choose Game (game_load) while "Edit Cartridge" is off.'
         );
         return;
       }
       if (!editGame && getUiScreenScope(nextScreen) !== 'game') {
-        setStatusMessage('Cannot move arrow origin to a Game screen while "Edit Game" is off.');
+        setStatusMessage('Cannot move arrow origin to a Game screen while "Edit Cartridge" is off.');
         return;
       }
       if (curConn.sourceId === nextScreenId) return;
@@ -2264,12 +2264,12 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
 
     if (isUiConnectionDestinationLocked(curConn, editGame, scopeById)) {
       setStatusMessage(
-        'Arrow destination is locked for Pause Menu and Game Over links while "Edit Game" is off.'
+        'Arrow destination is locked for Pause Menu and Game Over links while "Edit Cartridge" is off.'
       );
       return;
     }
     if (!editGame && getUiScreenScope(nextScreen) !== 'game') {
-      setStatusMessage('Cannot move arrow destination to a Game screen while "Edit Game" is off.');
+      setStatusMessage('Cannot move arrow destination to a Game screen while "Edit Cartridge" is off.');
       return;
     }
     if (curConn.targetId === nextScreenId) return;
@@ -4749,7 +4749,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     const clean = normalizeProjectPath(path);
     if (!clean || !scriptStore.hasFile(clean)) return;
     if (!editGame && !clean.startsWith(SCRIPTS_FOLDER_PREFIX)) {
-      setStatusMessage('Enable "Edit Game" in Game Settings to open game source files.');
+      setStatusMessage('Enable "Edit Cartridge" in Game Settings to open game source files.');
       return;
     }
     setOpenScriptTabs((prev) => (prev.includes(clean) ? prev : [...prev, clean]));
@@ -4871,7 +4871,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       } else {
         return {
           ok: false,
-          error: 'Enable "Edit Game" in Game Settings to create files outside game-scripts/.',
+          error: 'Enable "Edit Cartridge" in Game Settings to create files outside game-scripts/.',
         };
       }
     }
@@ -4925,7 +4925,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     ) {
       return {
         ok: false,
-        error: 'Enable "Edit Game" in Game Settings to move or rename files outside game-scripts/.',
+        error: 'Enable "Edit Cartridge" in Game Settings to move or rename files outside game-scripts/.',
       };
     }
     if (cleanNew !== cleanOld && scriptStore.hasFile(cleanNew)) {
@@ -5032,12 +5032,27 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setStatusMessage(`Focused "${key}" for editing.`);
   };
 
-  const handleSyncActiveMapJson = () => {
+  const handleSyncActiveMapJson = async () => {
+    let atlasUrl = latestAtlasImageDataUrlRef.current;
+    if (Object.keys(latestCustomSpritesRef.current).length > 0) {
+      const baked = await exportSpriteCollectionSheet({
+        manifest: mapAtlasManifest,
+        overrides: latestCustomSpritesRef.current,
+        drawGuides: false,
+      });
+      if (baked.ok) {
+        atlasUrl = baked.dataUrl;
+        latestAtlasImageDataUrlRef.current = baked.dataUrl;
+        setGameAtlasSheet(baked.dataUrl, mapAtlasManifest);
+        latestCustomSpritesRef.current = {};
+        setCustomSprites({});
+      }
+    }
     const serialized = serializeEditedGameData({
       baseData,
-      customSprites,
+      customSprites: {},
       atlasManifest: mapAtlasManifest,
-      atlasImageDataUrl: latestAtlasImageDataUrlRef.current,
+      atlasImageDataUrl: atlasUrl,
       layerSettings,
       objectOverrides,
       customUnits,
@@ -5099,13 +5114,28 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const handleExportStandaloneIndex = async () => {
     setScriptBusyLabel('html');
     try {
+      let atlasUrl = latestAtlasImageDataUrlRef.current;
+      if (Object.keys(latestCustomSpritesRef.current).length > 0) {
+        const baked = await exportSpriteCollectionSheet({
+          manifest: mapAtlasManifest,
+          overrides: latestCustomSpritesRef.current,
+          drawGuides: false,
+        });
+        if (baked.ok) {
+          atlasUrl = baked.dataUrl;
+          latestAtlasImageDataUrlRef.current = baked.dataUrl;
+          setGameAtlasSheet(baked.dataUrl, mapAtlasManifest);
+          latestCustomSpritesRef.current = {};
+          setCustomSprites({});
+        }
+      }
       const packedZip =
         getPackedScriptsZip(gameScripts) ?? (await packScriptsZipDataUrl(gameScripts));
       const serialized = serializeEditedGameData({
         baseData,
-        customSprites,
+        customSprites: {},
         atlasManifest: mapAtlasManifest,
-        atlasImageDataUrl: latestAtlasImageDataUrlRef.current,
+        atlasImageDataUrl: atlasUrl,
         layerSettings,
         objectOverrides,
         customUnits,
@@ -6190,7 +6220,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
                 return next;
               });
               setStatusMessage(
-                `Applied settings for "${hydratedUpdated.name}" (${hydratedUpdated.world.tilesX}×${hydratedUpdated.world.tilesY} tiles · ${hydratedUpdated.world.cellSize}px cell · Edit Game ${nextEditGame ? 'ON' : 'OFF'}).`
+                `Applied settings for "${hydratedUpdated.name}" (${hydratedUpdated.world.tilesX}×${hydratedUpdated.world.tilesY} tiles · ${hydratedUpdated.world.cellSize}px cell · Edit Cartridge ${nextEditGame ? 'ON' : 'OFF'}).`
               );
             }}
           />

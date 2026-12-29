@@ -46,8 +46,8 @@ import {
   saveCustomGame,
 } from '../../../app/gameStorage';
 import { normalizeSpriteCollectionManifest } from '../atlas';
-import { setGameAtlasSheet } from '../../../app/sprites';
-import { ImageBox, PAINT_PALETTE_COLORS } from '../paint';
+import { setGameAtlasSheet, setGameCustomSprites } from '../../../app/sprites';
+import { exportSpriteCollectionSheet, ImageBox, PAINT_PALETTE_COLORS } from '../paint';
 import { getProceduralGameObjects } from '../path';
 import { TileArea } from '../tiles';
 import {
@@ -173,7 +173,6 @@ interface UseGamePersistenceParams {
 export function useGamePersistence(params: UseGamePersistenceParams) {
   const {
     baseData,
-    customSprites,
     atlasManifest,
     layerSettings,
     objectOverrides,
@@ -265,12 +264,12 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     onTestGame,
   } = params;
 
-  const buildEditedGameData = (): GameData =>
+  const buildEditedGameData = (bakedAtlasImageDataUrl?: string): GameData =>
     serializeEditedGameData({
       baseData,
-      customSprites,
+      customSprites: {},
       atlasManifest,
-      atlasImageDataUrl: latestAtlasImageDataUrlRef?.current,
+      atlasImageDataUrl: bakedAtlasImageDataUrl ?? latestAtlasImageDataUrlRef?.current,
       layerSettings,
       objectOverrides,
       customUnits,
@@ -287,6 +286,30 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
       snapshot,
       getProceduralObjects: (m, s) => getProceduralGameObjects(m, s, mirrorSymmetry, mirrorAxis),
     });
+
+  const bakeEditedSpritesIntoAtlas = async (): Promise<string | undefined> => {
+    const pendingOverrides = latestCustomSpritesRef.current;
+    const hasPending = Object.keys(pendingOverrides).length > 0;
+    if (!hasPending) {
+      return latestAtlasImageDataUrlRef?.current;
+    }
+    const baked = await exportSpriteCollectionSheet({
+      manifest: atlasManifest,
+      overrides: pendingOverrides,
+      drawGuides: false,
+    });
+    if (baked.ok) {
+      if (latestAtlasImageDataUrlRef) {
+        latestAtlasImageDataUrlRef.current = baked.dataUrl;
+      }
+      setGameAtlasSheet(baked.dataUrl, atlasManifest);
+      setGameCustomSprites({});
+      latestCustomSpritesRef.current = {};
+      setCustomSprites({});
+      return baked.dataUrl;
+    }
+    return latestAtlasImageDataUrlRef?.current;
+  };
 
   const loadGameIntoEditor = (gameData: GameData, status: string) => {
     const hydrated = hydrateEditorGameData(gameData);
@@ -441,9 +464,10 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     setEditorPanel('saveGame');
   };
 
-  const handleConfirmSaveInGame = (event?: React.FormEvent) => {
+  const handleConfirmSaveInGame = async (event?: React.FormEvent) => {
     event?.preventDefault();
-    const edited = buildEditedGameData();
+    const bakedAtlasUrl = await bakeEditedSpritesIntoAtlas();
+    const edited = buildEditedGameData(bakedAtlasUrl);
     const res = saveCustomGame(edited, saveGameName, baseData.id);
     if (!res.ok || !res.savedGame) {
       setSaveGameError(res.error || 'Could not save game.');
@@ -455,8 +479,9 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     setEditorPanel(null);
   };
 
-  const handleExportGame = () => {
-    const edited = buildEditedGameData();
+  const handleExportGame = async () => {
+    const bakedAtlasUrl = await bakeEditedSpritesIntoAtlas();
+    const edited = buildEditedGameData(bakedAtlasUrl);
     try {
       window.localStorage.setItem(EDITOR_MAP_STORAGE_KEY, JSON.stringify(edited));
     } catch {
@@ -512,8 +537,9 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     }
   };
 
-  const handleTest = () => {
-    const edited = buildEditedGameData();
+  const handleTest = async () => {
+    const bakedAtlasUrl = await bakeEditedSpritesIntoAtlas();
+    const edited = buildEditedGameData(bakedAtlasUrl);
     try {
       window.localStorage.setItem(EDITOR_MAP_STORAGE_KEY, JSON.stringify(edited));
     } catch {

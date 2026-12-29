@@ -2141,6 +2141,16 @@ export const GameHud: React.FC<GameHudProps> = ({
                   )}
                 </>
               )}
+              {isEditorTest && (
+                <button
+                  type="button"
+                  onClick={onBackToEditor}
+                  style={getThemedBtnStyle(false)}
+                  className="rpg-btn py-2.5 px-3 text-[12px] whitespace-nowrap"
+                >
+                  Back to Editor
+                </button>
+              )}
               {gameOverMenuCtrl.visible && (
                 <button
                   type="button"

@@ -399,6 +399,24 @@
       "targetId": "import_picker_modal",
       "method": "open_modal",
       "enabled": true
+    },
+    {
+      "id": "conn-pause-editor",
+      "sourceId": "pause_modal",
+      "signal": "back_to_editor_pressed",
+      "targetId": "editor",
+      "method": "return_to_editor",
+      "enabled": true,
+      "condition": "isEditorTest"
+    },
+    {
+      "id": "conn-gameover-editor",
+      "sourceId": "game_over_modal",
+      "signal": "back_to_editor_pressed",
+      "targetId": "editor",
+      "method": "return_to_editor",
+      "enabled": true,
+      "condition": "isEditorTest"
     }
   ]
 }

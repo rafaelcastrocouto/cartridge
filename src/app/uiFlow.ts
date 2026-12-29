@@ -687,6 +687,33 @@ export function mergeShellAndGameUiFlow(
       }
     }
   }
+  if (validScreenIds.has('editor')) {
+    for (const modalId of ['pause_modal', 'game_over_modal'] as const) {
+      const modalScreen = screenById.get(modalId);
+      if (modalScreen && !modalScreen.signals.includes('back_to_editor_pressed')) {
+        modalScreen.signals = [...modalScreen.signals, 'back_to_editor_pressed'];
+      }
+      const connId = modalId === 'pause_modal' ? 'conn-pause-editor' : 'conn-gameover-editor';
+      const hasLink = Array.from(connById.values()).some(
+        (c) =>
+          c.sourceId === modalId &&
+          c.signal === 'back_to_editor_pressed' &&
+          c.targetId === 'editor' &&
+          c.method === 'return_to_editor'
+      );
+      if (modalScreen && !hasLink) {
+        connById.set(connId, {
+          id: connId,
+          sourceId: modalId,
+          signal: 'back_to_editor_pressed',
+          targetId: 'editor',
+          method: 'return_to_editor',
+          enabled: true,
+          condition: 'isEditorTest',
+        });
+      }
+    }
+  }
   return {
     screens,
     connections: Array.from(connById.values()),

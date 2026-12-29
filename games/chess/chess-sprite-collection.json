@@ -1,7 +1,7 @@
 {
   "version": 2,
   "sheetWidth": 634,
-  "sheetHeight": 564,
+  "sheetHeight": 472,
   "grid": {
     "cols": 8,
     "cellW": 64,
@@ -13,56 +13,7 @@
     "labelHeight": 16,
     "showLabels": true
   },
-  "autotileSets": [
-    {
-      "id": "stone_auto",
-      "name": "Olympian Stone 3x3",
-      "tileSize": 32,
-      "slots": {
-        "tl": "stone_auto_tl",
-        "t": "stone_auto_t",
-        "tr": "stone_auto_tr",
-        "l": "stone_auto_l",
-        "c": "stone_auto_c",
-        "r": "stone_auto_r",
-        "bl": "stone_auto_bl",
-        "b": "stone_auto_b",
-        "br": "stone_auto_br"
-      }
-    },
-    {
-      "id": "grass_auto",
-      "name": "Moss Meadow 3x3",
-      "tileSize": 32,
-      "slots": {
-        "tl": "grass_auto_tl",
-        "t": "grass_auto_t",
-        "tr": "grass_auto_tr",
-        "l": "grass_auto_l",
-        "c": "grass_auto_c",
-        "r": "grass_auto_r",
-        "bl": "grass_auto_bl",
-        "b": "grass_auto_b",
-        "br": "grass_auto_br"
-      }
-    },
-    {
-      "id": "fog_auto",
-      "name": "Fog of War 3x3",
-      "tileSize": 32,
-      "slots": {
-        "tl": "fog_auto_tl",
-        "t": "fog_auto_t",
-        "tr": "fog_auto_tr",
-        "l": "fog_auto_l",
-        "c": "fog_auto_c",
-        "r": "fog_auto_r",
-        "bl": "fog_auto_bl",
-        "b": "fog_auto_b",
-        "br": "fog_auto_br"
-      }
-    }
-  ],
+  "autotileSets": [],
   "sprites": [
     {
       "key": "chess_walnut0",
@@ -101,7 +52,7 @@
       "spanRows": 1
     },
     {
-      "key": "chess_ivory1",
+      "key": "chess_oak0",
       "category": "tiles",
       "x": 246,
       "y": 28,
@@ -113,7 +64,7 @@
       "spanRows": 1
     },
     {
-      "key": "chess_oak0",
+      "key": "chess_frame_h",
       "category": "tiles",
       "x": 324,
       "y": 28,
@@ -125,7 +76,7 @@
       "spanRows": 1
     },
     {
-      "key": "chess_oak1",
+      "key": "chess_frame_v",
       "category": "tiles",
       "x": 402,
       "y": 28,
@@ -137,7 +88,7 @@
       "spanRows": 1
     },
     {
-      "key": "chess_frame_h",
+      "key": "chess_frame_c",
       "category": "tiles",
       "x": 480,
       "y": 28,
@@ -149,49 +100,25 @@
       "spanRows": 1
     },
     {
-      "key": "chess_frame_v",
-      "category": "tiles",
-      "x": 558,
-      "y": 28,
-      "w": 64,
-      "h": 64,
+      "key": "chess_w_k",
+      "category": "minions",
+      "x": 564,
+      "y": 34,
+      "w": 52,
+      "h": 52,
       "col": 7,
       "row": 0,
       "spanCols": 1,
       "spanRows": 1
     },
     {
-      "key": "chess_frame_c",
-      "category": "tiles",
-      "x": 12,
-      "y": 120,
-      "w": 64,
-      "h": 64,
-      "col": 0,
-      "row": 1,
-      "spanCols": 1,
-      "spanRows": 1
-    },
-    {
-      "key": "chess_w_k",
-      "category": "minions",
-      "x": 98,
-      "y": 128,
-      "w": 48,
-      "h": 48,
-      "col": 1,
-      "row": 1,
-      "spanCols": 1,
-      "spanRows": 1
-    },
-    {
       "key": "chess_w_q",
       "category": "minions",
-      "x": 176,
-      "y": 128,
-      "w": 48,
-      "h": 48,
-      "col": 2,
+      "x": 18,
+      "y": 126,
+      "w": 52,
+      "h": 52,
+      "col": 0,
       "row": 1,
       "spanCols": 1,
       "spanRows": 1
@@ -199,11 +126,11 @@
     {
       "key": "chess_w_r",
       "category": "minions",
-      "x": 254,
-      "y": 128,
-      "w": 48,
-      "h": 48,
-      "col": 3,
+      "x": 96,
+      "y": 126,
+      "w": 52,
+      "h": 52,
+      "col": 1,
       "row": 1,
       "spanCols": 1,
       "spanRows": 1
@@ -211,11 +138,11 @@
     {
       "key": "chess_w_b",
       "category": "minions",
-      "x": 332,
-      "y": 128,
-      "w": 48,
-      "h": 48,
-      "col": 4,
+      "x": 174,
+      "y": 126,
+      "w": 52,
+      "h": 52,
+      "col": 2,
       "row": 1,
       "spanCols": 1,
       "spanRows": 1
@@ -223,11 +150,11 @@
     {
       "key": "chess_w_n",
       "category": "minions",
-      "x": 410,
-      "y": 128,
-      "w": 48,
-      "h": 48,
-      "col": 5,
+      "x": 252,
+      "y": 126,
+      "w": 52,
+      "h": 52,
+      "col": 3,
       "row": 1,
       "spanCols": 1,
       "spanRows": 1
@@ -235,11 +162,11 @@
     {
       "key": "chess_w_p",
       "category": "minions",
-      "x": 488,
-      "y": 128,
-      "w": 48,
-      "h": 48,
-      "col": 6,
+      "x": 330,
+      "y": 126,
+      "w": 52,
+      "h": 52,
+      "col": 4,
       "row": 1,
       "spanCols": 1,
       "spanRows": 1
@@ -247,11 +174,11 @@
     {
       "key": "chess_b_k",
       "category": "minions",
-      "x": 566,
-      "y": 128,
-      "w": 48,
-      "h": 48,
-      "col": 7,
+      "x": 408,
+      "y": 126,
+      "w": 52,
+      "h": 52,
+      "col": 5,
       "row": 1,
       "spanCols": 1,
       "spanRows": 1
@@ -259,35 +186,35 @@
     {
       "key": "chess_b_q",
       "category": "minions",
-      "x": 20,
-      "y": 220,
-      "w": 48,
-      "h": 48,
-      "col": 0,
-      "row": 2,
+      "x": 486,
+      "y": 126,
+      "w": 52,
+      "h": 52,
+      "col": 6,
+      "row": 1,
       "spanCols": 1,
       "spanRows": 1
     },
     {
       "key": "chess_b_r",
       "category": "minions",
-      "x": 98,
-      "y": 220,
-      "w": 48,
-      "h": 48,
-      "col": 1,
-      "row": 2,
+      "x": 564,
+      "y": 126,
+      "w": 52,
+      "h": 52,
+      "col": 7,
+      "row": 1,
       "spanCols": 1,
       "spanRows": 1
     },
     {
       "key": "chess_b_b",
       "category": "minions",
-      "x": 176,
-      "y": 220,
-      "w": 48,
-      "h": 48,
-      "col": 2,
+      "x": 18,
+      "y": 218,
+      "w": 52,
+      "h": 52,
+      "col": 0,
       "row": 2,
       "spanCols": 1,
       "spanRows": 1
@@ -295,11 +222,11 @@
     {
       "key": "chess_b_n",
       "category": "minions",
-      "x": 254,
-      "y": 220,
-      "w": 48,
-      "h": 48,
-      "col": 3,
+      "x": 96,
+      "y": 218,
+      "w": 52,
+      "h": 52,
+      "col": 1,
       "row": 2,
       "spanCols": 1,
       "spanRows": 1
@@ -307,11 +234,11 @@
     {
       "key": "chess_b_p",
       "category": "minions",
-      "x": 332,
-      "y": 220,
-      "w": 48,
-      "h": 48,
-      "col": 4,
+      "x": 174,
+      "y": 218,
+      "w": 52,
+      "h": 52,
+      "col": 2,
       "row": 2,
       "spanCols": 1,
       "spanRows": 1
@@ -319,12 +246,12 @@
     {
       "key": "chess-thumb",
       "category": "ui",
-      "x": 35,
-      "y": 335,
+      "x": 269,
+      "y": 243,
       "w": 330,
       "h": 186,
-      "col": 0,
-      "row": 3,
+      "col": 3,
+      "row": 2,
       "spanCols": 5,
       "spanRows": 3
     }

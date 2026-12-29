@@ -344,7 +344,7 @@ export const UiScreenWysiwygEditor: React.FC<UiScreenWysiwygEditorProps> = ({
           )}
           {isLocked ? (
             <span
-              title="Locked while Edit Game is off"
+              title="Locked while Edit Cartridge is off"
               className="inline-flex items-center gap-0.5 px-1 text-[#f59e0b] border-l border-[#334155]"
             >
               <Lock size={9} />
@@ -529,7 +529,7 @@ export const UiScreenWysiwygEditor: React.FC<UiScreenWysiwygEditorProps> = ({
         {el.text !== undefined && <span>{el.text}</span>}
         {isInteractiveButton && !previewMode && isLocked && !isSelected && (
           <span
-            title="Locked while Edit Game is off"
+            title="Locked while Edit Cartridge is off"
             className="pointer-events-none absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-[#140e1c] border border-[#f59e0b] text-[#f59e0b] inline-flex items-center justify-center"
           >
             <Lock size={8} />

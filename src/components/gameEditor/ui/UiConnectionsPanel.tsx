@@ -139,7 +139,7 @@ export const UiConnectionsPanel: React.FC<UiConnectionsPanelProps> = ({
                   </div>
                   {deleteLocked ? (
                     <span
-                      title="Game boundary connection locked while Edit Game is off"
+                      title="Game boundary connection locked while Edit Cartridge is off"
                       className="p-0.5 text-[#f59e0b] shrink-0"
                     >
                       <Lock size={10} />

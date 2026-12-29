@@ -797,7 +797,6 @@ export function serializeEditedGameData(params: {
 }): GameData {
   const {
     baseData,
-    customSprites,
     colorPalette,
     atlasManifest,
     atlasImageDataUrl,
@@ -886,7 +885,7 @@ export function serializeEditedGameData(params: {
   if (baseData.data !== undefined) {
     out.data = JSON.parse(JSON.stringify(baseData.data)) as Record<string, unknown>;
   }
-  out.customSprites = Object.keys(customSprites).length ? { ...customSprites } : undefined;
+  delete out.customSprites;
   out.colorPalette = colorPalette && colorPalette.length > 0 ? [...colorPalette] : undefined;
   const resolvedAtlasManifest = atlasManifest
     ? (JSON.parse(JSON.stringify(atlasManifest)) as SpriteCollectionManifest)

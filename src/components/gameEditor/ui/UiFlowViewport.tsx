@@ -581,8 +581,8 @@ export const UiFlowViewport: React.FC<UiFlowViewportProps> = ({
     if (locked) {
       onBlockedInteraction?.(
         endpoint === 'origin'
-          ? 'Arrow origin is locked for Choose Game (game_load) while "Edit Game" is off.'
-          : 'Arrow destination is locked for Pause Menu and Game Over connections while "Edit Game" is off.'
+          ? 'Arrow origin is locked for Choose Game (game_load) while "Edit Cartridge" is off.'
+          : 'Arrow destination is locked for Pause Menu and Game Over connections while "Edit Cartridge" is off.'
       );
       return;
     }
@@ -917,7 +917,7 @@ export const UiFlowViewport: React.FC<UiFlowViewportProps> = ({
                     >
                       <title>
                         {originLocked
-                          ? 'Arrow origin locked while Edit Game is off'
+                          ? 'Arrow origin locked while Edit Cartridge is off'
                           : 'Drag arrow origin to change From Screen'}
                       </title>
                       <circle r={11} fill="transparent" />
@@ -961,7 +961,7 @@ export const UiFlowViewport: React.FC<UiFlowViewportProps> = ({
                     >
                       <title>
                         {destinationLocked
-                          ? 'Arrow destination locked while Edit Game is off'
+                          ? 'Arrow destination locked while Edit Cartridge is off'
                           : 'Drag arrow destination to change To Screen'}
                       </title>
                       <circle r={11} fill="transparent" />
@@ -1058,7 +1058,7 @@ export const UiFlowViewport: React.FC<UiFlowViewportProps> = ({
         </g>
       )}
 
-      {/* Locked External Game Screen Anchors (Boundary entry/exits when Edit Game is off) */}
+      {/* Locked External Game Screen Anchors (Boundary entry/exits when Edit Cartridge is off) */}
       {externalAnchorScreens.length > 0 && (
         <g>
           {externalAnchorScreens.map((screen) => (
@@ -1069,14 +1069,14 @@ export const UiFlowViewport: React.FC<UiFlowViewportProps> = ({
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
                 e.stopPropagation();
                 onBlockedInteraction?.(
-                  `"${screen.label}" is a Game screen — enable "Edit Game" in Game Settings to edit it.`
+                  `"${screen.label}" is a Game screen — enable "Edit Cartridge" in Game Settings to edit it.`
                 );
               }}
               className="cursor-not-allowed touch-none"
               opacity={0.78}
             >
               <title>
-                {screen.label} (Game Screen — enable Edit Game in Game Settings to edit)
+                {screen.label} (Game Screen — enable Edit Cartridge in Game Settings to edit)
               </title>
               <rect
                 x={0}
@@ -1118,7 +1118,7 @@ export const UiFlowViewport: React.FC<UiFlowViewportProps> = ({
                 id: {screen.id}
               </text>
               <text x={9} y={55} fill="#64748b" fontSize={8}>
-                Game screen (Edit Game off)
+                Game screen (Edit Cartridge off)
               </text>
               <circle
                 cx={0}

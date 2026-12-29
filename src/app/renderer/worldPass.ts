@@ -943,21 +943,47 @@ export function renderGame(
         let hOpacity = 1;
         let hExtraY = 0;
 
+        const heroAnimCandidates =
+          h.attackAnimTimer > 0
+            ? [
+                `hero_${h.heroId}_${h.team}_1`,
+                `hero_${h.heroId}_blue_1`,
+                `${h.heroId}_attack`,
+                `${h.heroId}_atk1`,
+                `${h.heroId}_idle`,
+                h.heroId,
+              ]
+            : isMoving
+              ? [
+                  `hero_${h.heroId}_${h.team}_1`,
+                  `hero_${h.heroId}_blue_1`,
+                  `${h.heroId}_move`,
+                  `${h.heroId}_walk`,
+                  `${h.heroId}_idle`,
+                  h.heroId,
+                ]
+              : [
+                  `hero_${h.heroId}_${h.team}_1`,
+                  `hero_${h.heroId}_blue_1`,
+                  `${h.heroId}_idle`,
+                  h.heroId,
+                ];
         const customHeroAnim =
           h.attackAnimTimer > 0
-            ? findUnitFrameAnimation(
-                [`hero_${h.heroId}_${h.team}_1`, `hero_${h.heroId}_blue_1`, h.heroId],
-                'attack'
-              )
+            ? findUnitFrameAnimation(heroAnimCandidates, 'attack')
             : isMoving
-              ? findUnitFrameAnimation(
-                  [`hero_${h.heroId}_${h.team}_1`, `hero_${h.heroId}_blue_1`, h.heroId],
-                  'move'
-                )
-              : findUnitFrameAnimation(
-                  [`hero_${h.heroId}_${h.team}_1`, `hero_${h.heroId}_blue_1`, h.heroId],
-                  'idle'
-                );
+              ? findUnitFrameAnimation(heroAnimCandidates, 'move')
+              : findUnitFrameAnimation(heroAnimCandidates, 'idle');
+
+        const heroFallbackKey =
+          [
+            `hero_${h.heroId}_${h.team}_1`,
+            `hero_${h.heroId}_blue_1`,
+            isMoving ? `${h.heroId}_move` : `${h.heroId}_idle`,
+            `${h.heroId}_idle`,
+            h.heroId,
+            `${h.heroId}_portrait`,
+          ].find((k) => Boolean(getSpriteCanvas(k))) || `hero_${h.heroId}_${h.team}_1`;
 
         if (customHeroAnim) {
           const t =
@@ -966,11 +992,7 @@ export function renderGame(
               : isMoving
                 ? h.walkAnimTimer
                 : h.idleAnimTimer;
-          const pose = evaluateFrameAnimationPose(
-            customHeroAnim,
-            t,
-            `hero_${h.heroId}_${h.team}_1`
-          );
+          const pose = evaluateFrameAnimationPose(customHeroAnim, t, heroFallbackKey);
           if (pose.spriteKey) {
             customHeroSpriteKey =
               h.team === 'red' ? pose.spriteKey.replace('_blue_', '_red_') : pose.spriteKey;
@@ -1057,7 +1079,10 @@ export function renderGame(
 
         const baseHeroKey = `hero_${h.heroId}_${h.team}_1`;
         const spriteKey = customHeroSpriteKey || `hero_${h.heroId}_${h.team}${frameSuffix}`;
-        const sprite = getSpriteCanvas(spriteKey) || getSpriteCanvas(baseHeroKey);
+        const sprite =
+          getSpriteCanvas(spriteKey) ||
+          getSpriteCanvas(baseHeroKey) ||
+          getSpriteCanvas(heroFallbackKey);
         if (sprite) {
           ctx.save();
           ctx.globalAlpha = hOpacity;

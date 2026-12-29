@@ -778,9 +778,9 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
                       className="rpg-checkbox mt-0.5"
                     />
                     <span className="flex flex-col gap-0.5">
-                      <span>Edit Game</span>
-                      <span className="text-[8px] text-[#b7ab9a] font-normal">
-                        Show core game scripts, game shell UI screens/links, and the Game sprite collection across Editor modes.
+                      <span>Edit Cartridge</span>
+                      <span className="text-[8px] text-[#f4b16f] font-normal whitespace-nowrap">
+                        Warning: Editing core cartridge scripts, shell UI, or shared sprites can freeze the UI.
                       </span>
                     </span>
                   </label>

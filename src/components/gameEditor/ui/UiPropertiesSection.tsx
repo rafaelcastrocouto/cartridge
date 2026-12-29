@@ -195,7 +195,7 @@ export const UiPropertiesSection: React.FC<UiPropertiesSectionProps> = ({
           {isElLocked && (
             <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-[#2d1f0d] border border-[#b45309]/70 text-[#fcd34d] text-[8.5px]">
               <Lock size={10} className="shrink-0" />
-              <span>Locked while Edit Game is off — enable Edit Game in Game Settings to edit.</span>
+              <span>Locked while Edit Cartridge is off — enable Edit Cartridge in Game Settings to edit.</span>
             </div>
           )}
 
@@ -605,7 +605,7 @@ export const UiPropertiesSection: React.FC<UiPropertiesSectionProps> = ({
               disabled={originLocked}
               title={
                 originLocked
-                  ? 'From Screen is locked for Choose Game (game_load) and Resume/Main Menu buttons while Edit Game is off'
+                  ? 'From Screen is locked for Choose Game (game_load) and Resume/Main Menu buttons while Edit Cartridge is off'
                   : 'Select source screen'
               }
               onChange={(e) => {
@@ -638,7 +638,7 @@ export const UiPropertiesSection: React.FC<UiPropertiesSectionProps> = ({
             </select>
             {originLocked && (
               <span className="text-[7.5px] text-[#f59e0b]">
-                Locked while Edit Game is off
+                Locked while Edit Cartridge is off
               </span>
             )}
           </div>
@@ -693,7 +693,7 @@ export const UiPropertiesSection: React.FC<UiPropertiesSectionProps> = ({
               disabled={destinationLocked}
               title={
                 destinationLocked
-                  ? 'To Screen is locked for Resume Match, Main Menu, and Game-screen links while Edit Game is off'
+                  ? 'To Screen is locked for Resume Match, Main Menu, and Game-screen links while Edit Cartridge is off'
                   : 'Select destination screen'
               }
               onChange={(e) => {
@@ -726,7 +726,7 @@ export const UiPropertiesSection: React.FC<UiPropertiesSectionProps> = ({
             </select>
             {destinationLocked && (
               <span className="text-[7.5px] text-[#f59e0b]">
-                Locked while Edit Game is off
+                Locked while Edit Cartridge is off
               </span>
             )}
           </div>
@@ -861,7 +861,7 @@ export const UiPropertiesSection: React.FC<UiPropertiesSectionProps> = ({
             }}
             title={
               deleteLocked
-                ? 'Game boundary link cannot be deleted while Edit Game is off (uncheck On to disable)'
+                ? 'Game boundary link cannot be deleted while Edit Cartridge is off (uncheck On to disable)'
                 : 'Delete connection'
             }
             className="rpg-btn px-2 py-1 text-[9px] inline-flex items-center gap-1 text-[#fca5a5] disabled:opacity-45 disabled:cursor-not-allowed"

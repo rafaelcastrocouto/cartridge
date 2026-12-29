@@ -75,7 +75,7 @@ export const UiDomTreePanel: React.FC<UiDomTreePanelProps> = ({
             <div className="flex items-center gap-1 min-w-0">
               {isLocked ? (
                 <span
-                  title="Locked while Edit Game is off"
+                  title="Locked while Edit Cartridge is off"
                   className="p-0.5 text-[#f59e0b] shrink-0"
                 >
                   <Lock size={10} />
