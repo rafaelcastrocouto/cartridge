@@ -236,6 +236,9 @@ export interface MinionEntity {
   attackAngle: number;
   walkAnimTimer: number;
   idleAnimTimer: number;
+  frameAnimId?: string;
+  frameAnimTimer?: number;
+  frameAnimLoop?: boolean;
   attackRange: number;
   sightRange: number;
   moveSpeed: number;

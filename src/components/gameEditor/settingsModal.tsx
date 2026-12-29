@@ -850,20 +850,28 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 <div className="rpg-well p-2.5 flex flex-col gap-2.5">
-                  <label className="flex flex-col gap-1 text-[9px] text-[#d4c3a2]">
-                    <span>Camera Mode</span>
-                    <select
-                      value={settings.cameraMode}
-                      onChange={(e) =>
-                        updateSetting('cameraMode', e.target.value as CameraMode)
-                      }
-                      className="rpg-well px-2 py-1.5 text-[10px] text-[#ffe9b3]"
-                    >
-                      <option value="moba">MOBA Look Pan (cursor/touch look offset)</option>
-                      <option value="follow">Locked Top-Down Follow</option>
-                      <option value="side_scroller">2D Side-Scroller Lead Camera</option>
-                    </select>
-                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px] gap-2">
+                    <label className="flex flex-col gap-1 text-[9px] text-[#d4c3a2]">
+                      <span>Camera Mode</span>
+                      <select
+                        value={settings.cameraMode}
+                        onChange={(e) =>
+                          updateSetting('cameraMode', e.target.value as CameraMode)
+                        }
+                        className="rpg-well px-2 py-1.5 text-[10px] text-[#ffe9b3]"
+                      >
+                        <option value="moba">MOBA Look Pan (cursor/touch look offset)</option>
+                        <option value="follow">Locked Top-Down Follow</option>
+                        <option value="side_scroller">2D Side-Scroller Lead Camera</option>
+                      </select>
+                    </label>
+                    {numInput(
+                      'Camera Zoom Level',
+                      settings.cameraZoom,
+                      (v) => updateSetting('cameraZoom', v),
+                      { min: 0.25, max: 4, step: 0.05 }
+                    )}
+                  </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <label className="flex items-center gap-2 text-[9px] text-[#ffe9b3]">

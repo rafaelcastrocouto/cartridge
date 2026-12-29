@@ -544,6 +544,30 @@ export class ParticlePool {
     }
   }
 
+  spawnEmitterBurst(
+    x: number,
+    y: number,
+    overrides: Partial<ParticleEmitterConfig>,
+    count?: number
+  ): void {
+    const config = normalizeParticleEmitterConfig({
+      ...DEFAULT_PARTICLE_EMITTER,
+      enabled: true,
+      mode: 'burst',
+      spriteKey: overrides.spriteKey ?? '',
+      ...overrides,
+    });
+    const resolvedSpriteKey =
+      typeof overrides.spriteKey === 'string' ? overrides.spriteKey.trim() : undefined;
+    const total = Math.max(0, Math.min(this.capacity, Math.round(count ?? config.burstCount)));
+    const geometry: EmissionGeometry = { origin: { x, y } };
+    for (let i = 0; i < total; i++) {
+      const slot = this.acquire();
+      writeParticleFromEmitter(slot, config, geometry);
+      slot.spriteKey = resolvedSpriteKey || undefined;
+    }
+  }
+
   advance(dt: number, wobble = false): void {
     let i = 0;
     while (i < this.activeCount) {

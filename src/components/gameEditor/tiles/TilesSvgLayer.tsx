@@ -157,14 +157,14 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
 
   const terrainCharAt = useMemo(() => {
     const painted = snapshot.paintedTiles;
-    const terrainRows = baseData.terrain;
+    const terrainRows = activeTerrain;
     return (col: number, row: number): 'g' | 'l' => {
       if (col < 0 || row < 0 || col >= worldTilesX || row >= worldTilesY) return 'g';
       const override = painted[`${col},${row}`];
       if (override) return override.startsWith('stone') && !laneDeleted ? 'l' : 'g';
       return !laneDeleted && terrainRows[row]?.[col] === 'l' ? 'l' : 'g';
     };
-  }, [baseData.terrain, snapshot.paintedTiles, worldTilesX, worldTilesY, laneDeleted]);
+  }, [activeTerrain, snapshot.paintedTiles, worldTilesX, worldTilesY, laneDeleted]);
 
   const grassEdgeTiles = useMemo(() => {
     if (!layersVisible.terrain || !grassAutoSet) return [];
@@ -300,7 +300,7 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
     if (!layersVisible.terrain) return [];
     const list: Array<{ col: number; row: number; url: string; key: string }> = [];
     for (let r = 0; r < worldTilesY; r++) {
-      const rowStr = baseData.terrain[r];
+      const rowStr = activeTerrain[r];
       if (!rowStr) continue;
       for (let c = 0; c < worldTilesX; c++) {
         if (snapshot.paintedTiles[`${c},${r}`]) continue;
@@ -327,7 +327,7 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
     return list;
   }, [
     layersVisible.terrain,
-    baseData.terrain,
+    activeTerrain,
     legendByChar,
     snapshot.paintedTiles,
     tileSpriteUrls,
@@ -426,8 +426,9 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
     const se = gridCornerToScreen(worldTilesX, 0, projBounds, projection);
     const leftSlabPoints = `${sw.x},${sw.y} ${s.x},${s.y} ${s.x},${s.y + slabH} ${sw.x},${sw.y + slabH}`;
     const rightSlabPoints = `${s.x},${s.y} ${se.x},${se.y} ${se.x},${se.y + slabH} ${s.x},${s.y + slabH}`;
-    const spriteW = projBounds.tileW * 1.05;
-    const spriteH = projBounds.tileH * 1.24;
+    const spriteW = projBounds.tileW * 1.04;
+    const spriteH = projBounds.tileH * 1.2;
+    const spriteTopOffset = projBounds.tileH * 0.5;
 
     return (
       <>
@@ -439,8 +440,15 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
         {layersVisible.terrain && (
           <g>
             {/* Floating island slab sides */}
-            <polygon points={leftSlabPoints} fill="#b47e54" stroke="#5b3d28" strokeWidth={1.5} />
-            <polygon points={rightSlabPoints} fill="#8a5c3a" stroke="#5b3d28" strokeWidth={1.5} />
+            <polygon points={leftSlabPoints} fill="#8b5c4a" stroke="#5b3d28" strokeWidth={1.5} />
+            <polygon points={rightSlabPoints} fill="#653e34" stroke="#5b3d28" strokeWidth={1.5} />
+            <polyline
+              points={`${sw.x},${sw.y} ${s.x},${s.y} ${se.x},${se.y}`}
+              fill="none"
+              stroke="#3f994a"
+              strokeWidth={Math.max(3, Math.round(projBounds.tileH * 0.1))}
+              strokeLinejoin="round"
+            />
             {/* Painter's order isometric 2:1 tiles */}
             {Array.from({ length: worldTilesY }, (_, r) =>
               Array.from({ length: worldTilesX }, (__, c) => {
@@ -452,7 +460,7 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
                       key={`iso-${key}`}
                       href={url}
                       x={center.x - spriteW / 2}
-                      y={center.y - projBounds.tileH * 0.56}
+                      y={center.y - spriteTopOffset}
                       width={spriteW}
                       height={spriteH}
                       preserveAspectRatio="none"
@@ -481,7 +489,7 @@ export const TilesSvgLayer: React.FC<TilesSvgLayerProps> = ({
                   key={`${layer.id}-${key}`}
                   href={url}
                   x={center.x - spriteW / 2}
-                  y={center.y - projBounds.tileH * 0.56}
+                  y={center.y - spriteTopOffset}
                   width={spriteW}
                   height={spriteH}
                   preserveAspectRatio="none"

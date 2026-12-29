@@ -2,9 +2,26 @@
 // so desktop, ultrawide, and mobile viewports see roughly equal tactical battlefield area.
 const REFERENCE_VIEW_AREA = 1280 * 720;
 
-export function getGameScale(viewW: number, viewH: number) {
+const MIN_CAMERA_ZOOM = 0.25;
+const MAX_CAMERA_ZOOM = 4.0;
+let activeCameraZoom = 1.0;
+
+export function clampCameraZoom(zoom: unknown): number {
+  if (typeof zoom !== 'number' || !Number.isFinite(zoom)) return 1.0;
+  return Math.round(Math.max(MIN_CAMERA_ZOOM, Math.min(MAX_CAMERA_ZOOM, zoom)) * 100) / 100;
+}
+
+export function setActiveCameraZoom(zoom: number): void {
+  activeCameraZoom = clampCameraZoom(zoom);
+}
+
+export function getActiveCameraZoom(): number {
+  return activeCameraZoom;
+}
+
+export function getGameScale(viewW: number, viewH: number, cameraZoom: number = activeCameraZoom) {
   const viewArea = Math.max(1, viewW) * Math.max(1, viewH);
-  return Math.sqrt(viewArea / REFERENCE_VIEW_AREA);
+  return Math.sqrt(viewArea / REFERENCE_VIEW_AREA) * clampCameraZoom(cameraZoom);
 }
 
 /** Converts screen-space pointer coordinates into world coordinates centered around (camX, camY). */

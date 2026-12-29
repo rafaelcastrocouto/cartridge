@@ -1118,6 +1118,16 @@ export class Engine implements EngineInternals {
     this.particlePool.spawnBurst(x, y, color, count);
   }
 
+  spawnParticleBurst(
+    x: number,
+    y: number,
+    overrides: Partial<import('../particles').ParticleEmitterConfig>,
+    count?: number
+  ) {
+    if (getCachedOptionsPrefs().particlesEnabled === false) return;
+    this.particlePool.spawnEmitterBurst(x, y, overrides, count);
+  }
+
   addFloatingText(x: number, y: number, text: string, color: string, scale = 1) {
     this.floatingTexts.push({ x, y, text, color, life: 1.1, maxLife: 1.1, scale });
   }

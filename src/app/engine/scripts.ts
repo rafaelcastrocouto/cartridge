@@ -341,6 +341,7 @@ export interface GameScriptApi {
   assignMinionLanePath: EngineInternals['assignMinionLanePath'];
   resolveNearestLane: EngineInternals['resolveNearestLane'];
   spawnBurst: EngineInternals['spawnBurst'];
+  spawnParticleBurst: EngineInternals['spawnParticleBurst'];
   addFloatingText: EngineInternals['addFloatingText'];
   addKillFeed: EngineInternals['addKillFeed'];
   endMatch: EngineInternals['endMatch'];
@@ -451,6 +452,8 @@ function buildScriptApi(engine: EngineInternals): GameScriptApi {
       engine.assignMinionLanePath(m, preferredPathId, preferredPointIndex),
     resolveNearestLane: (x, y) => engine.resolveNearestLane(x, y),
     spawnBurst: (x, y, color, count) => engine.spawnBurst(x, y, color, count),
+    spawnParticleBurst: (x, y, overrides, count) =>
+      engine.spawnParticleBurst(x, y, overrides, count),
     addFloatingText: (x, y, text, color, scale) => engine.addFloatingText(x, y, text, color, scale),
     addKillFeed: (text) => engine.addKillFeed(text),
     endMatch: (title, reason) => engine.endMatch(title, reason),

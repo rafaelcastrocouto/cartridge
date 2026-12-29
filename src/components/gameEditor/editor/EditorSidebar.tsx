@@ -299,6 +299,7 @@ interface EditorSidebarProps {
   onRenameTileMap?: (mapId: string, name: string) => void;
   onDeleteTileMap?: (mapId: string) => void;
   onChangeTileMapProjection?: (projection: TileMapProjection) => void;
+  onChangeTileMapWallRows?: (wallRows: number) => void;
   onTogglePathVisibility: (pathId: string) => void;
   onRenamePath: (pathId: string, name: string) => void;
   onCreatePath: () => void;
@@ -506,6 +507,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   onRenameTileMap,
   onDeleteTileMap,
   onChangeTileMapProjection,
+  onChangeTileMapWallRows,
   snapshot,
   worldCellSize,
   worldWidth,
@@ -1378,7 +1380,10 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             autotileSets={autotileSets}
             activeMapName={activeTileMap?.name}
             activeMapProjection={activeTileMap?.projection}
+            activeMapWallRows={activeTileMap?.wallRows ?? 2}
+            maxMapWallRows={activeTileMap?.tilesY ?? 12}
             onChangeMapProjection={onChangeTileMapProjection}
+            onChangeMapWallRows={onChangeTileMapWallRows}
             onRenameLayer={onRenameTileLayer}
             onUpdateTerrainSettings={onUpdateTerrainSettings}
           />

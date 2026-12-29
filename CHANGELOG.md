@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
+### Added
+- Configurable **Camera Zoom Level** (`0.25`–`4.0`, step `0.05`) in Game Settings, applied across rendering, minimap bounds, camera panning, and pointer conversion, with Tower Defense set to `1.25`.
+- **Wall rows** control for Dimetric 3/4 tile maps in the editor.
+- **Ivory King Fall** and **Ebony King Fall** checkmate frame animations and capture bursts in Chess, with named `frameAnimId` playback support for scripted minion animations.
+- Reusable `spawnParticleBurst` engine/script helper powering multi-layer rubble, fire/soulfire, shockwave, and smoke building destruction effects in MOBA and RTS.
+
+### Changed
+- Placed `<meta name="app-version">` directly beneath `<title>` in `src/vite_template.html` so it sits at the top of `<head>` in the generated root `index.html`.
+- Standardized Sunny Life (`life-sim`) with explicit **Isometric 2:1** tile map projection metadata and inferred projection support for isometric tile legends.
+- Updated editor copy from **Edit Game** to **Edit Cartridge**, stopped saving `customSprites` in game JSON (baking edited sprites directly into the sprite atlas), and pruned unused sprites across built-in atlases.
+
+### Fixed
+- Improved editor tile projection rendering with aligned 2:1 isometric sprites, floating island slab overhang rims, projected mirror-symmetry guides, and `activeTerrain`-aware orthogonal rendering.
+- Integrated Chess piece idle and end-game frame animations during gameplay by ticking `idleAnimTimer`, `frameAnimTimer`, and particles inside Chess's custom update loop.
+- Fixed Empty Starter transparent hero rendering, chess piece atlas framing, and **Back to Editor** navigation from pause and game-over screens across all games.
+
 ## [0.1.1] - 2026-12-27
 
 ### Added

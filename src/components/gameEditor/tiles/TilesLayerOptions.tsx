@@ -13,7 +13,10 @@ interface TilesLayerOptionsProps {
   autotileSets: AutotileSetDef[];
   activeMapName?: string;
   activeMapProjection?: TileMapProjection;
+  activeMapWallRows?: number;
+  maxMapWallRows?: number;
   onChangeMapProjection?: (projection: TileMapProjection) => void;
+  onChangeMapWallRows?: (wallRows: number) => void;
   onRenameLayer: (layerId: string, name: string) => void;
   onUpdateTerrainSettings: (
     layerId: string,
@@ -28,7 +31,10 @@ export const TilesLayerOptions: React.FC<TilesLayerOptionsProps> = ({
   autotileSets,
   activeMapName,
   activeMapProjection = 'orthogonal',
+  activeMapWallRows = 2,
+  maxMapWallRows = 12,
   onChangeMapProjection,
+  onChangeMapWallRows,
   onRenameLayer,
   onUpdateTerrainSettings,
 }) => (
@@ -56,6 +62,26 @@ export const TilesLayerOptions: React.FC<TilesLayerOptionsProps> = ({
             </button>
           ))}
         </div>
+        {activeMapProjection === 'dimetric_3_4' && onChangeMapWallRows && (
+          <label className="flex items-center justify-between gap-1.5 text-[8px] text-[#d4c3a2] pt-0.5">
+            <span>Wall rows (3/4)</span>
+            <input
+              type="number"
+              min={0}
+              max={maxMapWallRows}
+              step={1}
+              value={activeMapWallRows}
+              onChange={(e) => {
+                const parsed = Math.floor(Number(e.target.value));
+                if (Number.isFinite(parsed)) {
+                  onChangeMapWallRows(Math.max(0, Math.min(maxMapWallRows, parsed)));
+                }
+              }}
+              aria-label="Dimetric wall rows"
+              className="rpg-well w-16 px-1.5 py-0.5 text-[8px] text-[#ffe9b3] font-rpg-num"
+            />
+          </label>
+        )}
       </div>
     )}
     <label className="text-[8px] text-[#d4c3a2] flex items-center justify-between gap-1.5">

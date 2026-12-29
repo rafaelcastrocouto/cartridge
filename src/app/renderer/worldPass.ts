@@ -53,6 +53,12 @@ function findUnitFrameAnimation(
   return null;
 }
 
+function findFrameAnimationById(animId: string): FrameAnimation | null {
+  const anims = GAME_DATA.frameAnimations?.animations;
+  if (!anims || anims.length === 0) return null;
+  return anims.find((a) => a.id === animId) ?? null;
+}
+
 let cachedLegendSig = '';
 let cachedTerrainByChar = new Map<string, (typeof GAME_DATA.terrainLegend)[number]>();
 
@@ -815,18 +821,25 @@ export function renderGame(
         let mRotRad = 0;
         let mOpacity = 1;
         let mExtraY = 0;
+        const forcedMinionAnim = m.frameAnimId ? findFrameAnimationById(m.frameAnimId) : null;
         const customMinionAnim =
-          m.attackAnimTimer > 0
+          forcedMinionAnim ??
+          (m.attackAnimTimer > 0
             ? findUnitFrameAnimation([baseMinionKey, `minion_${m.kind}_blue`], 'attack')
             : m.path.length === 0
               ? findUnitFrameAnimation([baseMinionKey, `minion_${m.kind}_blue`], 'idle')
-              : null;
+              : null);
 
         if (customMinionAnim) {
-          const t =
-            m.attackAnimTimer > 0
+          const rawT = forcedMinionAnim
+            ? m.frameAnimTimer ?? 0
+            : m.attackAnimTimer > 0
               ? Math.max(0, 1 - m.attackAnimTimer / 0.28) * customMinionAnim.duration
               : m.idleAnimTimer;
+          const t =
+            forcedMinionAnim && (m.frameAnimLoop === false || customMinionAnim.loopMode === 'none')
+              ? Math.max(0, Math.min(customMinionAnim.duration, rawT))
+              : rawT;
           const pose = evaluateFrameAnimationPose(customMinionAnim, t, baseMinionKey);
           if (pose.spriteKey) {
             minionKey = m.team === 'red' ? pose.spriteKey.replace('_blue', '_red') : pose.spriteKey;

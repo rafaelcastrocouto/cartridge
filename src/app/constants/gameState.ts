@@ -12,6 +12,7 @@ import rawRtsGameData from '../../../games/rts/rts.json';
 import rawTdGameData from '../../../games/td/td.json';
 import rawTetroGameData from '../../../games/tetro/tetro.json';
 import type { SpriteCollectionManifest } from '../atlas';
+import { clampCameraZoom, setActiveCameraZoom } from '../camera';
 import {
   actionRulesRequireRegionCheck,
   actionRulesRequireRegionTriggerCheck,
@@ -39,6 +40,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   goldMineBonusGold: 0,
   goldMineBonusXp: 0,
   cameraMode: 'follow',
+  cameraZoom: 1.0,
   mirrorAxis: 'diagonal_point',
   allowMouseMove: true,
   allowWasdMove: true,
@@ -105,6 +107,10 @@ export function getGameSettings(gameData: Pick<GameData, 'settings'> = GAME_DATA
       raw.cameraMode === 'moba' || raw.cameraMode === 'follow' || raw.cameraMode === 'side_scroller'
         ? raw.cameraMode
         : DEFAULT_SETTINGS.cameraMode,
+    cameraZoom:
+      typeof raw.cameraZoom === 'number' && Number.isFinite(raw.cameraZoom)
+        ? clampCameraZoom(raw.cameraZoom)
+        : DEFAULT_SETTINGS.cameraZoom,
     mirrorAxis:
       raw.mirrorAxis === 'diagonal_tl_br' ||
       raw.mirrorAxis === 'diagonal_tr_bl' ||
@@ -264,6 +270,7 @@ syncPlayerConfigsFromGameData(GAME_DATA);
 syncShopItemsFromGameData(GAME_DATA);
 
 const INITIAL_SETTINGS = getGameSettings(GAME_DATA);
+setActiveCameraZoom(INITIAL_SETTINGS.cameraZoom);
 export let CELL_SIZE = GAME_DATA.world.cellSize;
 export let GAME_SPEED_MULTIPLIER = INITIAL_SETTINGS.gameSpeedMultiplier;
 export let WORLD_TILES_X = GAME_DATA.world.tilesX;
@@ -332,6 +339,7 @@ export function applyGameData(next: GameData): void {
   GRID_COLS = WORLD_TILES_X;
   GRID_ROWS = WORLD_TILES_Y;
   GAME_SPEED_MULTIPLIER = nextSettings.gameSpeedMultiplier;
+  setActiveCameraZoom(nextSettings.cameraZoom);
   SHOP_INTERACT_RANGE =
     next.buildings?.forges?.blue?.shopInteractRange ??
     next.buildings?.fountains?.blue?.shopInteractRange ??

@@ -24,7 +24,7 @@ import type {
   Zone,
 } from '../types';
 import type { JumpPointFinder, VectorFlowField } from '../pathfinding';
-import type { ParticlePool } from '../particles';
+import type { ParticleEmitterConfig, ParticlePool } from '../particles';
 import type { ScriptRuntime } from './scripts';
 
 export interface ActionTriggerContext {
@@ -119,6 +119,12 @@ export interface EngineInternals {
   addFloatingText(x: number, y: number, text: string, color: string, scale?: number): void;
   addKillFeed(text: string): void;
   spawnBurst(x: number, y: number, color: string, count: number): void;
+  spawnParticleBurst(
+    x: number,
+    y: number,
+    overrides: Partial<ParticleEmitterConfig>,
+    count?: number
+  ): void;
   endMatch(title: string, reason: string): void;
   isEntityVisibleToPlayer(e: CombatEntity): boolean;
   isWorldPosVisibleToPlayer(wx: number, wy: number): boolean;

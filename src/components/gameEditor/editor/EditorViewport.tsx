@@ -1561,20 +1561,32 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                   )}
 
                   {mirrorSymmetry &&
-                    getMirrorGuideLines(worldWidth, worldHeight, mirrorAxis).map((line, idx) => (
-                      <line
-                        key={`mirror-guide-${idx}`}
-                        x1={line.x1}
-                        y1={line.y1}
-                        x2={line.x2}
-                        y2={line.y2}
-                        stroke="#38bdf8"
-                        strokeWidth={6}
-                        strokeDasharray="24 16"
-                        opacity={0.75}
-                        pointerEvents="none"
-                      />
-                    ))}
+                    getMirrorGuideLines(
+                      projBounds ? pTilesX : worldWidth,
+                      projBounds ? pTilesY : worldHeight,
+                      mirrorAxis
+                    ).map((line, idx) => {
+                      const a = projBounds
+                        ? gridCornerToScreen(line.x1, line.y1, projBounds, tileProjection)
+                        : { x: line.x1, y: line.y1 };
+                      const b = projBounds
+                        ? gridCornerToScreen(line.x2, line.y2, projBounds, tileProjection)
+                        : { x: line.x2, y: line.y2 };
+                      return (
+                        <line
+                          key={`mirror-guide-${idx}`}
+                          x1={a.x}
+                          y1={a.y}
+                          x2={b.x}
+                          y2={b.y}
+                          stroke="#38bdf8"
+                          strokeWidth={projBounds ? 3 : 6}
+                          strokeDasharray={projBounds ? '12 8' : '24 16'}
+                          opacity={0.75}
+                          pointerEvents="none"
+                        />
+                      );
+                    })}
 
                   {!isProjectedTilesView && (
                   <ObjectsSvgLayer

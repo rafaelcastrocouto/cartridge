@@ -24,10 +24,35 @@ export function cloneGameTileMap(tileMap: GameTileMap): GameTileMap {
   };
 }
 
+function inferTileMapProjection(gameData: GameData): TileMapProjection {
+  if (
+    gameData.world?.projection === 'isometric_2_1' ||
+    gameData.world?.projection === 'dimetric_3_4' ||
+    gameData.world?.projection === 'orthogonal'
+  ) {
+    return gameData.world.projection;
+  }
+  const legend = gameData.terrainLegend;
+  if (Array.isArray(legend) && legend.length > 0) {
+    const isoCount = legend.filter((entry) =>
+      typeof entry.id === 'string' && entry.id.startsWith('iso_')
+    ).length;
+    if (isoCount >= Math.ceil(legend.length * 0.6)) {
+      return 'isometric_2_1';
+    }
+  }
+  return 'orthogonal';
+}
+
 export function synthesizeSingleTileMap(gameData: GameData): GameTileMap {
   const cellSize = gameData.world?.cellSize || 48;
   const tilesX = gameData.world?.tilesX || Math.max(1, gameData.terrain[0]?.length || 16);
   const tilesY = gameData.world?.tilesY || Math.max(1, gameData.terrain.length || 12);
+  const projection = inferTileMapProjection(gameData);
+  const wallRows =
+    projection === 'dimetric_3_4'
+      ? Math.max(0, Math.min(tilesY, Math.floor(gameData.world?.wallRows ?? 2)))
+      : undefined;
   const terrain =
     gameData.terrain && gameData.terrain.length > 0
       ? [...gameData.terrain]
@@ -35,10 +60,11 @@ export function synthesizeSingleTileMap(gameData: GameData): GameTileMap {
   return {
     id: 'main',
     name: gameData.name ? `${gameData.name}` : 'Main Map',
-    projection: 'orthogonal',
+    projection,
     cellSize,
     tilesX,
     tilesY,
+    ...(wallRows !== undefined ? { wallRows } : {}),
     terrain,
     terrainLegend: gameData.terrainLegend.map((entry) => ({
       ...entry,
@@ -129,6 +155,10 @@ export function applyActiveTileMapToMapData(gameData: GameData, activeMap: GameT
       cellSize: activeMap.cellSize,
       tilesX: activeMap.tilesX,
       tilesY: activeMap.tilesY,
+      projection: activeMap.projection,
+      ...(activeMap.projection === 'dimetric_3_4'
+        ? { wallRows: activeMap.wallRows ?? 2 }
+        : { wallRows: undefined }),
     },
     terrain: [...activeMap.terrain],
     terrainLegend: activeMap.terrainLegend.map((entry) => ({
@@ -156,6 +186,10 @@ export function syncPrimaryMapFields(
       cellSize: primary.cellSize,
       tilesX: primary.tilesX,
       tilesY: primary.tilesY,
+      projection: primary.projection,
+      ...(primary.projection === 'dimetric_3_4'
+        ? { wallRows: primary.wallRows ?? 2 }
+        : { wallRows: undefined }),
     },
     terrain: [...primary.terrain],
     terrainLegend: primary.terrainLegend.map((entry) => ({

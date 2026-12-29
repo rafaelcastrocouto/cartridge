@@ -1739,6 +1739,18 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setStatusMessage(`Set "${activeTileMap.name}" projection to ${projection}.`);
   };
 
+  const handleChangeTileMapWallRows = (wallRows: number) => {
+    if (!activeTileMap) return;
+    const clamped = Math.max(0, Math.min(activeTileMap.tilesY, Math.floor(wallRows)));
+    if ((activeTileMap.wallRows ?? 0) === clamped) return;
+    const flushed = flushCurrentTileEdits(tileMaps);
+    const nextMaps = flushed.map((m) =>
+      m.id === activeTileMapId ? { ...m, wallRows: clamped } : m
+    );
+    commitTileMapsUpdate(nextMaps, activeTileMapId, true);
+    setStatusMessage(`Set "${activeTileMap.name}" wall rows to ${clamped}.`);
+  };
+
   const canvasActions = useGameCanvasActions({
     baseData,
     activeTileMap,
@@ -5649,6 +5661,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             onRenameTileMap={handleRenameTileMap}
             onDeleteTileMap={handleDeleteTileMap}
             onChangeTileMapProjection={handleChangeTileMapProjection}
+            onChangeTileMapWallRows={handleChangeTileMapWallRows}
             snapshot={snapshot}
             worldCellSize={worldCellSize}
             worldWidth={worldWidth}

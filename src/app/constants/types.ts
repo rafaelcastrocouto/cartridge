@@ -112,6 +112,7 @@ export interface GameSettings {
   goldMineBonusGold: number;
   goldMineBonusXp: number;
   cameraMode: CameraMode;
+  cameraZoom: number;
   mirrorAxis: MirrorAxis;
   allowMouseMove: boolean;
   allowWasdMove: boolean;
@@ -450,7 +451,13 @@ export interface GameData {
   name: string;
   description: string;
   thumbSprite?: string;
-  world: { cellSize: number; tilesX: number; tilesY: number };
+  world: {
+    cellSize: number;
+    tilesX: number;
+    tilesY: number;
+    projection?: TileMapProjection;
+    wallRows?: number;
+  };
   maps?: GameTileMap[];
   activeMapId?: string;
   pathfinding: {
