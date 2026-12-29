@@ -32,10 +32,11 @@ import {
   syncClosedRegionFlags,
 } from '../../app/constants';
 import { cloneFrameAnimationLibrary } from '../../app/frameAnimations';
+import { cloneGameHudBadgesConfig } from '../../app/hudBadges';
 import { cloneGameActionRules, ActionRule } from '../../app/gameActions';
 import { cloneGameScripts, packScriptsZipDataUrlSync } from '../../app/gameScriptsZip';
 import { cloneParticleEmitter, type ParticleEmitterConfig } from '../../app/particles';
-import { HeroId, Obstacle, ShopItem } from '../../app/types';
+import { CreepKind, GameHudBadgesConfig, HeroId, Obstacle, ShopItem } from '../../app/types';
 import { extractGameUiFlow, UiFlowGraph } from '../../app/uiFlow';
 import { exportSpriteCollectionSheetSync } from './paint/utils';
 
@@ -65,6 +66,7 @@ export type EditorMode =
   | 'actions'
   | 'sample'
   | 'midi'
+  | 'hudBadges'
   | 'ui'
   | 'script';
 export type EditorPanel = 'openGame' | 'saveGame' | 'gameSettings' | null;
@@ -321,38 +323,7 @@ export const PROP_ITEMS: PaletteItem[] = [
   { id: 'debrisStones', label: 'Pebbles', spriteKey: 'debrisStones', paletteKind: 'prop', unitTab: 'props', kindHint: 'Ground Prop', defaultRadius: 14, drawSize: 28, defaultSize: 22, defaultBlocksPathfinding: false, previewColor: '#9f9482' },
 ];
 
-export const UNIT_ITEMS: PaletteItem[] = [
-  // Buildings
-  { id: 'fountainblue', label: 'Blue Base', spriteKey: 'fountainblue', paletteKind: 'building', unitTab: 'buildings', team: 'blue', kindHint: 'Citadel Fountain', defaultRadius: 150, drawSize: 168, previewColor: '#4b88c9' },
-  { id: 'fountainred', label: 'Red Base', spriteKey: 'fountainred', paletteKind: 'building', unitTab: 'buildings', team: 'red', kindHint: 'Citadel Fountain', defaultRadius: 150, drawSize: 168, previewColor: '#c94b4b' },
-  { id: 'towerblue', label: 'Blue Tower', spriteKey: 'towerblue', paletteKind: 'building', unitTab: 'buildings', team: 'blue', kindHint: 'Lane Tower', defaultRadius: 32, drawSize: 120, previewColor: '#60a5fa' },
-  { id: 'towerred', label: 'Red Tower', spriteKey: 'towerred', paletteKind: 'building', unitTab: 'buildings', team: 'red', kindHint: 'Lane Tower', defaultRadius: 32, drawSize: 120, previewColor: '#f87171' },
-  { id: 'forgeblue', label: 'Blue Forge', spriteKey: 'forgeblue', paletteKind: 'building', unitTab: 'buildings', team: 'blue', kindHint: 'Item Forge', defaultRadius: 34, drawSize: 88, previewColor: '#93c5fd' },
-  { id: 'forgered', label: 'Red Forge', spriteKey: 'forgered', paletteKind: 'building', unitTab: 'buildings', team: 'red', kindHint: 'Item Forge', defaultRadius: 34, drawSize: 88, previewColor: '#fca5a5' },
-  { id: 'goldMine', label: 'Gold Mine', spriteKey: 'goldMine', paletteKind: 'building', unitTab: 'buildings', kindHint: 'Neutral Objective', defaultRadius: 36, drawSize: 102, previewColor: '#fbbf24' },
-  { id: 'buildingWatchtower', label: 'Watchtower', spriteKey: 'buildingWatchtower', paletteKind: 'building', unitTab: 'buildings', kindHint: 'Landmark Building', defaultRadius: 28, drawSize: 96, previewColor: '#b8945e' },
-
-  // Neutrals
-  { id: 'creep_wolf', label: 'Forest Wolf', spriteKey: 'creep_wolf', paletteKind: 'neutral', unitTab: 'neutrals', kindHint: 'Neutral Camp', defaultRadius: 22, drawSize: 64, previewColor: '#a3b478' },
-  { id: 'creep_snake', label: 'Grove Viper', spriteKey: 'creep_snake', paletteKind: 'neutral', unitTab: 'neutrals', kindHint: 'Neutral Camp', defaultRadius: 22, drawSize: 60, previewColor: '#84cc16' },
-  { id: 'creep_lion', label: 'Nemean Lion', spriteKey: 'creep_lion', paletteKind: 'neutral', unitTab: 'neutrals', kindHint: 'Neutral Boss', defaultRadius: 32, drawSize: 86, previewColor: '#f59e0b' },
-
-  // Heroes
-  { id: 'hero_heracles_blue_1', label: 'Heracles B', spriteKey: 'hero_heracles_blue_1', paletteKind: 'hero', unitTab: 'heroes', team: 'blue', kindHint: 'Blue Hero Spawn', defaultRadius: 24, drawSize: 86, previewColor: '#3b82f6' },
-  { id: 'hero_artemis_blue_1', label: 'Artemis B', spriteKey: 'hero_artemis_blue_1', paletteKind: 'hero', unitTab: 'heroes', team: 'blue', kindHint: 'Blue Hero Spawn', defaultRadius: 24, drawSize: 86, previewColor: '#3b82f6' },
-  { id: 'hero_hades_blue_1', label: 'Hades B', spriteKey: 'hero_hades_blue_1', paletteKind: 'hero', unitTab: 'heroes', team: 'blue', kindHint: 'Blue Hero Spawn', defaultRadius: 24, drawSize: 86, previewColor: '#3b82f6' },
-  { id: 'hero_dionysus_blue_1', label: 'Dionysus B', spriteKey: 'hero_dionysus_blue_1', paletteKind: 'hero', unitTab: 'heroes', team: 'blue', kindHint: 'Blue Hero Spawn', defaultRadius: 24, drawSize: 86, previewColor: '#3b82f6' },
-  { id: 'hero_heracles_red_1', label: 'Heracles R', spriteKey: 'hero_heracles_red_1', paletteKind: 'hero', unitTab: 'heroes', team: 'red', kindHint: 'Red Hero Spawn', defaultRadius: 24, drawSize: 86, previewColor: '#ef4444' },
-  { id: 'hero_artemis_red_1', label: 'Artemis R', spriteKey: 'hero_artemis_red_1', paletteKind: 'hero', unitTab: 'heroes', team: 'red', kindHint: 'Red Hero Spawn', defaultRadius: 24, drawSize: 86, previewColor: '#ef4444' },
-  { id: 'hero_hades_red_1', label: 'Hades R', spriteKey: 'hero_hades_red_1', paletteKind: 'hero', unitTab: 'heroes', team: 'red', kindHint: 'Red Hero Spawn', defaultRadius: 24, drawSize: 86, previewColor: '#ef4444' },
-  { id: 'hero_dionysus_red_1', label: 'Dionysus R', spriteKey: 'hero_dionysus_red_1', paletteKind: 'hero', unitTab: 'heroes', team: 'red', kindHint: 'Red Hero Spawn', defaultRadius: 24, drawSize: 86, previewColor: '#ef4444' },
-
-  // Minions
-  { id: 'minion_melee_blue', label: 'Blue Melee', spriteKey: 'minion_melee_blue', paletteKind: 'minion', unitTab: 'minions', team: 'blue', kindHint: 'Blue Lane Minion', defaultRadius: 16, drawSize: 54, previewColor: '#60a5fa' },
-  { id: 'minion_ranged_blue', label: 'Blue Ranged', spriteKey: 'minion_ranged_blue', paletteKind: 'minion', unitTab: 'minions', team: 'blue', kindHint: 'Blue Lane Minion', defaultRadius: 16, drawSize: 54, previewColor: '#60a5fa' },
-  { id: 'minion_melee_red', label: 'Red Melee', spriteKey: 'minion_melee_red', paletteKind: 'minion', unitTab: 'minions', team: 'red', kindHint: 'Red Lane Minion', defaultRadius: 16, drawSize: 54, previewColor: '#f87171' },
-  { id: 'minion_ranged_red', label: 'Red Ranged', spriteKey: 'minion_ranged_red', paletteKind: 'minion', unitTab: 'minions', team: 'red', kindHint: 'Red Lane Minion', defaultRadius: 16, drawSize: 54, previewColor: '#f87171' },
-];
+export const UNIT_ITEMS: PaletteItem[] = [];
 
 export const ALL_PALETTE_ITEMS: PaletteItem[] = [...TERRAIN_ITEMS, ...PROP_ITEMS, ...UNIT_ITEMS];
 export const TILE_MODE_ITEMS = TERRAIN_ITEMS
@@ -396,9 +367,31 @@ export function customUnitDefToPaletteItem(def: CustomUnitDef): PaletteItem {
 
 export function getDefaultUnitStats(item: PaletteItem): UnitStats {
   if (item.paletteKind === 'hero') {
-    const heroMatch = /^hero_(heracles|artemis|hades|dionysus)_/.exec(item.id);
-    const heroId: HeroId = (heroMatch?.[1] as HeroId | undefined) ?? 'heracles';
+    const heroMatch = /^hero_([a-z0-9_]+?)_(?:blue|red)(?:_\d+)?$/.exec(item.id);
+    const matched = heroMatch?.[1];
+    const heroKeys = Object.keys(HERO_CONFIGS) as HeroId[];
+    const heroId: HeroId =
+      matched && HERO_CONFIGS[matched as HeroId]
+        ? (matched as HeroId)
+        : HERO_CONFIGS[item.id as HeroId]
+          ? (item.id as HeroId)
+          : heroKeys[0] ?? ('' as HeroId);
     const cfg = HERO_CONFIGS[heroId];
+    if (!cfg) {
+      return {
+        hp: 600,
+        mana: 300,
+        ad: 55,
+        armor: 25,
+        attackRange: 64,
+        sightRange: 360,
+        attackSpeed: 1.0,
+        moveSpeed: 220,
+        turnRate: 10,
+        rangeType: 'Melee',
+        team: item.team ?? 'blue',
+      };
+    }
     return {
       hp: cfg.baseHp,
       mana: cfg.baseMana,
@@ -435,8 +428,8 @@ export function getDefaultUnitStats(item: PaletteItem): UnitStats {
     };
   }
   if (item.paletteKind === 'neutral') {
-    const kind =
-      item.id === 'creep_snake' ? 'snake' : item.id === 'creep_lion' ? 'lion' : 'wolf';
+    const rawKind = item.id.replace(/^creep_/, '');
+    const kind = (rawKind === 'snake' || rawKind === 'lion' ? rawKind : 'wolf') as CreepKind;
     const tpl = getCreepBaseTemplate(kind, GAME_DATA);
     return {
       hp: tpl.hp,
@@ -788,6 +781,7 @@ export function serializeEditedGameData(params: {
   audioSamples?: AudioSample[];
   soundtrack?: GameSoundtrack;
   frameAnimations?: FrameAnimationLibrary;
+  hudBadges?: GameHudBadgesConfig;
   scripts?: Record<string, string>;
   scriptsZip?: string;
   uiFlow?: UiFlowGraph;
@@ -808,6 +802,7 @@ export function serializeEditedGameData(params: {
     audioSamples,
     soundtrack,
     frameAnimations,
+    hudBadges,
     scripts,
     scriptsZip,
     uiFlow,
@@ -817,7 +812,7 @@ export function serializeEditedGameData(params: {
   } = params;
   const out = cloneGameData(baseData);
   const hasHeroOverride = Object.keys(objectOverrides).some((id) =>
-    /^hero_(heracles|artemis|hades|dionysus)_/.test(id)
+    /^hero_([a-z0-9_]+?)_(?:blue|red)(?:_\d+)?$/.test(id)
   );
   if (baseData.playerConfigs !== undefined || baseData.heroConfigs !== undefined || hasHeroOverride) {
     out.playerConfigs = resolveHeroConfigsFromGameData(baseData);
@@ -851,6 +846,14 @@ export function serializeEditedGameData(params: {
         : undefined;
   } else if (baseData.frameAnimations?.animations?.length) {
     out.frameAnimations = cloneFrameAnimationLibrary(baseData.frameAnimations);
+  }
+  if (hudBadges !== undefined) {
+    out.hudBadges =
+      hudBadges.passives.length > 0 || hudBadges.statuses.length > 0
+        ? cloneGameHudBadgesConfig(hudBadges)
+        : undefined;
+  } else if (baseData.hudBadges) {
+    out.hudBadges = cloneGameHudBadgesConfig(baseData.hudBadges);
   }
   if (scripts !== undefined) {
     const clonedScripts = cloneGameScripts(scripts);
@@ -1017,7 +1020,7 @@ export function serializeEditedGameData(params: {
   }
   if (out.playerConfigs) {
     for (const [itemId, ov] of Object.entries(objectOverrides)) {
-      const m = /^hero_(heracles|artemis|hades|dionysus)_/.exec(itemId);
+      const m = /^hero_([a-z0-9_]+?)_(?:blue|red)(?:_\d+)?$/.exec(itemId);
       if (!m || !ov.stats) continue;
       const heroId = m[1] as HeroId;
       const cfg = out.playerConfigs[heroId];

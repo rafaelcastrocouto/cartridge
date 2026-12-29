@@ -4,6 +4,7 @@ import type { ParticleEmitterConfig } from '../particles';
 import type {
   BindableAction,
   CreepKind,
+  GameHudBadgesConfig,
   GamepadAction,
   HeroConfig,
   HeroId,
@@ -501,6 +502,7 @@ export interface GameData {
   audioSamples?: AudioSample[];
   soundtrack?: GameSoundtrack;
   frameAnimations?: FrameAnimationLibrary;
+  hudBadges?: GameHudBadgesConfig;
   scriptsZip?: string;
   scripts?: Record<string, string>;
   uiFlow?: UiFlowGraph;

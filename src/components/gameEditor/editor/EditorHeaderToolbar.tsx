@@ -18,6 +18,7 @@ import {
   Route,
   Save,
   Scissors,
+  Shield,
   Sliders,
   Sun,
   Trees,
@@ -276,6 +277,7 @@ export const EditorHeaderToolbar: React.FC<EditorHeaderToolbarProps> = ({
             ['actions', 'Action', <Workflow size={15} />],
             ['sample', 'Sample', <AudioLines size={15} />],
             ['midi', 'MIDI', <Music size={15} />],
+            ['hudBadges', 'Badges', <Shield size={15} />],
             ['ui', 'UI', <LayoutDashboard size={15} />],
             ['script', 'Script', <Code2 size={15} />],
           ] as const

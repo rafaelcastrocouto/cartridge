@@ -11,6 +11,7 @@ import type {
   GamePhase,
   GoldMineState,
   HeroEntity,
+  HeroId,
   JungleCreepEntity,
   KillFeedItem,
   MinionEntity,
@@ -101,7 +102,7 @@ export function restoreMatchState(
   engine.playerHeroId =
     snapshot.playerHeroId ??
     snapshot.heroes?.find((h) => h.isPlayer)?.heroId ??
-    'heracles';
+    ((Object.keys(GAME_DATA.playerConfigs ?? GAME_DATA.heroConfigs ?? {})[0] ?? '') as HeroId);
   engine.matchTime = typeof snapshot.matchTime === 'number' ? snapshot.matchTime : 0;
   engine.winner = snapshot.winner ?? null;
   engine.endTitle = snapshot.endTitle || 'VICTORY';

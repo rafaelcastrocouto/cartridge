@@ -27,22 +27,16 @@ import {
 import { getSpriteDataUrl } from '../../../app/sprites';
 import { SpritePickerControl } from '../shared/SpritePickerControl';
 
-const LINKED_UNIT_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: 'hero_heracles_blue_1', label: 'Heracles (Hero)' },
-  { value: 'hero_artemis_blue_1', label: 'Artemis (Hero)' },
-  { value: 'hero_hades_blue_1', label: 'Hades (Hero)' },
-  { value: 'hero_dionysus_blue_1', label: 'Dionysus (Hero)' },
-  { value: 'minion_melee_blue', label: 'Melee Minion' },
-  { value: 'minion_ranged_blue', label: 'Ranged Minion' },
-  { value: 'creep_wolf', label: 'Wolf Creep' },
-  { value: 'creep_snake', label: 'Snake Creep' },
-  { value: 'creep_lion', label: 'Lion Creep' },
-];
+export interface LinkedUnitOption {
+  value: string;
+  label: string;
+}
 
 export interface FrameAnimationsBoxProps {
   animations: FrameAnimation[];
   activeAnimationId: string;
   customSprites: Record<string, string>;
+  linkedUnitOptions?: LinkedUnitOption[];
   onSelectAnimation: (animId: string) => void;
   onCreateAnimation: () => void;
   onDuplicateAnimation: (animId: string) => void;
@@ -54,6 +48,7 @@ export const FrameAnimationsBox: React.FC<FrameAnimationsBoxProps> = ({
   animations,
   activeAnimationId,
   customSprites,
+  linkedUnitOptions = [],
   onSelectAnimation,
   onCreateAnimation,
   onDuplicateAnimation,
@@ -77,7 +72,7 @@ export const FrameAnimationsBox: React.FC<FrameAnimationsBoxProps> = ({
           data-gamepad-focusable="true"
           onClick={onRestoreBuiltinIdleAttack}
           className="rpg-btn flex items-center gap-1 px-2 py-1 text-[9px]"
-          title="Ensure built-in Idle & Attack animations for all units exist"
+          title="Ensure built-in Idle & Attack animations for the active game's units exist"
         >
           <RotateCcw size={11} />
           <span>Idle & Attack</span>
@@ -94,8 +89,9 @@ export const FrameAnimationsBox: React.FC<FrameAnimationsBoxProps> = ({
           const previewKey =
             (typeof firstSpriteKeyframe === 'string' ? firstSpriteKeyframe : undefined) ||
             anim.unitId ||
-            'hero_heracles_blue_1';
-          const thumb = customSprites[previewKey] || getSpriteDataUrl(previewKey);
+            linkedUnitOptions[0]?.value ||
+            '';
+          const thumb = previewKey ? customSprites[previewKey] || getSpriteDataUrl(previewKey) : '';
           return (
             <div
               key={anim.id}
@@ -159,6 +155,7 @@ export const FrameAnimationsBox: React.FC<FrameAnimationsBoxProps> = ({
 
 export interface FramePropertiesSectionProps {
   animation: FrameAnimation | null;
+  linkedUnitOptions?: LinkedUnitOption[];
   onUpdateAnimationMeta: (
     animId: string,
     patch: Partial<
@@ -169,8 +166,24 @@ export interface FramePropertiesSectionProps {
 
 export const FramePropertiesSection: React.FC<FramePropertiesSectionProps> = ({
   animation,
+  linkedUnitOptions = [],
   onUpdateAnimationMeta,
 }) => {
+  const selectOptions = useMemo<LinkedUnitOption[]>(() => {
+    const seen = new Set<string>(['']);
+    const list: LinkedUnitOption[] = [{ value: '', label: 'None' }];
+    for (const opt of linkedUnitOptions) {
+      if (!opt.value || seen.has(opt.value)) continue;
+      seen.add(opt.value);
+      list.push(opt);
+    }
+    const currentUnitId = animation?.unitId?.trim();
+    if (currentUnitId && !seen.has(currentUnitId)) {
+      list.push({ value: currentUnitId, label: currentUnitId });
+    }
+    return list;
+  }, [linkedUnitOptions, animation?.unitId]);
+
   if (!animation) {
     return (
       <div className="text-[10px] text-[#c5b593]">
@@ -194,12 +207,12 @@ export const FramePropertiesSection: React.FC<FramePropertiesSectionProps> = ({
       <div>
         <label className="mb-0.5 block text-[9px] text-[#c5b593]">Linked Game Unit</label>
         <select
-          value={animation.unitId ?? 'hero_heracles_blue_1'}
+          value={animation.unitId ?? ''}
           onChange={(e) => onUpdateAnimationMeta(animation.id, { unitId: e.target.value })}
           className="w-full rounded border border-[#1a1218] bg-[#18111d] px-1.5 py-1 text-[10px] text-[#f5ebd1]"
         >
-          {LINKED_UNIT_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
+          {selectOptions.map((opt) => (
+            <option key={opt.value || '__none__'} value={opt.value}>
               {opt.label}
             </option>
           ))}

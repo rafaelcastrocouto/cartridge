@@ -52,7 +52,7 @@ function sortSavesDesc(saves: SavedMatchRecord[]): SavedMatchRecord[] {
 }
 
 function isValidHeroId(id: unknown): boolean {
-  return id === 'heracles' || id === 'artemis' || id === 'hades' || id === 'dionysus';
+  return typeof id === 'string' && id.trim().length > 0;
 }
 
 function isValidDifficulty(diff: unknown): boolean {

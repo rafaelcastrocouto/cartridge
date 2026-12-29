@@ -176,7 +176,7 @@ export function generateGamePreviewDataUrl(
   for (const obj of proceduralObjects) {
     let team: 'blue' | 'red' | null = null;
     let r = 0;
-    if (/^hero_(heracles|artemis|hades|dionysus)_(blue|red)_1$/.test(obj.itemId)) {
+    if (/^hero_[a-z0-9_]+_(blue|red)_1$/.test(obj.itemId)) {
       team = obj.itemId.includes('_red_') ? 'red' : 'blue';
       r = 30;
     } else if (/^minion_(melee|ranged)_(blue|red)$/.test(obj.itemId)) {

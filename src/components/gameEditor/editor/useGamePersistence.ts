@@ -21,6 +21,9 @@ import {
   cloneFrameAnimationLibrary,
   createStarterFrameAnimationLibrary,
 } from '../../../app/frameAnimations';
+import { cloneGameHudBadgesConfig, createEmptyHudBadgesConfig } from '../../../app/hudBadges';
+import type { GameHudBadgesConfig } from '../../../app/types';
+import type { HudBadgeSelection } from '../hudBadges';
 import { cloneControlBindings } from '../../../app/keybindings';
 import { cloneGameActionRules, ActionRule } from '../../../app/gameActions';
 import { resolveGameScripts } from '../../../app/gameScriptsZip';
@@ -84,6 +87,7 @@ interface UseGamePersistenceParams {
   audioSamples: AudioSample[];
   soundtrack: GameSoundtrack;
   frameAnimations: FrameAnimationLibrary;
+  hudBadges: GameHudBadgesConfig;
   gameScripts: Record<string, string>;
   getPackedScriptsZip?: (scripts: Record<string, string>) => string | undefined;
   uiFlow: UiFlowGraph;
@@ -143,6 +147,10 @@ interface UseGamePersistenceParams {
   setSelectedFrameAnimationId: React.Dispatch<React.SetStateAction<string>>;
   setSelectedFrameTrackId: React.Dispatch<React.SetStateAction<string | null>>;
   setSelectedFrameKeyframeId: React.Dispatch<React.SetStateAction<string | null>>;
+  setHudBadges: React.Dispatch<React.SetStateAction<GameHudBadgesConfig>>;
+  setHudBadgesUndoStack: React.Dispatch<React.SetStateAction<GameHudBadgesConfig[]>>;
+  setHudBadgesRedoStack: React.Dispatch<React.SetStateAction<GameHudBadgesConfig[]>>;
+  setSelectedHudBadge: React.Dispatch<React.SetStateAction<HudBadgeSelection>>;
   setGameScripts: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onSyncGameScriptsToIde?: (scripts?: Record<string, string>, editGame?: boolean) => void;
   onEditGameChange?: (editGame: boolean) => void;
@@ -182,6 +190,7 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     audioSamples,
     soundtrack,
     frameAnimations,
+    hudBadges,
     gameScripts,
     getPackedScriptsZip,
     uiFlow,
@@ -239,6 +248,10 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     setSelectedFrameAnimationId,
     setSelectedFrameTrackId,
     setSelectedFrameKeyframeId,
+    setHudBadges,
+    setHudBadgesUndoStack,
+    setHudBadgesRedoStack,
+    setSelectedHudBadge,
     setGameScripts,
     onSyncGameScriptsToIde,
     onEditGameChange,
@@ -278,6 +291,7 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
       audioSamples,
       soundtrack,
       frameAnimations,
+      hudBadges,
       scripts: gameScripts,
       scriptsZip: getPackedScriptsZip?.(gameScripts),
       uiFlow,
@@ -391,7 +405,7 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     setActiveMidiInstrumentId(initialSong?.instruments[0]?.id ?? '');
     const loadedFrameAnimations =
       cloneFrameAnimationLibrary(hydrated.frameAnimations) ??
-      createStarterFrameAnimationLibrary();
+      createStarterFrameAnimationLibrary(hydrated.customUnits);
     setFrameAnimations(loadedFrameAnimations);
     setFrameUndoStack([]);
     setFrameRedoStack([]);
@@ -402,6 +416,18 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     setSelectedFrameAnimationId(initialFrameAnim?.id ?? '');
     setSelectedFrameTrackId(initialFrameAnim?.tracks[0]?.id ?? null);
     setSelectedFrameKeyframeId(initialFrameAnim?.tracks[0]?.keyframes[0]?.id ?? null);
+    const loadedHudBadges =
+      cloneGameHudBadgesConfig(hydrated.hudBadges) ?? createEmptyHudBadgesConfig();
+    setHudBadges(loadedHudBadges);
+    setHudBadgesUndoStack([]);
+    setHudBadgesRedoStack([]);
+    setSelectedHudBadge(
+      loadedHudBadges.statuses[0]
+        ? { kind: 'status', id: loadedHudBadges.statuses[0].id }
+        : loadedHudBadges.passives[0]
+          ? { kind: 'passive', id: loadedHudBadges.passives[0].id }
+          : null
+    );
     const loadedScriptsRaw = resolveGameScripts(hydrated) ?? {};
     const scriptParsedUiFlow = loadedScriptsRaw[GAME_UI_SCRIPT_FILENAME]
       ? parseGameUiFlowFromScript(loadedScriptsRaw[GAME_UI_SCRIPT_FILENAME])

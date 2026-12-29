@@ -11,6 +11,7 @@ import {
   getGameSettings,
   getMinionBaseTemplate,
   HAS_CLOSED_REGIONS,
+  HERO_CONFIGS,
   HERO_RADIUS,
   JUNGLE_CAMPS,
   GAME_DATA,
@@ -167,7 +168,7 @@ export class Engine implements EngineInternals {
   fogRows = 0;
 
   gameId: string = GAME_DATA.id;
-  playerHeroId: HeroId = 'heracles';
+  playerHeroId: HeroId = (Object.keys(HERO_CONFIGS)[0] ?? '') as HeroId;
   phase: GamePhase = 'START_MENU';
   difficulty: Difficulty = 'champion';
   matchTime = 0;
@@ -228,7 +229,7 @@ export class Engine implements EngineInternals {
     this.groundProps = built.groundProps;
     this.placedItems = built.placedItems;
     this.laneFlowFields = built.laneFlowFields;
-    this.startNewMatch('heracles', 'champion', 'START_MENU');
+    this.startNewMatch((Object.keys(HERO_CONFIGS)[0] ?? '') as HeroId, 'champion', 'START_MENU');
   }
 
   rebuildGame() {
@@ -613,10 +614,13 @@ export class Engine implements EngineInternals {
       const match = /^creep_(wolf|snake|lion)$/.exec(object.itemId);
       if (!match) return [];
       const kind = match[1] as CreepKind;
+      const customDef = GAME_DATA.customUnits?.find((unit) => unit.id === object.itemId);
+      const displayName =
+        customDef?.label || `${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
       return [{
         id: object.id,
         kind,
-        name: kind === 'wolf' ? 'Forest Wolf' : kind === 'snake' ? 'Grove Viper' : 'Nemean Lion',
+        name: displayName,
         x: object.x,
         y: object.y,
         count: 1,
@@ -676,12 +680,18 @@ export class Engine implements EngineInternals {
     }
 
     for (const [index, object] of proceduralObjects.entries()) {
-      const heroMatch = /^hero_(heracles|artemis|hades|dionysus)_(blue|red)_1$/.exec(object.itemId);
+      const heroMatch = /^hero_([a-z0-9_]+)_(blue|red)_1$/.exec(object.itemId);
+      const matchedHeroId = heroMatch?.[1];
+      const hasMatchingPlayerCfg = Boolean(matchedHeroId && HERO_CONFIGS[matchedHeroId]);
       const customDef = GAME_DATA.customUnits?.find((unit) => unit.id === object.itemId);
       const unitOv = GAME_DATA.unitOverrides?.[object.itemId];
 
-      if (heroMatch || customDef?.paletteKind === 'hero') {
-        const heroId = (heroMatch ? heroMatch[1] : 'heracles') as HeroId;
+      if (hasMatchingPlayerCfg || customDef?.paletteKind === 'hero') {
+        const heroId = (
+          hasMatchingPlayerCfg
+            ? matchedHeroId
+            : Object.keys(HERO_CONFIGS)[0] ?? matchedHeroId ?? ''
+        ) as HeroId;
         const rawTeam = heroMatch
           ? heroMatch[2]
           : unitOv?.team === 'red'

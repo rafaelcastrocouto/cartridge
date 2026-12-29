@@ -265,7 +265,7 @@ export const FrameTimelineViewport: React.FC<FrameTimelineViewportProps> = ({
   const timelineHeight = Math.max(220, RULER_HEIGHT + tracks.length * ROW_HEIGHT + 24);
 
   const fallbackSpriteKey = useMemo(() => {
-    if (!activeAnimation) return 'hero_heracles_blue_1';
+    if (!activeAnimation) return '';
     const firstSpriteKf = activeAnimation.tracks
       .find((t) => t.property === 'sprite' && t.keyframes.length > 0)
       ?.keyframes.find((kf) => typeof kf.value === 'string' && kf.value.trim().length > 0)
@@ -273,7 +273,7 @@ export const FrameTimelineViewport: React.FC<FrameTimelineViewportProps> = ({
     if (typeof firstSpriteKf === 'string' && firstSpriteKf.trim().length > 0) {
       return firstSpriteKf;
     }
-    return activeAnimation.unitId || 'hero_heracles_blue_1';
+    return activeAnimation.unitId || '';
   }, [activeAnimation]);
 
   // Evaluate live animated pose & optional onion-skin ghost frames

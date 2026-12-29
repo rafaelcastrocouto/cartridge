@@ -65,6 +65,17 @@ import {
   snapFrameTime,
   sortTrackKeyframes,
 } from '../../../app/frameAnimations';
+import {
+  cloneGameHudBadgesConfig,
+  createEmptyHudBadgesConfig,
+} from '../../../app/hudBadges';
+import type {
+  GameHudBadgesConfig,
+  HudBadgeRule,
+  HudBadgeSourceField,
+  HudPassiveRule,
+} from '../../../app/types';
+import type { HudBadgeSelection } from '../hudBadges';
 import { cloneControlBindings } from '../../../app/keybindings';
 import {
   cloneGameActionRules,
@@ -246,6 +257,7 @@ const VALID_EDITOR_MODES = new Set<EditorMode>([
   'actions',
   'sample',
   'midi',
+  'hudBadges',
   'ui',
   'script',
 ]);
@@ -413,22 +425,26 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const [frameAnimations, setFrameAnimations] = useState<FrameAnimationLibrary>(
     () =>
       cloneFrameAnimationLibrary(initialMap?.frameAnimations) ??
-      createStarterFrameAnimationLibrary()
+      createStarterFrameAnimationLibrary(initialMap?.customUnits)
   );
   const [frameUndoStack, setFrameUndoStack] = useState<FrameAnimationLibrary[]>([]);
   const [frameRedoStack, setFrameRedoStack] = useState<FrameAnimationLibrary[]>([]);
   const [selectedFrameAnimationId, setSelectedFrameAnimationId] = useState<string>(() => {
     const lib = initialMap?.frameAnimations;
-    return lib?.activeAnimationId ?? lib?.animations?.[0]?.id ?? 'anim_heracles_idle';
+    return lib?.activeAnimationId ?? lib?.animations?.[0]?.id ?? '';
   });
   const [selectedFrameTrackId, setSelectedFrameTrackId] = useState<string | null>(() => {
-    const lib = initialMap?.frameAnimations ?? createStarterFrameAnimationLibrary();
+    const lib =
+      initialMap?.frameAnimations ??
+      createStarterFrameAnimationLibrary(initialMap?.customUnits);
     const anim =
       lib.animations.find((a) => a.id === lib.activeAnimationId) ?? lib.animations[0];
     return anim?.tracks[0]?.id ?? null;
   });
   const [selectedFrameKeyframeId, setSelectedFrameKeyframeId] = useState<string | null>(() => {
-    const lib = initialMap?.frameAnimations ?? createStarterFrameAnimationLibrary();
+    const lib =
+      initialMap?.frameAnimations ??
+      createStarterFrameAnimationLibrary(initialMap?.customUnits);
     const anim =
       lib.animations.find((a) => a.id === lib.activeAnimationId) ?? lib.animations[0];
     return anim?.tracks[0]?.keyframes[0]?.id ?? null;
@@ -440,6 +456,28 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const [frameShowGrid, setFrameShowGrid] = useState(true);
   const [frameSnapEnabled, setFrameSnapEnabled] = useState(true);
   const [frameOnionSkinEnabled, setFrameOnionSkinEnabled] = useState(false);
+  const [hudBadges, setHudBadges] = useState<GameHudBadgesConfig>(
+    () => cloneGameHudBadgesConfig(initialMap?.hudBadges) ?? createEmptyHudBadgesConfig()
+  );
+  const [hudBadgesUndoStack, setHudBadgesUndoStack] = useState<GameHudBadgesConfig[]>([]);
+  const [hudBadgesRedoStack, setHudBadgesRedoStack] = useState<GameHudBadgesConfig[]>([]);
+  const [selectedHudBadge, setSelectedHudBadge] = useState<HudBadgeSelection>(() => {
+    const cfg = initialMap?.hudBadges;
+    if (cfg?.statuses?.[0]) return { kind: 'status', id: cfg.statuses[0].id };
+    if (cfg?.passives?.[0]) return { kind: 'passive', id: cfg.passives[0].id };
+    return null;
+  });
+  const [hudBadgesPreviewActive, setHudBadgesPreviewActive] = useState(true);
+  const [hudBadgesPreviewHeroId, setHudBadgesPreviewHeroId] = useState<string>(() => {
+    const cfgMap = initialMap?.playerConfigs ?? initialMap?.heroConfigs ?? {};
+    return Object.keys(cfgMap)[0] ?? '';
+  });
+  const [hudBadgesMockOverrides, setHudBadgesMockOverrides] = useState<
+    Partial<Record<HudBadgeSourceField, number>>
+  >({});
+  const [confirmClearHudBadgesOpen, setConfirmClearHudBadgesOpen] = useState(false);
+  const hudBadgesRef = useRef(hudBadges);
+  hudBadgesRef.current = hudBadges;
   const [gameScripts, setGameScripts] = useState<Record<string, string>>(() => {
     const raw = resolveGameScripts(initialMap ?? DEFAULT_EDITOR_GAME) ?? {};
     const scriptUi = raw['ui_screens.js'] ? parseGameUiFlowFromScript(raw['ui_screens.js']) : null;
@@ -548,6 +586,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     actions: 2,
     sample: 2,
     midi: 2,
+    hudBadges: 2,
     ui: 2,
     script: 2,
   });
@@ -732,6 +771,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     actions: { left: 0, top: 0 },
     sample: { left: 0, top: 0 },
     midi: { left: 0, top: 0 },
+    hudBadges: { left: 0, top: 0 },
     ui: { left: 0, top: 0 },
     script: { left: 0, top: 0 },
   });
@@ -1092,6 +1132,56 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     });
   }, [baseData.shopItems, customUnits, removedPaletteUnitIds, objectOverrides]);
 
+  const linkedUnitOptions = useMemo<Array<{ value: string; label: string }>>(() => {
+    const seen = new Set<string>();
+    const options: Array<{ value: string; label: string }> = [];
+    const kindLabels: Record<string, string> = {
+      hero: 'Hero',
+      minion: 'Minion',
+      neutral: 'Neutral',
+      building: 'Building',
+      item: 'Item',
+      prop: 'Prop',
+    };
+    const push = (value: string, label: string) => {
+      const trimmed = value.trim();
+      if (!trimmed || seen.has(trimmed)) return;
+      seen.add(trimmed);
+      options.push({ value: trimmed, label });
+    };
+    for (const item of activeUnitItems) {
+      const suffix = kindLabels[item.paletteKind];
+      push(item.id, suffix ? `${item.label} (${suffix})` : item.label);
+    }
+    const cfgMap = baseData.playerConfigs ?? baseData.heroConfigs ?? {};
+    for (const [id, cfg] of Object.entries(cfgMap)) {
+      push(id, cfg?.name ? `${cfg.name} (Player)` : id);
+    }
+    for (const anim of frameAnimations.animations) {
+      if (anim.unitId) push(anim.unitId, anim.unitId);
+    }
+    return options;
+  }, [activeUnitItems, baseData.playerConfigs, baseData.heroConfigs, frameAnimations.animations]);
+
+  const hudBadgeHeroOptions = useMemo<Array<{ value: string; label: string }>>(() => {
+    const seen = new Set<string>();
+    const options: Array<{ value: string; label: string }> = [];
+    const push = (value: string, label: string) => {
+      const trimmed = value.trim();
+      if (!trimmed || seen.has(trimmed)) return;
+      seen.add(trimmed);
+      options.push({ value: trimmed, label });
+    };
+    const cfgMap = baseData.playerConfigs ?? baseData.heroConfigs ?? {};
+    for (const [id, cfg] of Object.entries(cfgMap)) {
+      push(id, cfg?.name || id);
+    }
+    for (const opt of linkedUnitOptions) {
+      push(opt.value, opt.label);
+    }
+    return options;
+  }, [baseData.playerConfigs, baseData.heroConfigs, linkedUnitOptions]);
+
   const allEditorPaletteItems = useMemo<PaletteItem[]>(
     () => [...TERRAIN_ITEMS, ...PROP_ITEMS, ...activeUnitItems],
     [activeUnitItems]
@@ -1416,6 +1506,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     audioSamples,
     soundtrack,
     frameAnimations,
+    hudBadges,
     gameScripts,
     getPackedScriptsZip,
     uiFlow,
@@ -1473,6 +1564,10 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setSelectedFrameAnimationId,
     setSelectedFrameTrackId,
     setSelectedFrameKeyframeId,
+    setHudBadges,
+    setHudBadgesUndoStack,
+    setHudBadgesRedoStack,
+    setSelectedHudBadge,
     setGameScripts,
     onEditGameChange: (nextEditGame) => {
       if (!nextEditGame && activeSpriteCollectionRef.current === 'game') {
@@ -2364,23 +2459,187 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setPendingConnectSourceId(null);
   };
 
+  const commitHudBadgesChange = (
+    updater: (prev: GameHudBadgesConfig) => GameHudBadgesConfig
+  ) => {
+    const prev = cloneGameHudBadgesConfig(hudBadgesRef.current) ?? createEmptyHudBadgesConfig();
+    const next = updater(prev);
+    setHudBadgesUndoStack((stack) => [...stack.slice(-39), prev]);
+    setHudBadgesRedoStack([]);
+    setHudBadges(next);
+  };
+
+  const handleUndoHudBadges = () => {
+    if (hudBadgesUndoStack.length === 0) return;
+    const prev = hudBadgesUndoStack[hudBadgesUndoStack.length - 1];
+    const current = cloneGameHudBadgesConfig(hudBadgesRef.current) ?? createEmptyHudBadgesConfig();
+    setHudBadgesUndoStack((s) => s.slice(0, -1));
+    setHudBadgesRedoStack((s) => [...s, current]);
+    setHudBadges(prev);
+  };
+
+  const handleRedoHudBadges = () => {
+    if (hudBadgesRedoStack.length === 0) return;
+    const next = hudBadgesRedoStack[hudBadgesRedoStack.length - 1];
+    const current = cloneGameHudBadgesConfig(hudBadgesRef.current) ?? createEmptyHudBadgesConfig();
+    setHudBadgesRedoStack((s) => s.slice(0, -1));
+    setHudBadgesUndoStack((s) => [...s, current]);
+    setHudBadges(next);
+  };
+
+  const handleAddHudStatusBadge = () => {
+    const id = `badge_${Date.now().toString(36).slice(-5)}`;
+    const defaultIcon =
+      mapAtlasManifest.sprites.find((s) => s.key.startsWith('ui_buff_'))?.key ??
+      mapAtlasManifest.sprites.find((s) => s.key.startsWith('icon_'))?.key ??
+      mapAtlasManifest.sprites[0]?.key ??
+      '';
+    const nextRule: HudBadgeRule = {
+      id,
+      label: `Badge ${hudBadgesRef.current.statuses.length + 1}`,
+      detailTemplate: '+{ad} AD · {timer}s left',
+      icon: defaultIcon,
+      kind: 'buff',
+      badgeTextTemplate: '{timer}s',
+      sourceField: 'jungleBuffTimer',
+      condition: 'gt_zero',
+      priority: hudBadgesRef.current.statuses.length,
+    };
+    commitHudBadgesChange((cfg) => ({
+      ...cfg,
+      statuses: [...cfg.statuses, nextRule],
+    }));
+    setSelectedHudBadge({ kind: 'status', id });
+    setStatusMessage(`Added status badge "${nextRule.label}".`);
+  };
+
+  const handleAddHudPassiveRule = () => {
+    const id = `passive_${Date.now().toString(36).slice(-5)}`;
+    const nextRule: HudPassiveRule = {
+      id,
+      heroId: hudBadgesPreviewHeroId || undefined,
+      sourceField: 'passiveStacks',
+      formatTemplate: '{value}/{max}',
+      max: 5,
+    };
+    commitHudBadgesChange((cfg) => ({
+      ...cfg,
+      passives: [...cfg.passives, nextRule],
+    }));
+    setSelectedHudBadge({ kind: 'passive', id });
+    setStatusMessage('Added passive counter rule.');
+  };
+
+  const handleUpdateHudStatusBadge = (id: string, patch: Partial<HudBadgeRule>) => {
+    commitHudBadgesChange((cfg) => ({
+      ...cfg,
+      statuses: cfg.statuses.map((st) => (st.id === id ? { ...st, ...patch } : st)),
+    }));
+  };
+
+  const handleUpdateHudPassiveRule = (id: string, patch: Partial<HudPassiveRule>) => {
+    commitHudBadgesChange((cfg) => ({
+      ...cfg,
+      passives: cfg.passives.map((ps) => (ps.id === id ? { ...ps, ...patch } : ps)),
+    }));
+  };
+
+  const handleDuplicateHudStatusBadge = (id: string) => {
+    const source = hudBadgesRef.current.statuses.find((s) => s.id === id);
+    if (!source) return;
+    const copyId = `${source.id}_copy_${Date.now().toString(36).slice(-4)}`;
+    commitHudBadgesChange((cfg) => ({
+      ...cfg,
+      statuses: [
+        ...cfg.statuses,
+        {
+          ...source,
+          id: copyId,
+          label: `${source.label} Copy`,
+          priority: cfg.statuses.length,
+        },
+      ],
+    }));
+    setSelectedHudBadge({ kind: 'status', id: copyId });
+  };
+
+  const handleDeleteHudStatusBadge = (id: string) => {
+    commitHudBadgesChange((cfg) => ({
+      ...cfg,
+      statuses: cfg.statuses
+        .filter((s) => s.id !== id)
+        .map((s, idx) => ({ ...s, priority: idx })),
+    }));
+    setSelectedHudBadge((cur) => {
+      if (cur?.kind === 'status' && cur.id === id) {
+        const rest = hudBadgesRef.current.statuses.filter((s) => s.id !== id);
+        return rest[0] ? { kind: 'status', id: rest[0].id } : null;
+      }
+      return cur;
+    });
+  };
+
+  const handleMoveHudStatusBadge = (id: string, dir: -1 | 1) => {
+    commitHudBadgesChange((cfg) => {
+      const idx = cfg.statuses.findIndex((s) => s.id === id);
+      const nextIdx = idx + dir;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= cfg.statuses.length) return cfg;
+      const list = [...cfg.statuses];
+      const [item] = list.splice(idx, 1);
+      list.splice(nextIdx, 0, item);
+      return {
+        ...cfg,
+        statuses: list.map((s, i) => ({ ...s, priority: i })),
+      };
+    });
+  };
+
+  const handleDuplicateHudPassiveRule = (id: string) => {
+    const source = hudBadgesRef.current.passives.find((p) => p.id === id);
+    if (!source) return;
+    const copyId = `${source.id}_copy_${Date.now().toString(36).slice(-4)}`;
+    commitHudBadgesChange((cfg) => ({
+      ...cfg,
+      passives: [...cfg.passives, { ...source, id: copyId }],
+    }));
+    setSelectedHudBadge({ kind: 'passive', id: copyId });
+  };
+
+  const handleDeleteHudPassiveRule = (id: string) => {
+    commitHudBadgesChange((cfg) => ({
+      ...cfg,
+      passives: cfg.passives.filter((p) => p.id !== id),
+    }));
+    setSelectedHudBadge((cur) => {
+      if (cur?.kind === 'passive' && cur.id === id) {
+        const rest = hudBadgesRef.current.passives.filter((p) => p.id !== id);
+        return rest[0] ? { kind: 'passive', id: rest[0].id } : null;
+      }
+      return cur;
+    });
+  };
+
   const undoHandlerRef = useRef(() => {
     if (editorModeRef.current === 'ui') handleUndoUi();
+    else if (editorModeRef.current === 'hudBadges') handleUndoHudBadges();
     else if (editorModeRef.current === 'frame') handleUndoFrame();
     else canvasActions.handleUndo();
   });
   undoHandlerRef.current = () => {
     if (editorModeRef.current === 'ui') handleUndoUi();
+    else if (editorModeRef.current === 'hudBadges') handleUndoHudBadges();
     else if (editorModeRef.current === 'frame') handleUndoFrame();
     else canvasActions.handleUndo();
   };
   const redoHandlerRef = useRef(() => {
     if (editorModeRef.current === 'ui') handleRedoUi();
+    else if (editorModeRef.current === 'hudBadges') handleRedoHudBadges();
     else if (editorModeRef.current === 'frame') handleRedoFrame();
     else canvasActions.handleRedo();
   });
   redoHandlerRef.current = () => {
     if (editorModeRef.current === 'ui') handleRedoUi();
+    else if (editorModeRef.current === 'hudBadges') handleRedoHudBadges();
     else if (editorModeRef.current === 'frame') handleRedoFrame();
     else canvasActions.handleRedo();
   };
@@ -3959,7 +4218,11 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
 
   const handleCreateFrameAnimation = () => {
     const newId = createFrameId('anim');
-    const spriteKey = activeFrameAnimation?.unitId || selectedImageSpriteKey || 'hero_heracles_blue_1';
+    const spriteKey =
+      activeFrameAnimation?.unitId ||
+      linkedUnitOptions[0]?.value ||
+      selectedImageSpriteKey ||
+      '';
     const created: FrameAnimation = {
       id: newId,
       name: `Animation ${frameAnimations.animations.length + 1}`,
@@ -4042,7 +4305,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   };
 
   const handleRestoreBuiltinIdleAttack = () => {
-    const builtins = createBuiltinIdleAndAttackAnimations();
+    const builtins = createBuiltinIdleAndAttackAnimations(activeUnitItems);
     commitFrameChange((lib) => {
       const existingIds = new Set(lib.animations.map((a) => a.id));
       const merged = [...lib.animations];
@@ -4625,6 +4888,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
                       { id: 'select' as const, label: 'Select / Move Note', icon: <MousePointer2 size={16} /> },
                       { id: 'eraser' as const, label: 'Erase Note', icon: <Eraser size={16} /> },
                     ]
+                  : editorMode === 'hudBadges'
+                    ? [{ id: 'select' as const, label: 'Select', icon: <MousePointer2 size={16} /> }]
                   : editorMode === 'ui'
                     ? [
                         { id: 'select' as const, label: 'Select & Move', icon: <MousePointer2 size={16} /> },
@@ -4722,29 +4987,33 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       ? scriptHistoryStatus.canUndo
       : editorMode === 'ui'
         ? uiUndoStack.length > 0
-        : editorMode === 'midi'
-          ? midiUndoStack.length > 0
-          : editorMode === 'frame'
-            ? frameUndoStack.length > 0
-            : editorMode === 'image'
-              ? imageUndoStack.length > 0
-              : editorMode === 'atlas'
-                ? atlasUndoStack.length > 0
-                : undoStack.length > 0;
+        : editorMode === 'hudBadges'
+          ? hudBadgesUndoStack.length > 0
+          : editorMode === 'midi'
+            ? midiUndoStack.length > 0
+            : editorMode === 'frame'
+              ? frameUndoStack.length > 0
+              : editorMode === 'image'
+                ? imageUndoStack.length > 0
+                : editorMode === 'atlas'
+                  ? atlasUndoStack.length > 0
+                  : undoStack.length > 0;
   const canRedo =
     editorMode === 'script'
       ? scriptHistoryStatus.canRedo
       : editorMode === 'ui'
         ? uiRedoStack.length > 0
-        : editorMode === 'midi'
-          ? midiRedoStack.length > 0
-          : editorMode === 'frame'
-            ? frameRedoStack.length > 0
-            : editorMode === 'image'
-              ? imageRedoStack.length > 0
-              : editorMode === 'atlas'
-                ? atlasRedoStack.length > 0
-                : redoStack.length > 0;
+        : editorMode === 'hudBadges'
+          ? hudBadgesRedoStack.length > 0
+          : editorMode === 'midi'
+            ? midiRedoStack.length > 0
+            : editorMode === 'frame'
+              ? frameRedoStack.length > 0
+              : editorMode === 'image'
+                ? imageRedoStack.length > 0
+                : editorMode === 'atlas'
+                  ? atlasRedoStack.length > 0
+                  : redoStack.length > 0;
 
   const downloadBlobFile = (blob: Blob, fileName: string) => {
     const url = URL.createObjectURL(blob);
@@ -5073,6 +5342,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       audioSamples,
       soundtrack,
       frameAnimations,
+      hudBadges,
       scripts: gameScripts,
       scriptsZip: getPackedScriptsZip(gameScripts),
       uiFlow,
@@ -5156,6 +5426,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         audioSamples,
         soundtrack,
         frameAnimations,
+        hudBadges,
         scripts: gameScripts,
         scriptsZip: packedZip,
         uiFlow,
@@ -5273,6 +5544,10 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
               handleUndoUi();
               return;
             }
+            if (editorMode === 'hudBadges') {
+              handleUndoHudBadges();
+              return;
+            }
             if (editorMode === 'midi') {
               handleUndoMidi();
               return;
@@ -5290,6 +5565,10 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             }
             if (editorMode === 'ui') {
               handleRedoUi();
+              return;
+            }
+            if (editorMode === 'hudBadges') {
+              handleRedoHudBadges();
               return;
             }
             if (editorMode === 'midi') {
@@ -5602,6 +5881,20 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             onAuditionMidiNote={handleAuditionMidiNote}
             onGenerateMidiSong={handleGenerateMidiSong}
             onQuantizeAllMidiNotes={handleQuantizeAllMidiNotes}
+            hudBadgesConfig={hudBadges}
+            hudBadgeSelection={selectedHudBadge}
+            hudBadgesPreviewActive={hudBadgesPreviewActive}
+            hudBadgesPreviewHeroId={hudBadgesPreviewHeroId}
+            hudBadgesMockOverrides={hudBadgesMockOverrides}
+            hudBadgeHeroOptions={hudBadgeHeroOptions}
+            onSelectHudBadge={setSelectedHudBadge}
+            onChangeHudBadgesPreviewHeroId={setHudBadgesPreviewHeroId}
+            onToggleHudBadgesPreviewActive={() => setHudBadgesPreviewActive((v) => !v)}
+            onChangeHudBadgesMockOverride={(field, value) =>
+              setHudBadgesMockOverrides((prev) => ({ ...prev, [field]: value }))
+            }
+            onAddHudStatusBadge={handleAddHudStatusBadge}
+            onAddHudPassiveRule={handleAddHudPassiveRule}
             frameAnimationsList={frameAnimations.animations}
             activeFrameAnimation={activeFrameAnimation}
             selectedFrameTrackId={selectedFrameTrackId}
@@ -6100,6 +6393,24 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
               handleAuditionMidiNote(60, instrumentId, 0.88)
             }
             frameAnimationsLibrary={frameAnimations}
+            linkedUnitOptions={linkedUnitOptions}
+            hudBadgesConfig={hudBadges}
+            hudBadgeSelection={selectedHudBadge}
+            hudBadgesPreviewActive={hudBadgesPreviewActive}
+            hudBadgesPreviewHeroId={hudBadgesPreviewHeroId}
+            onSelectHudBadge={setSelectedHudBadge}
+            onAddHudStatusBadge={handleAddHudStatusBadge}
+            onAddHudPassiveRule={handleAddHudPassiveRule}
+            onUpdateHudStatusBadge={handleUpdateHudStatusBadge}
+            onUpdateHudPassiveRule={handleUpdateHudPassiveRule}
+            onDuplicateHudStatusBadge={handleDuplicateHudStatusBadge}
+            onDeleteHudStatusBadge={handleDeleteHudStatusBadge}
+            onMoveHudStatusBadge={handleMoveHudStatusBadge}
+            onDuplicateHudPassiveRule={handleDuplicateHudPassiveRule}
+            onDeleteHudPassiveRule={handleDeleteHudPassiveRule}
+            onToggleHudBadgesPreviewActive={() => setHudBadgesPreviewActive((v) => !v)}
+            onChangeHudBadgesPreviewHeroId={setHudBadgesPreviewHeroId}
+            onRequestClearHudBadges={() => setConfirmClearHudBadgesOpen(true)}
             activeFrameAnimation={activeFrameAnimation}
             selectedFrameTrackId={selectedFrameTrackId}
             selectedFrameKeyframeId={selectedFrameKeyframeId}
@@ -6274,6 +6585,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
                       ? `MIDI · SONG: ${activeMidiSong.name.toUpperCase()} · ${activeMidiSong.bpm} BPM · NOTES: ${
                           activeMidiSong.notes.length
                         } · Q ${activeMidiSong.quantize}`
+                      : editorMode === 'hudBadges'
+                        ? `HUD BADGES · STATUSES: ${hudBadges.statuses.length} · PASSIVES: ${hudBadges.passives.length}`
                       : editorMode === 'ui'
                       ? `UI · SCREENS: ${displayUiFlow.screens.length} · LINKS: ${
                           displayUiFlow.connections.filter((c) => c.enabled).length
@@ -6298,6 +6611,47 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
           </span>
         </footer>
       </section>
+
+      {confirmClearHudBadgesOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0c0910]/75 p-4"
+          data-gamepad-scope="hud-badges-clear-confirm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="rpg-window w-[360px] max-w-full p-4 text-[#f5ebd1]">
+            <h3 className="text-[12px] font-bold text-[#ffe9b3] m-0">
+              Clear all HUD badges?
+            </h3>
+            <p className="mt-2 text-[10px] text-[#c5b593]">
+              This removes {hudBadges.statuses.length} status badge(s) and {hudBadges.passives.length} passive counter(s). You can undo this change.
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                data-gamepad-back="true"
+                onClick={() => setConfirmClearHudBadgesOpen(false)}
+                className="rpg-btn px-3 py-1 text-[10px]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                data-gamepad-default="true"
+                onClick={() => {
+                  commitHudBadgesChange(() => createEmptyHudBadgesConfig());
+                  setSelectedHudBadge(null);
+                  setConfirmClearHudBadgesOpen(false);
+                  setStatusMessage('Cleared all HUD status badges and passive counters.');
+                }}
+                className="rpg-btn rpg-btn-gold px-3 py-1 text-[10px]"
+              >
+                Clear All
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

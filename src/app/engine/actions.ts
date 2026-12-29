@@ -595,13 +595,8 @@ function resolveSpawnCoordinates(
 }
 
 function getOpposingHeroId(playerHeroId: HeroId): HeroId {
-  return playerHeroId === 'heracles'
-    ? 'artemis'
-    : playerHeroId === 'artemis'
-      ? 'heracles'
-      : playerHeroId === 'hades'
-        ? 'dionysus'
-        : 'hades';
+  const keys = Object.keys(HERO_CONFIGS) as HeroId[];
+  return keys.find((id) => id !== playerHeroId) ?? playerHeroId;
 }
 
 function executeAction(

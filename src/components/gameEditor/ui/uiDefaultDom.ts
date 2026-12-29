@@ -745,107 +745,107 @@ export function createDefaultScreenDomElements(
                         el('el_hero_game_meta', 'div', 'min-w-0 flex-1', {
                           children: [
                             el('el_hero_game_name', 'h2', 'text-[13px] text-[#ffe9b3] m-0 truncate', {
-                              text: 'Olympus Single Lane',
+                              text: 'Game Map',
                             }),
                             el('el_hero_game_desc', 'p', 'text-[10px] text-[#c7baaa] my-1', {
-                              text: 'Classic 3v3 single-lane mythic arena.',
+                              text: 'Select a character to start the match.',
                             }),
                             el('el_hero_game_stats', 'div', 'font-rpg-num text-[9px] text-[#d6cab7] flex flex-wrap gap-x-3 gap-y-0.5', {
-                              text: '68×50 Tiles · 2 Towers · 4 Camps',
+                              text: 'Map Size · Objectives',
                             }),
                           ],
                         }),
                       ],
                     }),
                     el('el_hero_quick_grid', 'div', 'grid grid-cols-4 gap-2 mb-3', {
-                      label: 'Quick Hero Strip',
+                      label: 'Quick Roster Strip',
                       children: [
-                        el('el_hero_quick_heracles', 'button', 'rpg-btn rpg-btn-active p-2 flex flex-col items-center gap-1.5 text-center', {
-                          text: 'Heracles',
-                          spriteKey: 'portrait_heracles',
+                        el('el_hero_quick_1', 'button', 'rpg-btn rpg-btn-active p-2 flex flex-col items-center gap-1.5 text-center', {
+                          text: 'Unit 1',
+                          spriteKey: 'ui_icon_map',
                           onClickSignal: 'hero_selected',
                         }),
-                        el('el_hero_quick_artemis', 'button', 'rpg-btn p-2 flex flex-col items-center gap-1.5 text-center', {
-                          text: 'Artemis',
-                          spriteKey: 'portrait_artemis',
+                        el('el_hero_quick_2', 'button', 'rpg-btn p-2 flex flex-col items-center gap-1.5 text-center', {
+                          text: 'Unit 2',
+                          spriteKey: 'ui_icon_map',
                           onClickSignal: 'hero_selected',
                         }),
-                        el('el_hero_quick_hades', 'button', 'rpg-btn p-2 flex flex-col items-center gap-1.5 text-center', {
-                          text: 'Hades',
-                          spriteKey: 'portrait_hades',
+                        el('el_hero_quick_3', 'button', 'rpg-btn p-2 flex flex-col items-center gap-1.5 text-center', {
+                          text: 'Unit 3',
+                          spriteKey: 'ui_icon_map',
                           onClickSignal: 'hero_selected',
                         }),
-                        el('el_hero_quick_dionysus', 'button', 'rpg-btn p-2 flex flex-col items-center gap-1.5 text-center', {
-                          text: 'Dionysus',
-                          spriteKey: 'portrait_dionysus',
+                        el('el_hero_quick_4', 'button', 'rpg-btn p-2 flex flex-col items-center gap-1.5 text-center', {
+                          text: 'Unit 4',
+                          spriteKey: 'ui_icon_map',
                           onClickSignal: 'hero_selected',
                         }),
                       ],
                     }),
                     el('el_hero_cards', 'div', 'grid grid-cols-1 md:grid-cols-2 gap-3.5', {
-                      label: 'Hero Detail Cards',
+                      label: 'Roster Detail Cards',
                       children: [
-                        el('el_hero_card_heracles', 'div', 'rpg-btn hero-card rpg-btn-active p-3.5 text-left flex flex-col gap-3', {
-                          label: 'Heracles Detail Card',
+                        el('el_hero_card_1', 'div', 'rpg-btn hero-card rpg-btn-active p-3.5 text-left flex flex-col gap-3', {
+                          label: 'Unit 1 Detail Card',
                           children: [
-                            el('el_hero_card_heracles_head', 'div', 'flex items-center gap-3', {
+                            el('el_hero_card_1_head', 'div', 'flex items-center gap-3', {
                               children: [
-                                el('el_hero_card_heracles_portrait_box', 'div', 'rpg-well w-[68px] h-[68px] flex items-center justify-center shrink-0', {
+                                el('el_hero_card_1_portrait_box', 'div', 'rpg-well w-[68px] h-[68px] flex items-center justify-center shrink-0', {
                                   children: [
-                                    el('el_hero_card_heracles_img', 'img', 'pixel-img w-[56px] h-[56px] object-contain', {
-                                      spriteKey: 'portrait_heracles',
+                                    el('el_hero_card_1_img', 'img', 'pixel-img w-[56px] h-[56px] object-contain', {
+                                      spriteKey: 'ui_icon_map',
                                     }),
                                   ],
                                 }),
-                                el('el_hero_card_heracles_info', 'div', 'min-w-0 flex-1', {
+                                el('el_hero_card_1_info', 'div', 'min-w-0 flex-1', {
                                   children: [
-                                    el('el_hero_card_heracles_name', 'div', 'text-[14px] text-[#fff4d4] font-bold', {
-                                      text: 'HERACLES · STR',
+                                    el('el_hero_card_1_name', 'div', 'text-[14px] text-[#fff4d4] font-bold', {
+                                      text: 'UNIT 1',
                                     }),
-                                    el('el_hero_card_heracles_role', 'div', 'text-[10px] text-[#e4ba67] mt-0.5', {
-                                      text: 'Melee Vanguard',
+                                    el('el_hero_card_1_role', 'div', 'text-[10px] text-[#e4ba67] mt-0.5', {
+                                      text: 'Frontline',
                                     }),
-                                    el('el_hero_card_heracles_stats', 'div', 'font-rpg-num text-[9px] text-[#d6cab7] mt-1.5', {
-                                      text: 'HP 720  AD 64  ARM 8',
+                                    el('el_hero_card_1_stats', 'div', 'font-rpg-num text-[9px] text-[#d6cab7] mt-1.5', {
+                                      text: 'HP 600  AD 50  ARM 5',
                                     }),
                                   ],
                                 }),
                               ],
                             }),
-                            el('el_hero_card_heracles_passive', 'div', 'rpg-well px-2.5 py-2 text-[9px] leading-snug text-[#f1e5c8]', {
-                              text: 'Passive: Lionheart — Gains bonus armor and regeneration near enemies.',
+                            el('el_hero_card_1_passive', 'div', 'rpg-well px-2.5 py-2 text-[9px] leading-snug text-[#f1e5c8]', {
+                              text: 'Passive: Configure character traits in game JSON.',
                             }),
                           ],
                         }),
-                        el('el_hero_card_artemis', 'div', 'rpg-btn hero-card p-3.5 text-left flex flex-col gap-3', {
-                          label: 'Artemis Detail Card',
+                        el('el_hero_card_2', 'div', 'rpg-btn hero-card p-3.5 text-left flex flex-col gap-3', {
+                          label: 'Unit 2 Detail Card',
                           children: [
-                            el('el_hero_card_artemis_head', 'div', 'flex items-center gap-3', {
+                            el('el_hero_card_2_head', 'div', 'flex items-center gap-3', {
                               children: [
-                                el('el_hero_card_artemis_portrait_box', 'div', 'rpg-well w-[68px] h-[68px] flex items-center justify-center shrink-0', {
+                                el('el_hero_card_2_portrait_box', 'div', 'rpg-well w-[68px] h-[68px] flex items-center justify-center shrink-0', {
                                   children: [
-                                    el('el_hero_card_artemis_img', 'img', 'pixel-img w-[56px] h-[56px] object-contain', {
-                                      spriteKey: 'portrait_artemis',
+                                    el('el_hero_card_2_img', 'img', 'pixel-img w-[56px] h-[56px] object-contain', {
+                                      spriteKey: 'ui_icon_map',
                                     }),
                                   ],
                                 }),
-                                el('el_hero_card_artemis_info', 'div', 'min-w-0 flex-1', {
+                                el('el_hero_card_2_info', 'div', 'min-w-0 flex-1', {
                                   children: [
-                                    el('el_hero_card_artemis_name', 'div', 'text-[14px] text-[#fff4d4] font-bold', {
-                                      text: 'ARTEMIS · AGI',
+                                    el('el_hero_card_2_name', 'div', 'text-[14px] text-[#fff4d4] font-bold', {
+                                      text: 'UNIT 2',
                                     }),
-                                    el('el_hero_card_artemis_role', 'div', 'text-[10px] text-[#e4ba67] mt-0.5', {
-                                      text: 'Precision Marksman',
+                                    el('el_hero_card_2_role', 'div', 'text-[10px] text-[#e4ba67] mt-0.5', {
+                                      text: 'Ranged',
                                     }),
-                                    el('el_hero_card_artemis_stats', 'div', 'font-rpg-num text-[9px] text-[#d6cab7] mt-1.5', {
-                                      text: 'HP 560  AD 62  ARM 4',
+                                    el('el_hero_card_2_stats', 'div', 'font-rpg-num text-[9px] text-[#d6cab7] mt-1.5', {
+                                      text: 'HP 500  AD 55  ARM 4',
                                     }),
                                   ],
                                 }),
                               ],
                             }),
-                            el('el_hero_card_artemis_passive', 'div', 'rpg-well px-2.5 py-2 text-[9px] leading-snug text-[#f1e5c8]', {
-                              text: 'Passive: Moonbow — Every third strike deals bonus critical damage.',
+                            el('el_hero_card_2_passive', 'div', 'rpg-well px-2.5 py-2 text-[9px] leading-snug text-[#f1e5c8]', {
+                              text: 'Passive: Configure character traits in game JSON.',
                             }),
                           ],
                         }),
@@ -1238,7 +1238,7 @@ export function createDefaultScreenDomElements(
               label: 'Saved Matches List',
               children: [
                 el('el_load_row_sample', 'button', 'rpg-btn w-full p-2.5 flex items-center justify-between text-left', {
-                  text: 'Save #1 · Heracles · 04:12',
+                  text: 'Save #1 · 04:12',
                   onClickSignal: 'load_save_pressed',
                 }),
               ],
@@ -1269,7 +1269,7 @@ export function createDefaultScreenDomElements(
                         el('el_hud_portrait_box', 'div', 'rpg-well hud-portrait-box w-[72px] h-[72px] flex items-center justify-center relative shrink-0', {
                           children: [
                             el('el_hud_portrait_img', 'img', 'pixel-img hud-portrait-img w-[60px] h-[60px] object-contain', {
-                              spriteKey: 'portrait_heracles',
+                              spriteKey: 'ui_icon_map',
                             }),
                           ],
                         }),
@@ -1383,19 +1383,19 @@ export function createDefaultScreenDomElements(
                       children: [
                         el('el_hud_skill_q', 'button', 'skill-btn rpg-btn flex flex-col items-center justify-center p-0.5 relative', {
                           text: 'Q',
-                          spriteKey: 'skill_heracles_q',
+                          spriteKey: 'ui_icon_map',
                         }),
                         el('el_hud_skill_w', 'button', 'skill-btn rpg-btn flex flex-col items-center justify-center p-0.5 relative', {
                           text: 'W',
-                          spriteKey: 'skill_heracles_w',
+                          spriteKey: 'ui_icon_map',
                         }),
                         el('el_hud_skill_e', 'button', 'skill-btn rpg-btn flex flex-col items-center justify-center p-0.5 relative', {
                           text: 'E',
-                          spriteKey: 'skill_heracles_e',
+                          spriteKey: 'ui_icon_map',
                         }),
                         el('el_hud_skill_r', 'button', 'skill-btn rpg-btn rpg-btn-gold flex flex-col items-center justify-center p-0.5 relative', {
                           text: 'R',
-                          spriteKey: 'skill_heracles_r',
+                          spriteKey: 'ui_icon_map',
                         }),
                       ],
                     }),
@@ -1555,7 +1555,7 @@ export function createDefaultScreenDomElements(
                   text: 'MATCH PAUSED',
                 }),
                 el('el_pause_subtitle', 'p', 'text-[10px] text-[#c7baaa] mt-2', {
-                  text: 'Olympus Single Lane · Tactical Pause',
+                  text: 'Game Paused',
                 }),
                 el('el_pause_actions', 'div', 'flex flex-col gap-2.5 mt-5', {
                   label: 'Pause Buttons',

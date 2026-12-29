@@ -190,9 +190,8 @@ export default function App() {
 
   const [selectedHero, setSelectedHero] = useState<HeroId>(() => {
     const raw = getUiScreenNode(getLiveUiFlowGraph(), 'choose_hero')?.params?.defaultHero;
-    return raw === 'heracles' || raw === 'artemis' || raw === 'hades' || raw === 'dionysus'
-      ? raw
-      : 'heracles';
+    if (typeof raw === 'string' && raw.trim().length > 0) return raw as HeroId;
+    return (Object.keys(GAME_DATA.playerConfigs ?? GAME_DATA.heroConfigs ?? {})[0] ?? '') as HeroId;
   });
   const [selectedFaction, setSelectedFaction] = useState<RtsFactionId>(() => {
     const raw = getUiScreenNode(getLiveUiFlowGraph(), 'choose_faction')?.params?.defaultFaction;

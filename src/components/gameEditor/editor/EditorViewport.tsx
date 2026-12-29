@@ -28,6 +28,8 @@ import { UiDomElementDef, UiFlowGraph, UiScreenNodeDef } from '../../../app/uiFl
 import { ActionsSvgLayer } from '../actions';
 import { AtlasViewport } from '../atlas';
 import { FrameTimelineViewport } from '../frame';
+import { HudBadgesViewport, type HeroFilterOption, type HudBadgeSelection } from '../hudBadges';
+import type { GameHudBadgesConfig, HudBadgeSourceField } from '../../../app/types';
 import {
   MidiInputDeviceInfo,
   MidiSheetViewport,
@@ -323,6 +325,18 @@ interface EditorViewportProps {
   onAuditionMidiNote: (midi: number, instrumentId?: string, velocity?: number) => void;
   onGenerateMidiSong: (style: ProceduralSongStyle) => void;
   onQuantizeAllMidiNotes: () => void;
+  hudBadgesConfig: GameHudBadgesConfig;
+  hudBadgeSelection: HudBadgeSelection;
+  hudBadgesPreviewActive: boolean;
+  hudBadgesPreviewHeroId: string;
+  hudBadgesMockOverrides: Partial<Record<HudBadgeSourceField, number>>;
+  hudBadgeHeroOptions: HeroFilterOption[];
+  onSelectHudBadge: (sel: HudBadgeSelection) => void;
+  onChangeHudBadgesPreviewHeroId: (heroId: string) => void;
+  onToggleHudBadgesPreviewActive: () => void;
+  onChangeHudBadgesMockOverride: (field: HudBadgeSourceField, value: number) => void;
+  onAddHudStatusBadge: () => void;
+  onAddHudPassiveRule: () => void;
   frameAnimationsList: FrameAnimation[];
   activeFrameAnimation: FrameAnimation | null;
   selectedFrameTrackId: string | null;
@@ -587,6 +601,18 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
   onAuditionMidiNote,
   onGenerateMidiSong,
   onQuantizeAllMidiNotes,
+  hudBadgesConfig,
+  hudBadgeSelection,
+  hudBadgesPreviewActive,
+  hudBadgesPreviewHeroId,
+  hudBadgesMockOverrides,
+  hudBadgeHeroOptions,
+  onSelectHudBadge,
+  onChangeHudBadgesPreviewHeroId,
+  onToggleHudBadgesPreviewActive,
+  onChangeHudBadgesMockOverride,
+  onAddHudStatusBadge,
+  onAddHudPassiveRule,
   frameAnimationsList,
   activeFrameAnimation,
   selectedFrameTrackId,
@@ -637,6 +663,8 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
         ? isMidiRecording
           ? `MIDI Recording (${midiSong.quantize}) — play MIDI controller, piano keys, or QWERTY to stamp notes`
           : 'Stamp sprite notes onto the musical sheet, pick audio samples, record MIDI devices with quantization, and score the map soundtrack'
+      : editorMode === 'hudBadges'
+        ? 'Configure declarative HUD status badges and passive counters, preview live timers/stacks, and save rules directly into game JSON'
       : editorMode === 'ui'
         ? editingUiScreenId
           ? `WYSIWYG Screen Editor — click elements to change CSS classes & button events · double-click text to edit`
@@ -739,6 +767,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
         {editorMode !== 'script' &&
           editorMode !== 'sample' &&
           editorMode !== 'midi' &&
+          editorMode !== 'hudBadges' &&
           editorMode !== 'frame' &&
           !(editorMode === 'ui' && Boolean(editingUiScreenId)) && (
           <>
@@ -1143,6 +1172,24 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                 onQuantizeAllNotes={onQuantizeAllMidiNotes}
                 onStartMiddlePan={onStartMiddlePan}
                 onStartTouchPan={onStartTouchPan}
+              />
+            </div>
+          ) : editorMode === 'hudBadges' ? (
+            <div className="absolute inset-0 flex flex-col overflow-hidden">
+              <HudBadgesViewport
+                config={hudBadgesConfig}
+                selection={hudBadgeSelection}
+                previewActive={hudBadgesPreviewActive}
+                previewHeroId={hudBadgesPreviewHeroId}
+                mockOverrides={hudBadgesMockOverrides}
+                heroOptions={hudBadgeHeroOptions}
+                customSprites={customSprites}
+                onSelect={onSelectHudBadge}
+                onChangePreviewHeroId={onChangeHudBadgesPreviewHeroId}
+                onTogglePreviewActive={onToggleHudBadgesPreviewActive}
+                onChangeMockOverride={onChangeHudBadgesMockOverride}
+                onAddStatus={onAddHudStatusBadge}
+                onAddPassive={onAddHudPassiveRule}
               />
             </div>
           ) : editorMode === 'frame' ? (

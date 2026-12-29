@@ -782,7 +782,7 @@ export function renderGame(
           ctx.fillStyle = '#fde08a';
           ctx.font = 'bold 9px monospace';
           ctx.textAlign = 'center';
-          ctx.fillText('Nemean Lion', sp.x, barY - 4);
+          ctx.fillText(c.name || 'Boss', sp.x, barY - 4);
         }
 
         if (c.stunTimer > 0) {

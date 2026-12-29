@@ -3,7 +3,7 @@ import type { GameData } from './constants';
 export type Team = 'blue' | 'red';
 export type UnitTeam = Team | 'neutral';
 export type UnitLane = 'mid' | 'top' | 'bot' | (string & {});
-export type HeroId = 'heracles' | 'artemis' | 'hades' | 'dionysus' | (string & {});
+export type HeroId = string;
 export type AbilityKey = 'Q' | 'W' | 'E' | 'R';
 export type Difficulty = 'acolyte' | 'champion' | 'titan';
 export type RtsFactionId = 'human' | 'undead';
@@ -502,6 +502,8 @@ export interface ScriptHudState {
     left?: ScriptHudControlBox;
     right?: ScriptHudControlBox;
   };
+  passiveDisplay?: string;
+  statuses?: HeroStatusBadge[];
   modalPicker?: {
     title: string;
     subtitle?: string;
@@ -677,6 +679,51 @@ export interface HeroStatusBadge {
   icon: string;
   kind: 'buff' | 'debuff';
   badgeText?: string;
+}
+
+export type HudBadgeCondition = 'gt_zero' | 'has_shield' | 'has_stacks' | 'mod_eq';
+
+export type HudBadgeSourceField =
+  | 'jungleBuffTimer'
+  | 'shieldTimer'
+  | 'buffSpeedTimer'
+  | 'passiveStacks'
+  | 'autoCounter'
+  | 'wineCharges'
+  | 'voidStacks'
+  | 'recallTimer'
+  | 'stunTimer'
+  | 'rootTimer'
+  | 'slowTimer'
+  | 'poisonStacks';
+
+export interface HudBadgeRule {
+  id: string;
+  label: string;
+  detailTemplate: string;
+  icon: string;
+  kind: 'buff' | 'debuff';
+  badgeTextTemplate?: string;
+  sourceField: HudBadgeSourceField;
+  condition: HudBadgeCondition;
+  conditionValue?: number;
+  conditionMod?: number;
+  heroId?: string;
+  priority?: number;
+}
+
+export interface HudPassiveRule {
+  id: string;
+  heroId?: string;
+  sourceField: HudBadgeSourceField;
+  formatTemplate: string;
+  modulo?: number;
+  max?: number;
+}
+
+export interface GameHudBadgesConfig {
+  passives: HudPassiveRule[];
+  statuses: HudBadgeRule[];
 }
 
 export interface SerializedProjectile extends Omit<Projectile, 'hitIds'> {

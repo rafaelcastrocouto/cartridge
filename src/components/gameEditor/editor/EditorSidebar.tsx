@@ -34,6 +34,13 @@ import {
   FrameKeyframeInspector,
   FramePropertiesSection,
 } from '../frame';
+import {
+  HudBadgesLayerOptions,
+  HudBadgesListPanel,
+  HudBadgesPropertiesSection,
+  type HudBadgeSelection,
+} from '../hudBadges';
+import type { GameHudBadgesConfig, HudBadgeRule, HudPassiveRule } from '../../../app/types';
 import { ActionRule } from '../../../app/gameActions';
 import type { ParticleEmitterConfig } from '../../../app/particles';
 import {
@@ -460,6 +467,24 @@ interface EditorSidebarProps {
   ) => void;
   onAuditionMidiInstrument: (instrumentId: string) => void;
   frameAnimationsLibrary: FrameAnimationLibrary;
+  linkedUnitOptions?: Array<{ value: string; label: string }>;
+  hudBadgesConfig: GameHudBadgesConfig;
+  hudBadgeSelection: HudBadgeSelection;
+  hudBadgesPreviewActive: boolean;
+  hudBadgesPreviewHeroId: string;
+  onSelectHudBadge: (sel: HudBadgeSelection) => void;
+  onAddHudStatusBadge: () => void;
+  onAddHudPassiveRule: () => void;
+  onUpdateHudStatusBadge: (id: string, patch: Partial<HudBadgeRule>) => void;
+  onUpdateHudPassiveRule: (id: string, patch: Partial<HudPassiveRule>) => void;
+  onDuplicateHudStatusBadge: (id: string) => void;
+  onDeleteHudStatusBadge: (id: string) => void;
+  onMoveHudStatusBadge: (id: string, dir: -1 | 1) => void;
+  onDuplicateHudPassiveRule: (id: string) => void;
+  onDeleteHudPassiveRule: (id: string) => void;
+  onToggleHudBadgesPreviewActive: () => void;
+  onChangeHudBadgesPreviewHeroId: (heroId: string) => void;
+  onRequestClearHudBadges: () => void;
   activeFrameAnimation: FrameAnimation | null;
   selectedFrameTrackId: string | null;
   selectedFrameKeyframeId: string | null;
@@ -769,6 +794,24 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   onUpdateMidiInstrument,
   onAuditionMidiInstrument,
   frameAnimationsLibrary,
+  linkedUnitOptions,
+  hudBadgesConfig,
+  hudBadgeSelection,
+  hudBadgesPreviewActive,
+  hudBadgesPreviewHeroId,
+  onSelectHudBadge,
+  onAddHudStatusBadge,
+  onAddHudPassiveRule,
+  onUpdateHudStatusBadge,
+  onUpdateHudPassiveRule,
+  onDuplicateHudStatusBadge,
+  onDeleteHudStatusBadge,
+  onMoveHudStatusBadge,
+  onDuplicateHudPassiveRule,
+  onDeleteHudPassiveRule,
+  onToggleHudBadgesPreviewActive,
+  onChangeHudBadgesPreviewHeroId,
+  onRequestClearHudBadges,
   activeFrameAnimation,
   selectedFrameTrackId,
   selectedFrameKeyframeId,
@@ -822,6 +865,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             editorMode !== 'actions' &&
             editorMode !== 'sample' &&
             editorMode !== 'midi' &&
+            editorMode !== 'hudBadges' &&
             editorMode !== 'ui' &&
             editorMode !== 'script' &&
             canDeleteSelected && (
@@ -921,9 +965,21 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               editGame && activeSpriteCollection === 'game' ? onCopySpritesToGame : undefined
             }
           />
+        ) : editorMode === 'hudBadges' ? (
+          <HudBadgesPropertiesSection
+            config={hudBadgesConfig}
+            selection={hudBadgeSelection}
+            heroOptions={linkedUnitOptions ?? []}
+            sprites={scopedAtlasSprites}
+            customSprites={customSprites}
+            editGame={editGame}
+            onUpdateStatus={onUpdateHudStatusBadge}
+            onUpdatePassive={onUpdateHudPassiveRule}
+          />
         ) : editorMode === 'frame' ? (
           <FramePropertiesSection
             animation={activeFrameAnimation}
+            linkedUnitOptions={linkedUnitOptions}
             onUpdateAnimationMeta={onUpdateFrameAnimationMeta}
           />
         ) : editorMode === 'actions' ? (
@@ -1274,6 +1330,33 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
         />
       )}
 
+      {editorMode === 'hudBadges' && (
+        <section className="border-t border-[#4d3c2b] pt-2.5 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[10px] text-[#ffe9b3] tracking-wider">
+              {icons.layers && <img src={icons.layers} alt="" className="pixel-img w-3.5 h-3.5" />}
+              <span>HUD BADGES</span>
+            </div>
+            <span className="text-[8px] text-[#7dd3fc]">
+              {hudBadgesConfig.statuses.length + hudBadgesConfig.passives.length}
+            </span>
+          </div>
+          <HudBadgesListPanel
+            config={hudBadgesConfig}
+            selection={hudBadgeSelection}
+            customSprites={customSprites}
+            onSelect={onSelectHudBadge}
+            onAddStatus={onAddHudStatusBadge}
+            onAddPassive={onAddHudPassiveRule}
+            onDuplicateStatus={onDuplicateHudStatusBadge}
+            onDeleteStatus={onDeleteHudStatusBadge}
+            onMoveStatus={onMoveHudStatusBadge}
+            onDuplicatePassive={onDuplicateHudPassiveRule}
+            onDeletePassive={onDeleteHudPassiveRule}
+          />
+        </section>
+      )}
+
       {editorMode === 'frame' && (
         <section className="border-t border-[#4d3c2b] pt-2.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
@@ -1289,6 +1372,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             animations={frameAnimationsLibrary.animations}
             activeAnimationId={activeFrameAnimation?.id ?? ''}
             customSprites={customSprites}
+            linkedUnitOptions={linkedUnitOptions}
             onSelectAnimation={onSelectFrameAnimation}
             onCreateAnimation={onCreateFrameAnimation}
             onDuplicateAnimation={onDuplicateFrameAnimation}
@@ -1325,8 +1409,10 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                   ? 'SAMPLE OPTIONS'
                   : editorMode === 'midi'
                     ? 'QUANTIZE & GENERATOR'
-                    : editorMode === 'frame'
-                      ? 'EASING & SNAP TOOLS'
+                    : editorMode === 'hudBadges'
+                      ? 'PREVIEW OPTIONS'
+                      : editorMode === 'frame'
+                        ? 'EASING & SNAP TOOLS'
                       : editorMode === 'ui'
                         ? 'UI FLOW OPTIONS'
                         : 'LAYER OPTIONS'}
@@ -1356,6 +1442,20 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             onOptimizeGrid={onOptimizeAtlasGrid}
             onExportPng={onExportSheet}
             onExportJson={onExportAtlasJson}
+          />
+        )}
+
+        {editorMode === 'hudBadges' && (
+          <HudBadgesLayerOptions
+            previewActive={hudBadgesPreviewActive}
+            previewHeroId={hudBadgesPreviewHeroId}
+            heroOptions={linkedUnitOptions ?? []}
+            onTogglePreviewActive={onToggleHudBadgesPreviewActive}
+            onChangePreviewHeroId={onChangeHudBadgesPreviewHeroId}
+            onRequestClearAll={onRequestClearHudBadges}
+            hasAnyRules={
+              hudBadgesConfig.statuses.length > 0 || hudBadgesConfig.passives.length > 0
+            }
           />
         )}
 

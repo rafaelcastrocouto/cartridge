@@ -37,7 +37,7 @@ export const FRAME_TRACK_PROPERTY_META: Record<FrameTrackProperty, TrackProperty
     label: 'Sprite Frame',
     defaultTrackName: 'Body:sprite',
     defaultUpdateMode: 'discrete',
-    defaultValue: 'hero_heracles_blue_1',
+    defaultValue: '',
   },
   offsetX: {
     property: 'offsetX',
@@ -281,7 +281,7 @@ export function collectTriggeredAudioEvents(
 export function evaluateFrameAnimationPose(
   anim: FrameAnimation,
   timeSec: number,
-  fallbackSpriteKey = 'hero_heracles_blue_1'
+  fallbackSpriteKey = ''
 ): EvaluatedFramePose {
   const pose: EvaluatedFramePose = {
     spriteKey: fallbackSpriteKey,
@@ -552,27 +552,98 @@ function makeUnitAttackAnimation(
   };
 }
 
-export function createBuiltinIdleAndAttackAnimations(): FrameAnimation[] {
-  return [
-    makeHeroIdleAnimation('anim_heracles_idle', 'Heracles Idle', 'hero_heracles_blue', 'hero_heracles_blue_1'),
-    makeHeroAttackAnimation('anim_heracles_attack', 'Heracles Attack', 'hero_heracles_blue', 'hero_heracles_blue_1', 'melee'),
-    makeHeroIdleAnimation('anim_artemis_idle', 'Artemis Idle', 'hero_artemis_blue', 'hero_artemis_blue_1'),
-    makeHeroAttackAnimation('anim_artemis_attack', 'Artemis Attack', 'hero_artemis_blue', 'hero_artemis_blue_1', 'bow'),
-    makeHeroIdleAnimation('anim_hades_idle', 'Hades Idle', 'hero_hades_blue', 'hero_hades_blue_1'),
-    makeHeroAttackAnimation('anim_hades_attack', 'Hades Attack', 'hero_hades_blue', 'hero_hades_blue_1', 'spellBolt'),
-    makeHeroIdleAnimation('anim_dionysus_idle', 'Dionysus Idle', 'hero_dionysus_blue', 'hero_dionysus_blue_1'),
-    makeHeroAttackAnimation('anim_dionysus_attack', 'Dionysus Attack', 'hero_dionysus_blue', 'hero_dionysus_blue_1', 'spellBolt'),
-    makeUnitIdleAnimation('anim_minion_melee_idle', 'Minion Idle', 'minion_melee_blue', 'minion_melee_blue'),
-    makeUnitAttackAnimation('anim_minion_melee_attack', 'Minion Attack', 'minion_melee_blue', 'minion_melee_blue', 0.28, 6, 'melee'),
-    makeUnitIdleAnimation('anim_creep_wolf_idle', 'Wolf Idle', 'creep_wolf', 'creep_wolf'),
-    makeUnitAttackAnimation('anim_creep_wolf_attack', 'Wolf Attack', 'creep_wolf', 'creep_wolf', 0.3, 8, 'melee'),
-  ];
+export interface BuiltinAnimUnitDescriptor {
+  id: string;
+  label: string;
+  spriteKey: string;
+  paletteKind?: string;
 }
 
-export function createStarterFrameAnimationLibrary(): FrameAnimationLibrary {
-  const animations = createBuiltinIdleAndAttackAnimations();
+export function createBuiltinIdleAndAttackAnimations(
+  units?: BuiltinAnimUnitDescriptor[]
+): FrameAnimation[] {
+  const candidates = (units ?? []).filter(
+    (u) =>
+      Boolean(u.id) &&
+      Boolean(u.spriteKey) &&
+      (!u.paletteKind ||
+        u.paletteKind === 'hero' ||
+        u.paletteKind === 'minion' ||
+        u.paletteKind === 'neutral')
+  );
+  const pool =
+    candidates.length > 0
+      ? candidates
+      : (units ?? []).filter((u) => Boolean(u.id) && Boolean(u.spriteKey)).slice(0, 4);
+
+  const seen = new Set<string>();
+  const animations: FrameAnimation[] = [];
+
+  for (const unit of pool) {
+    if (seen.has(unit.id)) continue;
+    seen.add(unit.id);
+    const label = unit.label || unit.id;
+    const isHero = unit.paletteKind === 'hero';
+    if (isHero && unit.spriteKey.endsWith('_1')) {
+      const baseKey = unit.spriteKey.slice(0, -2);
+      animations.push(
+        makeHeroIdleAnimation(`anim_${unit.id}_idle`, `${label} Idle`, baseKey, unit.id),
+        makeHeroAttackAnimation(`anim_${unit.id}_attack`, `${label} Attack`, baseKey, unit.id, 'melee')
+      );
+    } else {
+      animations.push(
+        makeUnitIdleAnimation(`anim_${unit.id}_idle`, `${label} Idle`, unit.spriteKey, unit.id),
+        makeUnitAttackAnimation(
+          `anim_${unit.id}_attack`,
+          `${label} Attack`,
+          unit.spriteKey,
+          unit.id,
+          0.3,
+          6,
+          'melee'
+        )
+      );
+    }
+  }
+
+  if (animations.length === 0) {
+    return [
+      {
+        id: 'anim_idle',
+        name: 'Idle',
+        unitId: '',
+        duration: 0.9,
+        step: 0.05,
+        fps: 20,
+        loopMode: 'linear',
+        autoplay: true,
+        tracks: [
+          {
+            id: 'anim_idle_tr_oy',
+            name: 'Transform:offset_y',
+            property: 'offsetY',
+            updateMode: 'continuous',
+            enabled: true,
+            keyframes: [
+              { id: 'anim_idle_kf_y0', time: 0, value: 0, transition: -2 },
+              { id: 'anim_idle_kf_y1', time: 0.45, value: -1.5, transition: -2 },
+              { id: 'anim_idle_kf_y2', time: 0.9, value: 0, transition: 1 },
+            ],
+          },
+        ],
+      },
+    ];
+  }
+
+  return animations;
+}
+
+export function createStarterFrameAnimationLibrary(
+  units?: BuiltinAnimUnitDescriptor[]
+): FrameAnimationLibrary {
+  const animations = createBuiltinIdleAndAttackAnimations(units);
   return {
-    activeAnimationId: animations[0]?.id ?? 'anim_heracles_idle',
+    activeAnimationId: animations[0]?.id ?? 'anim_idle',
     animations,
   };
 }

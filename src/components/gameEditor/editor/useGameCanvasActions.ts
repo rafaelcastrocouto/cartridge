@@ -1985,7 +1985,9 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       },
       heroes: {
         baseName: 'Custom Hero',
-        spriteKey: 'hero_heracles_blue_1',
+        spriteKey:
+          atlasManifest.sprites.find((s) => s.key.startsWith('hero_'))?.key ??
+          defaultItemSprite,
         paletteKind: 'hero',
         unitTab: 'heroes',
         kindHint: 'Custom Hero Unit',
@@ -1996,7 +1998,9 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       },
       minions: {
         baseName: 'Custom Minion',
-        spriteKey: 'minion_melee_blue',
+        spriteKey:
+          atlasManifest.sprites.find((s) => s.key.startsWith('minion_'))?.key ??
+          defaultItemSprite,
         paletteKind: 'minion',
         unitTab: 'minions',
         kindHint: 'Custom Lane Minion',
@@ -2007,7 +2011,9 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       },
       neutrals: {
         baseName: 'Custom Creep',
-        spriteKey: 'creep_wolf',
+        spriteKey:
+          atlasManifest.sprites.find((s) => s.key.startsWith('creep_'))?.key ??
+          defaultItemSprite,
         paletteKind: 'neutral',
         unitTab: 'neutrals',
         kindHint: 'Custom Neutral Camp',
@@ -2017,7 +2023,10 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       },
       buildings: {
         baseName: 'Custom Building',
-        spriteKey: 'buildingWatchtower',
+        spriteKey:
+          atlasManifest.sprites.find((s) => s.key === 'buildingWatchtower')?.key ??
+          atlasManifest.sprites.find((s) => s.key.startsWith('building'))?.key ??
+          defaultItemSprite,
         paletteKind: 'building',
         unitTab: 'buildings',
         kindHint: 'Custom Building',
