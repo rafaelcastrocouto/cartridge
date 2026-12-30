@@ -22,6 +22,11 @@ import {
   createStarterFrameAnimationLibrary,
 } from '../../../app/frameAnimations';
 import { cloneGameHudBadgesConfig, createEmptyHudBadgesConfig } from '../../../app/hudBadges';
+import {
+  cloneGameThemeConfig,
+  createDefaultThemeConfig,
+  type GameThemeConfig,
+} from '../../../app/gameTheme';
 import type { GameHudBadgesConfig } from '../../../app/types';
 import type { HudBadgeSelection } from '../hudBadges';
 import { cloneControlBindings } from '../../../app/keybindings';
@@ -88,6 +93,7 @@ interface UseGamePersistenceParams {
   soundtrack: GameSoundtrack;
   frameAnimations: FrameAnimationLibrary;
   hudBadges: GameHudBadgesConfig;
+  themeConfig: GameThemeConfig;
   gameScripts: Record<string, string>;
   getPackedScriptsZip?: (scripts: Record<string, string>) => string | undefined;
   uiFlow: UiFlowGraph;
@@ -151,6 +157,10 @@ interface UseGamePersistenceParams {
   setHudBadgesUndoStack: React.Dispatch<React.SetStateAction<GameHudBadgesConfig[]>>;
   setHudBadgesRedoStack: React.Dispatch<React.SetStateAction<GameHudBadgesConfig[]>>;
   setSelectedHudBadge: React.Dispatch<React.SetStateAction<HudBadgeSelection>>;
+  setThemeConfig: React.Dispatch<React.SetStateAction<GameThemeConfig>>;
+  setThemeUndoStack: React.Dispatch<React.SetStateAction<GameThemeConfig[]>>;
+  setThemeRedoStack: React.Dispatch<React.SetStateAction<GameThemeConfig[]>>;
+  setSelectedThemeElement: React.Dispatch<React.SetStateAction<string>>;
   setGameScripts: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onSyncGameScriptsToIde?: (scripts?: Record<string, string>, editGame?: boolean) => void;
   onEditGameChange?: (editGame: boolean) => void;
@@ -191,6 +201,7 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     soundtrack,
     frameAnimations,
     hudBadges,
+    themeConfig,
     gameScripts,
     getPackedScriptsZip,
     uiFlow,
@@ -252,6 +263,10 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     setHudBadgesUndoStack,
     setHudBadgesRedoStack,
     setSelectedHudBadge,
+    setThemeConfig,
+    setThemeUndoStack,
+    setThemeRedoStack,
+    setSelectedThemeElement,
     setGameScripts,
     onSyncGameScriptsToIde,
     onEditGameChange,
@@ -292,6 +307,7 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
       soundtrack,
       frameAnimations,
       hudBadges,
+      theme: themeConfig,
       scripts: gameScripts,
       scriptsZip: getPackedScriptsZip?.(gameScripts),
       uiFlow,
@@ -428,6 +444,11 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
           ? { kind: 'passive', id: loadedHudBadges.passives[0].id }
           : null
     );
+    const loadedTheme = cloneGameThemeConfig(hydrated.theme) ?? createDefaultThemeConfig('solid');
+    setThemeConfig(loadedTheme);
+    setThemeUndoStack([]);
+    setThemeRedoStack([]);
+    setSelectedThemeElement('window');
     const loadedScriptsRaw = resolveGameScripts(hydrated) ?? {};
     const scriptParsedUiFlow = loadedScriptsRaw[GAME_UI_SCRIPT_FILENAME]
       ? parseGameUiFlowFromScript(loadedScriptsRaw[GAME_UI_SCRIPT_FILENAME])

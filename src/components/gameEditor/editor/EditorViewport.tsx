@@ -23,12 +23,15 @@ import {
   getTileDiamondPoints,
   getTileRect,
   gridCornerToScreen,
+  worldToProjectedScreen,
 } from '../../../app/tileProjection';
 import { UiDomElementDef, UiFlowGraph, UiScreenNodeDef } from '../../../app/uiFlow';
 import { ActionsSvgLayer } from '../actions';
 import { AtlasViewport } from '../atlas';
 import { FrameTimelineViewport } from '../frame';
 import { HudBadgesViewport, type HeroFilterOption, type HudBadgeSelection } from '../hudBadges';
+import { ThemeViewport, type ThemeSubTab } from '../theme';
+import type { GameThemeConfig, ThemePresetId } from '../../../app/gameTheme';
 import type { GameHudBadgesConfig, HudBadgeSourceField } from '../../../app/types';
 import {
   MidiInputDeviceInfo,
@@ -337,6 +340,14 @@ interface EditorViewportProps {
   onChangeHudBadgesMockOverride: (field: HudBadgeSourceField, value: number) => void;
   onAddHudStatusBadge: () => void;
   onAddHudPassiveRule: () => void;
+  themeConfig: GameThemeConfig;
+  themeSubTab: ThemeSubTab;
+  selectedThemeElementId: string;
+  themeInspectActive: boolean;
+  onSelectThemeElement: (elementId: string) => void;
+  onToggleThemeInspect: () => void;
+  onChangeThemePreset: (preset: ThemePresetId) => void;
+  onRequestResetTheme: () => void;
   frameAnimationsList: FrameAnimation[];
   activeFrameAnimation: FrameAnimation | null;
   selectedFrameTrackId: string | null;
@@ -613,6 +624,14 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
   onChangeHudBadgesMockOverride,
   onAddHudStatusBadge,
   onAddHudPassiveRule,
+  themeConfig,
+  themeSubTab,
+  selectedThemeElementId,
+  themeInspectActive,
+  onSelectThemeElement,
+  onToggleThemeInspect,
+  onChangeThemePreset,
+  onRequestResetTheme,
   frameAnimationsList,
   activeFrameAnimation,
   selectedFrameTrackId,
@@ -663,8 +682,10 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
         ? isMidiRecording
           ? `MIDI Recording (${midiSong.quantize}) — play MIDI controller, piano keys, or QWERTY to stamp notes`
           : 'Stamp sprite notes onto the musical sheet, pick audio samples, record MIDI devices with quantization, and score the map soundtrack'
-      : editorMode === 'hudBadges'
-        ? 'Configure declarative HUD status badges and passive counters, preview live timers/stacks, and save rules directly into game JSON'
+      : editorMode === 'theme'
+        ? themeSubTab === 'studio'
+          ? 'Switch presets, tune local pixel art fonts & variable axes, click any UI element to inspect styles, or edit scoped CSS live'
+          : 'Configure declarative HUD status badges and passive counters, preview live timers/stacks, and save rules directly into game JSON'
       : editorMode === 'ui'
         ? editingUiScreenId
           ? `WYSIWYG Screen Editor — click elements to change CSS classes & button events · double-click text to edit`
@@ -767,7 +788,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
         {editorMode !== 'script' &&
           editorMode !== 'sample' &&
           editorMode !== 'midi' &&
-          editorMode !== 'hudBadges' &&
+          editorMode !== 'theme' &&
           editorMode !== 'frame' &&
           !(editorMode === 'ui' && Boolean(editingUiScreenId)) && (
           <>
@@ -1174,23 +1195,35 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                 onStartTouchPan={onStartTouchPan}
               />
             </div>
-          ) : editorMode === 'hudBadges' ? (
+          ) : editorMode === 'theme' ? (
             <div className="absolute inset-0 flex flex-col overflow-hidden">
-              <HudBadgesViewport
-                config={hudBadgesConfig}
-                selection={hudBadgeSelection}
-                previewActive={hudBadgesPreviewActive}
-                previewHeroId={hudBadgesPreviewHeroId}
-                mockOverrides={hudBadgesMockOverrides}
-                heroOptions={hudBadgeHeroOptions}
-                customSprites={customSprites}
-                onSelect={onSelectHudBadge}
-                onChangePreviewHeroId={onChangeHudBadgesPreviewHeroId}
-                onTogglePreviewActive={onToggleHudBadgesPreviewActive}
-                onChangeMockOverride={onChangeHudBadgesMockOverride}
-                onAddStatus={onAddHudStatusBadge}
-                onAddPassive={onAddHudPassiveRule}
-              />
+              {themeSubTab === 'studio' ? (
+                <ThemeViewport
+                  config={themeConfig}
+                  selectedElementId={selectedThemeElementId}
+                  inspectActive={themeInspectActive}
+                  onSelectElement={onSelectThemeElement}
+                  onToggleInspect={onToggleThemeInspect}
+                  onChangePreset={onChangeThemePreset}
+                  onRequestReset={onRequestResetTheme}
+                />
+              ) : (
+                <HudBadgesViewport
+                  config={hudBadgesConfig}
+                  selection={hudBadgeSelection}
+                  previewActive={hudBadgesPreviewActive}
+                  previewHeroId={hudBadgesPreviewHeroId}
+                  mockOverrides={hudBadgesMockOverrides}
+                  heroOptions={hudBadgeHeroOptions}
+                  customSprites={customSprites}
+                  onSelect={onSelectHudBadge}
+                  onChangePreviewHeroId={onChangeHudBadgesPreviewHeroId}
+                  onTogglePreviewActive={onToggleHudBadgesPreviewActive}
+                  onChangeMockOverride={onChangeHudBadgesMockOverride}
+                  onAddStatus={onAddHudStatusBadge}
+                  onAddPassive={onAddHudPassiveRule}
+                />
+              )}
             </div>
           ) : editorMode === 'frame' ? (
             <div className="absolute inset-0 flex flex-col overflow-hidden">
@@ -1389,15 +1422,25 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                 </div>
               ) : (() => {
                 const tileProjection = activeTileMap?.projection ?? 'orthogonal';
+                const isMapCanvasMode =
+                  editorMode === 'tiles' ||
+                  editorMode === 'paths' ||
+                  editorMode === 'objects' ||
+                  editorMode === 'actions';
+                const isProjectedMapView = isMapCanvasMode && tileProjection !== 'orthogonal';
                 const isProjectedTilesView =
                   editorMode === 'tiles' && tileProjection !== 'orthogonal';
                 const pTilesX = activeTileMap?.tilesX ?? worldTilesX;
                 const pTilesY = activeTileMap?.tilesY ?? worldTilesY;
                 const pCell = activeTileMap?.cellSize ?? worldCellSize;
                 const pWallRows = activeTileMap?.wallRows ?? 0;
-                const projBounds = isProjectedTilesView
+                const projBounds = isProjectedMapView
                   ? getProjectionBounds(pTilesX, pTilesY, pCell, tileProjection, pWallRows)
                   : null;
+                const projectWorldPoint = projBounds
+                  ? (x: number, y: number) =>
+                      worldToProjectedScreen(x, y, pCell, projBounds, tileProjection)
+                  : undefined;
                 const svgViewW = projBounds ? projBounds.width : worldWidth;
                 const svgViewH = projBounds ? projBounds.height : worldHeight;
                 const baseFitScale =
@@ -1507,7 +1550,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
 
                   <TilesSvgLayer
                     baseData={baseData}
-                    activeMap={editorMode === 'tiles' ? activeTileMap : undefined}
+                    activeMap={editorMode === 'tiles' || isProjectedMapView ? activeTileMap : undefined}
                     autotileSets={autotileSets}
                     customSprites={customSprites}
                     layersVisible={layersVisible}
@@ -1539,7 +1582,8 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                     selectedLayerMode={selectedLayerMode}
                     editorMode={editorMode}
                     activeTool={activeTool}
-                    worldUnitsPerScreenPx={worldWidth / Math.max(1, displayW)}
+                    worldUnitsPerScreenPx={svgViewW / Math.max(1, svgDisplayW)}
+                    projectPoint={projectWorldPoint}
                     isBoxSelected={isBoxSelected}
                     onSelectGameObject={onSelectGameObject}
                   />
@@ -1648,6 +1692,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                     tileSpriteUrls={tileSpriteUrls}
                     getEditorSpriteDimensions={getEditorSpriteDimensions}
                     renderMapSprite={renderMapSprite}
+                    projectPoint={projectWorldPoint}
                     isBoxSelected={isBoxSelected}
                     onSelectGameObject={onSelectGameObject}
                   />
@@ -1660,6 +1705,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                       gamePaths={gamePaths}
                       selectedRule={selectedRule}
                       pickTarget={pickTarget}
+                      projectPoint={projectWorldPoint}
                     />
                   )}
 
@@ -1667,10 +1713,14 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                     activeTool === 'select' &&
                     hoveredObject &&
                     !selectionBox &&
-                    !objectDragRef.current && (
+                    !objectDragRef.current && (() => {
+                      const hp = projectWorldPoint
+                        ? projectWorldPoint(hoveredObject.x, hoveredObject.y)
+                        : hoveredObject;
+                      return (
                       <circle
-                        cx={hoveredObject.x}
-                        cy={hoveredObject.y}
+                        cx={hp.x}
+                        cy={hp.y}
                         r={Math.max(24, hoveredObject.radius + 6)}
                         fill="rgba(253, 224, 71, 0.14)"
                         stroke="#fde047"
@@ -1678,13 +1728,18 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                         strokeDasharray="8 5"
                         pointerEvents="none"
                       />
-                    )}
+                      );
+                    })()}
 
-                  {boxSelectedEntities.map((entity) => (
+                  {boxSelectedEntities.map((entity) => {
+                    const ep = projectWorldPoint
+                      ? projectWorldPoint(entity.x, entity.y)
+                      : entity;
+                    return (
                     <circle
                       key={`${entity.source}-${entity.id}`}
-                      cx={entity.x}
-                      cy={entity.y}
+                      cx={ep.x}
+                      cy={ep.y}
                       r={Math.max(28, entity.radius + 10)}
                       fill="none"
                       stroke="#38bdf8"
@@ -1692,7 +1747,8 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                       strokeDasharray="10 7"
                       pointerEvents="none"
                     />
-                  ))}
+                    );
+                  })}
 
                   {editorMode === 'tiles' && selectedTileArea && (
                     projBounds && tileProjection === 'isometric_2_1' ? (
@@ -1743,17 +1799,57 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                   )}
 
                   {selectionBox && (
-                    <rect
-                      x={Math.min(selectionBox.x1, selectionBox.x2)}
-                      y={Math.min(selectionBox.y1, selectionBox.y2)}
-                      width={Math.abs(selectionBox.x2 - selectionBox.x1)}
-                      height={Math.abs(selectionBox.y2 - selectionBox.y1)}
-                      fill="rgba(56, 189, 248, 0.14)"
-                      stroke="#38bdf8"
-                      strokeWidth={3}
-                      strokeDasharray="12 8"
-                      pointerEvents="none"
-                    />
+                    projectWorldPoint && tileProjection === 'isometric_2_1' ? (
+                      <polygon
+                        points={[
+                          projectWorldPoint(selectionBox.x1, selectionBox.y1),
+                          projectWorldPoint(selectionBox.x2, selectionBox.y1),
+                          projectWorldPoint(selectionBox.x2, selectionBox.y2),
+                          projectWorldPoint(selectionBox.x1, selectionBox.y2),
+                        ]
+                          .map((p) => `${p.x},${p.y}`)
+                          .join(' ')}
+                        fill="rgba(56, 189, 248, 0.14)"
+                        stroke="#38bdf8"
+                        strokeWidth={3}
+                        strokeDasharray="12 8"
+                        pointerEvents="none"
+                      />
+                    ) : projectWorldPoint ? (() => {
+                      const p1 = projectWorldPoint(
+                        Math.min(selectionBox.x1, selectionBox.x2),
+                        Math.min(selectionBox.y1, selectionBox.y2)
+                      );
+                      const p2 = projectWorldPoint(
+                        Math.max(selectionBox.x1, selectionBox.x2),
+                        Math.max(selectionBox.y1, selectionBox.y2)
+                      );
+                      return (
+                        <rect
+                          x={Math.min(p1.x, p2.x)}
+                          y={Math.min(p1.y, p2.y)}
+                          width={Math.abs(p2.x - p1.x)}
+                          height={Math.abs(p2.y - p1.y)}
+                          fill="rgba(56, 189, 248, 0.14)"
+                          stroke="#38bdf8"
+                          strokeWidth={3}
+                          strokeDasharray="12 8"
+                          pointerEvents="none"
+                        />
+                      );
+                    })() : (
+                      <rect
+                        x={Math.min(selectionBox.x1, selectionBox.x2)}
+                        y={Math.min(selectionBox.y1, selectionBox.y2)}
+                        width={Math.abs(selectionBox.x2 - selectionBox.x1)}
+                        height={Math.abs(selectionBox.y2 - selectionBox.y1)}
+                        fill="rgba(56, 189, 248, 0.14)"
+                        stroke="#38bdf8"
+                        strokeWidth={3}
+                        strokeDasharray="12 8"
+                        pointerEvents="none"
+                      />
+                    )
                   )}
 
                   {hoverCoords && (activeTool !== 'select' || editorMode === 'tiles') && (

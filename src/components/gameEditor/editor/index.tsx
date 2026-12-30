@@ -76,6 +76,17 @@ import type {
   HudPassiveRule,
 } from '../../../app/types';
 import type { HudBadgeSelection } from '../hudBadges';
+import {
+  cloneGameThemeConfig,
+  createDefaultThemeConfig,
+  PIXEL_FONT_BY_ID,
+  THEME_PRESETS,
+  type GameThemeConfig,
+  type GameThemeFontRoleConfig,
+  type ThemeFontRole,
+  type ThemePresetId,
+} from '../../../app/gameTheme';
+import type { ThemeInspectorTab, ThemeSubTab } from '../theme';
 import { cloneControlBindings } from '../../../app/keybindings';
 import {
   cloneGameActionRules,
@@ -257,21 +268,27 @@ const VALID_EDITOR_MODES = new Set<EditorMode>([
   'actions',
   'sample',
   'midi',
-  'hudBadges',
+  'theme',
   'ui',
   'script',
 ]);
 
-function loadLastEditorMode(): EditorMode {
+function readRawLastEditorMode(): string | null {
   try {
-    const raw =
+    return (
       window.localStorage.getItem(LAST_EDITOR_MODE_KEY) ??
-      window.localStorage.getItem(LEGACY_LAST_EDITOR_MODE_KEY);
-    if (raw && VALID_EDITOR_MODES.has(raw as EditorMode)) {
-      return raw as EditorMode;
-    }
+      window.localStorage.getItem(LEGACY_LAST_EDITOR_MODE_KEY)
+    );
   } catch {
-    // Ignore storage errors
+    return null;
+  }
+}
+
+function loadLastEditorMode(): EditorMode {
+  const raw = readRawLastEditorMode();
+  if (raw === 'hudBadges') return 'theme';
+  if (raw && VALID_EDITOR_MODES.has(raw as EditorMode)) {
+    return raw as EditorMode;
   }
   return 'tiles';
 }
@@ -478,6 +495,22 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
   const [confirmClearHudBadgesOpen, setConfirmClearHudBadgesOpen] = useState(false);
   const hudBadgesRef = useRef(hudBadges);
   hudBadgesRef.current = hudBadges;
+  const [themeConfig, setThemeConfig] = useState<GameThemeConfig>(
+    () => cloneGameThemeConfig(initialMap?.theme) ?? createDefaultThemeConfig('solid')
+  );
+  const [themeUndoStack, setThemeUndoStack] = useState<GameThemeConfig[]>([]);
+  const [themeRedoStack, setThemeRedoStack] = useState<GameThemeConfig[]>([]);
+  const [themeSubTab, setThemeSubTab] = useState<ThemeSubTab>(() =>
+    readRawLastEditorMode() === 'hudBadges' ? 'badges' : 'studio'
+  );
+  const [themeInspectorTab, setThemeInspectorTab] = useState<ThemeInspectorTab>('styles');
+  const [selectedThemeElement, setSelectedThemeElement] = useState<string>('window');
+  const [themeInspectActive, setThemeInspectActive] = useState(true);
+  const [confirmResetThemeOpen, setConfirmResetThemeOpen] = useState(false);
+  const themeConfigRef = useRef(themeConfig);
+  themeConfigRef.current = themeConfig;
+  const themeSubTabRef = useRef(themeSubTab);
+  themeSubTabRef.current = themeSubTab;
   const [gameScripts, setGameScripts] = useState<Record<string, string>>(() => {
     const raw = resolveGameScripts(initialMap ?? DEFAULT_EDITOR_GAME) ?? {};
     const scriptUi = raw['ui_screens.js'] ? parseGameUiFlowFromScript(raw['ui_screens.js']) : null;
@@ -586,7 +619,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     actions: 2,
     sample: 2,
     midi: 2,
-    hudBadges: 2,
+    theme: 2,
     ui: 2,
     script: 2,
   });
@@ -771,7 +804,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     actions: { left: 0, top: 0 },
     sample: { left: 0, top: 0 },
     midi: { left: 0, top: 0 },
-    hudBadges: { left: 0, top: 0 },
+    theme: { left: 0, top: 0 },
     ui: { left: 0, top: 0 },
     script: { left: 0, top: 0 },
   });
@@ -1507,6 +1540,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     soundtrack,
     frameAnimations,
     hudBadges,
+    themeConfig,
     gameScripts,
     getPackedScriptsZip,
     uiFlow,
@@ -1568,6 +1602,10 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setHudBadgesUndoStack,
     setHudBadgesRedoStack,
     setSelectedHudBadge,
+    setThemeConfig,
+    setThemeUndoStack,
+    setThemeRedoStack,
+    setSelectedThemeElement,
     setGameScripts,
     onEditGameChange: (nextEditGame) => {
       if (!nextEditGame && activeSpriteCollectionRef.current === 'game') {
@@ -2619,28 +2657,203 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     });
   };
 
+  const commitThemeChange = (updater: (prev: GameThemeConfig) => GameThemeConfig) => {
+    const prev = cloneGameThemeConfig(themeConfigRef.current);
+    const next = cloneGameThemeConfig(updater(prev));
+    setThemeUndoStack((stack) => [...stack.slice(-39), prev]);
+    setThemeRedoStack([]);
+    setThemeConfig(next);
+  };
+
+  const handleUndoTheme = () => {
+    if (themeUndoStack.length === 0) return;
+    const prev = themeUndoStack[themeUndoStack.length - 1];
+    const current = cloneGameThemeConfig(themeConfigRef.current);
+    setThemeUndoStack((s) => s.slice(0, -1));
+    setThemeRedoStack((s) => [...s, current]);
+    setThemeConfig(prev);
+  };
+
+  const handleRedoTheme = () => {
+    if (themeRedoStack.length === 0) return;
+    const next = themeRedoStack[themeRedoStack.length - 1];
+    const current = cloneGameThemeConfig(themeConfigRef.current);
+    setThemeRedoStack((s) => s.slice(0, -1));
+    setThemeUndoStack((s) => [...s, current]);
+    setThemeConfig(next);
+  };
+
+  const handleChangeThemePreset = (preset: ThemePresetId) => {
+    const presetMeta = THEME_PRESETS[preset];
+    commitThemeChange((cfg) => ({
+      ...cfg,
+      preset,
+      tokens: { ...presetMeta.tokens },
+    }));
+    setStatusMessage(`Applied ${presetMeta.label} theme preset.`);
+  };
+
+  const handleToggleThemeSyncRoles = () => {
+    commitThemeChange((cfg) => {
+      const nextSync = !cfg.fonts.syncRoles;
+      if (nextSync) {
+        const bodyCopy: GameThemeFontRoleConfig = {
+          familyId: cfg.fonts.body.familyId,
+          axes: { ...cfg.fonts.body.axes },
+          weight: cfg.fonts.body.weight,
+        };
+        return {
+          ...cfg,
+          fonts: {
+            syncRoles: true,
+            body: bodyCopy,
+            title: { familyId: bodyCopy.familyId, axes: { ...bodyCopy.axes }, weight: bodyCopy.weight },
+            numeric: { familyId: bodyCopy.familyId, axes: { ...bodyCopy.axes }, weight: bodyCopy.weight },
+          },
+        };
+      }
+      return {
+        ...cfg,
+        fonts: { ...cfg.fonts, syncRoles: false },
+      };
+    });
+  };
+
+  const handleUpdateThemeFontRole = (
+    role: ThemeFontRole,
+    patch: Partial<GameThemeFontRoleConfig>
+  ) => {
+    commitThemeChange((cfg) => {
+      const targetRole: ThemeFontRole = cfg.fonts.syncRoles ? 'body' : role;
+      const cur = cfg.fonts[targetRole];
+      const nextFamily = patch.familyId ?? cur.familyId;
+      const fontMeta = PIXEL_FONT_BY_ID[nextFamily];
+      const merged: GameThemeFontRoleConfig = {
+        familyId: nextFamily,
+        axes: patch.axes !== undefined ? { ...patch.axes } : { ...cur.axes },
+        weight:
+          patch.weight !== undefined
+            ? patch.weight
+            : fontMeta?.staticWeights?.[0] ?? cur.weight,
+      };
+      if (cfg.fonts.syncRoles) {
+        return {
+          ...cfg,
+          fonts: {
+            syncRoles: true,
+            body: merged,
+            title: { familyId: merged.familyId, axes: { ...merged.axes }, weight: merged.weight },
+            numeric: { familyId: merged.familyId, axes: { ...merged.axes }, weight: merged.weight },
+          },
+        };
+      }
+      return {
+        ...cfg,
+        fonts: {
+          ...cfg.fonts,
+          [role]: merged,
+        },
+      };
+    });
+  };
+
+  const handleSetThemeElementProp = (
+    elementId: string,
+    prop: string,
+    value: string,
+    enabled = true
+  ) => {
+    const cleanProp = prop.trim();
+    if (!cleanProp) return;
+    commitThemeChange((cfg) => ({
+      ...cfg,
+      elementRules: {
+        ...cfg.elementRules,
+        [elementId]: {
+          ...(cfg.elementRules[elementId] ?? {}),
+          [cleanProp]: { value, enabled },
+        },
+      },
+    }));
+  };
+
+  const handleToggleThemeElementProp = (elementId: string, prop: string) => {
+    commitThemeChange((cfg) => {
+      const rule = cfg.elementRules[elementId];
+      if (!rule || !rule[prop]) return cfg;
+      return {
+        ...cfg,
+        elementRules: {
+          ...cfg.elementRules,
+          [elementId]: {
+            ...rule,
+            [prop]: { ...rule[prop], enabled: !rule[prop].enabled },
+          },
+        },
+      };
+    });
+  };
+
+  const handleRemoveThemeElementProp = (elementId: string, prop: string) => {
+    commitThemeChange((cfg) => {
+      const rule = { ...(cfg.elementRules[elementId] ?? {}) };
+      delete rule[prop];
+      const nextRules = { ...cfg.elementRules };
+      if (Object.keys(rule).length === 0) {
+        delete nextRules[elementId];
+      } else {
+        nextRules[elementId] = rule;
+      }
+      return { ...cfg, elementRules: nextRules };
+    });
+  };
+
+  const handleResetThemeElement = (elementId: string) => {
+    commitThemeChange((cfg) => {
+      if (!cfg.elementRules[elementId]) return cfg;
+      const nextRules = { ...cfg.elementRules };
+      delete nextRules[elementId];
+      return { ...cfg, elementRules: nextRules };
+    });
+  };
+
+  const handleSetThemeCustomCss = (css: string) => {
+    commitThemeChange((cfg) => ({
+      ...cfg,
+      customCss: css,
+    }));
+  };
+
   const undoHandlerRef = useRef(() => {
     if (editorModeRef.current === 'ui') handleUndoUi();
-    else if (editorModeRef.current === 'hudBadges') handleUndoHudBadges();
-    else if (editorModeRef.current === 'frame') handleUndoFrame();
+    else if (editorModeRef.current === 'theme') {
+      if (themeSubTabRef.current === 'studio') handleUndoTheme();
+      else handleUndoHudBadges();
+    } else if (editorModeRef.current === 'frame') handleUndoFrame();
     else canvasActions.handleUndo();
   });
   undoHandlerRef.current = () => {
     if (editorModeRef.current === 'ui') handleUndoUi();
-    else if (editorModeRef.current === 'hudBadges') handleUndoHudBadges();
-    else if (editorModeRef.current === 'frame') handleUndoFrame();
+    else if (editorModeRef.current === 'theme') {
+      if (themeSubTabRef.current === 'studio') handleUndoTheme();
+      else handleUndoHudBadges();
+    } else if (editorModeRef.current === 'frame') handleUndoFrame();
     else canvasActions.handleUndo();
   };
   const redoHandlerRef = useRef(() => {
     if (editorModeRef.current === 'ui') handleRedoUi();
-    else if (editorModeRef.current === 'hudBadges') handleRedoHudBadges();
-    else if (editorModeRef.current === 'frame') handleRedoFrame();
+    else if (editorModeRef.current === 'theme') {
+      if (themeSubTabRef.current === 'studio') handleRedoTheme();
+      else handleRedoHudBadges();
+    } else if (editorModeRef.current === 'frame') handleRedoFrame();
     else canvasActions.handleRedo();
   });
   redoHandlerRef.current = () => {
     if (editorModeRef.current === 'ui') handleRedoUi();
-    else if (editorModeRef.current === 'hudBadges') handleRedoHudBadges();
-    else if (editorModeRef.current === 'frame') handleRedoFrame();
+    else if (editorModeRef.current === 'theme') {
+      if (themeSubTabRef.current === 'studio') handleRedoTheme();
+      else handleRedoHudBadges();
+    } else if (editorModeRef.current === 'frame') handleRedoFrame();
     else canvasActions.handleRedo();
   };
   const copyHandlerRef = useRef(() => canvasActions.handleCopyOrCutSelection(false));
@@ -4888,7 +5101,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
                       { id: 'select' as const, label: 'Select / Move Note', icon: <MousePointer2 size={16} /> },
                       { id: 'eraser' as const, label: 'Erase Note', icon: <Eraser size={16} /> },
                     ]
-                  : editorMode === 'hudBadges'
+                  : editorMode === 'theme'
                     ? [{ id: 'select' as const, label: 'Select', icon: <MousePointer2 size={16} /> }]
                   : editorMode === 'ui'
                     ? [
@@ -4987,8 +5200,10 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       ? scriptHistoryStatus.canUndo
       : editorMode === 'ui'
         ? uiUndoStack.length > 0
-        : editorMode === 'hudBadges'
-          ? hudBadgesUndoStack.length > 0
+        : editorMode === 'theme'
+          ? themeSubTab === 'studio'
+            ? themeUndoStack.length > 0
+            : hudBadgesUndoStack.length > 0
           : editorMode === 'midi'
             ? midiUndoStack.length > 0
             : editorMode === 'frame'
@@ -5003,8 +5218,10 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       ? scriptHistoryStatus.canRedo
       : editorMode === 'ui'
         ? uiRedoStack.length > 0
-        : editorMode === 'hudBadges'
-          ? hudBadgesRedoStack.length > 0
+        : editorMode === 'theme'
+          ? themeSubTab === 'studio'
+            ? themeRedoStack.length > 0
+            : hudBadgesRedoStack.length > 0
           : editorMode === 'midi'
             ? midiRedoStack.length > 0
             : editorMode === 'frame'
@@ -5343,6 +5560,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       soundtrack,
       frameAnimations,
       hudBadges,
+      theme: themeConfig,
       scripts: gameScripts,
       scriptsZip: getPackedScriptsZip(gameScripts),
       uiFlow,
@@ -5427,6 +5645,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         soundtrack,
         frameAnimations,
         hudBadges,
+        theme: themeConfig,
         scripts: gameScripts,
         scriptsZip: packedZip,
         uiFlow,
@@ -5544,8 +5763,9 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
               handleUndoUi();
               return;
             }
-            if (editorMode === 'hudBadges') {
-              handleUndoHudBadges();
+            if (editorMode === 'theme') {
+              if (themeSubTab === 'studio') handleUndoTheme();
+              else handleUndoHudBadges();
               return;
             }
             if (editorMode === 'midi') {
@@ -5567,8 +5787,9 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
               handleRedoUi();
               return;
             }
-            if (editorMode === 'hudBadges') {
-              handleRedoHudBadges();
+            if (editorMode === 'theme') {
+              if (themeSubTab === 'studio') handleRedoTheme();
+              else handleRedoHudBadges();
               return;
             }
             if (editorMode === 'midi') {
@@ -5895,6 +6116,17 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             }
             onAddHudStatusBadge={handleAddHudStatusBadge}
             onAddHudPassiveRule={handleAddHudPassiveRule}
+            themeConfig={themeConfig}
+            themeSubTab={themeSubTab}
+            selectedThemeElementId={selectedThemeElement}
+            themeInspectActive={themeInspectActive}
+            onSelectThemeElement={(elementId) => {
+              setSelectedThemeElement(elementId);
+              setThemeInspectorTab('styles');
+            }}
+            onToggleThemeInspect={() => setThemeInspectActive((v) => !v)}
+            onChangeThemePreset={handleChangeThemePreset}
+            onRequestResetTheme={() => setConfirmResetThemeOpen(true)}
             frameAnimationsList={frameAnimations.animations}
             activeFrameAnimation={activeFrameAnimation}
             selectedFrameTrackId={selectedFrameTrackId}
@@ -6411,6 +6643,21 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             onToggleHudBadgesPreviewActive={() => setHudBadgesPreviewActive((v) => !v)}
             onChangeHudBadgesPreviewHeroId={setHudBadgesPreviewHeroId}
             onRequestClearHudBadges={() => setConfirmClearHudBadgesOpen(true)}
+            themeConfig={themeConfig}
+            themeSubTab={themeSubTab}
+            themeInspectorTab={themeInspectorTab}
+            selectedThemeElementId={selectedThemeElement}
+            onChangeThemeSubTab={setThemeSubTab}
+            onChangeThemeInspectorTab={setThemeInspectorTab}
+            onSelectThemeElement={setSelectedThemeElement}
+            onChangeThemePreset={handleChangeThemePreset}
+            onToggleThemeSyncRoles={handleToggleThemeSyncRoles}
+            onUpdateThemeFontRole={handleUpdateThemeFontRole}
+            onSetThemeElementProp={handleSetThemeElementProp}
+            onToggleThemeElementProp={handleToggleThemeElementProp}
+            onRemoveThemeElementProp={handleRemoveThemeElementProp}
+            onResetThemeElement={handleResetThemeElement}
+            onSetThemeCustomCss={handleSetThemeCustomCss}
             activeFrameAnimation={activeFrameAnimation}
             selectedFrameTrackId={selectedFrameTrackId}
             selectedFrameKeyframeId={selectedFrameKeyframeId}
@@ -6585,8 +6832,13 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
                       ? `MIDI · SONG: ${activeMidiSong.name.toUpperCase()} · ${activeMidiSong.bpm} BPM · NOTES: ${
                           activeMidiSong.notes.length
                         } · Q ${activeMidiSong.quantize}`
-                      : editorMode === 'hudBadges'
-                        ? `HUD BADGES · STATUSES: ${hudBadges.statuses.length} · PASSIVES: ${hudBadges.passives.length}`
+                      : editorMode === 'theme'
+                        ? themeSubTab === 'studio'
+                          ? `THEME · PRESET: ${THEME_PRESETS[themeConfig.preset].label.toUpperCase()} · FONT: ${
+                              PIXEL_FONT_BY_ID[themeConfig.fonts.body.familyId]?.label.toUpperCase() ??
+                              themeConfig.fonts.body.familyId.toUpperCase()
+                            }`
+                          : `HUD BADGES · STATUSES: ${hudBadges.statuses.length} · PASSIVES: ${hudBadges.passives.length}`
                       : editorMode === 'ui'
                       ? `UI · SCREENS: ${displayUiFlow.screens.length} · LINKS: ${
                           displayUiFlow.connections.filter((c) => c.enabled).length
@@ -6647,6 +6899,46 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
                 className="rpg-btn rpg-btn-gold px-3 py-1 text-[10px]"
               >
                 Clear All
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {confirmResetThemeOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0c0910]/75 p-4"
+          data-gamepad-scope="theme-reset-confirm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="rpg-window w-[360px] max-w-full p-4 text-[#f5ebd1]">
+            <h3 className="text-[12px] font-bold text-[#ffe9b3] m-0">
+              Reset theme customizations?
+            </h3>
+            <p className="mt-2 text-[10px] text-[#c5b593]">
+              This clears all element style overrides, custom CSS, and variable font settings back to the {THEME_PRESETS[themeConfig.preset].label} preset defaults. You can undo this change.
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                data-gamepad-back="true"
+                onClick={() => setConfirmResetThemeOpen(false)}
+                className="rpg-btn px-3 py-1 text-[10px]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                data-gamepad-default="true"
+                onClick={() => {
+                  commitThemeChange((cfg) => createDefaultThemeConfig(cfg.preset));
+                  setSelectedThemeElement('window');
+                  setConfirmResetThemeOpen(false);
+                  setStatusMessage(`Reset theme to ${THEME_PRESETS[themeConfig.preset].label} defaults.`);
+                }}
+                className="rpg-btn rpg-btn-gold px-3 py-1 text-[10px]"
+              >
+                Reset Theme
               </button>
             </div>
           </div>

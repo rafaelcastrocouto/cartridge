@@ -32,6 +32,7 @@ interface ObjectsSvgLayerProps {
     height: number,
     pointerEvents?: React.SVGProps<SVGImageElement>['pointerEvents']
   ) => React.ReactNode;
+  projectPoint?: (x: number, y: number) => { x: number; y: number };
   isBoxSelected: (source: SelectedEntity['source'], id: string | undefined) => boolean;
   onSelectGameObject: (e: React.MouseEvent, entity: SelectedEntity) => void;
 }
@@ -48,11 +49,13 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
   tileSpriteUrls,
   getEditorSpriteDimensions,
   renderMapSprite,
+  projectPoint,
   isBoxSelected,
   onSelectGameObject,
 }) => {
   const dragCursorClass =
     editorMode === 'objects' && activeTool === 'select' ? 'cursor-move' : undefined;
+  const pt = (x: number, y: number) => (projectPoint ? projectPoint(x, y) : { x, y });
 
   return (
     <>
@@ -75,6 +78,7 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
             spriteKey,
             obs.kind === 'forgeBuilding' ? { width: 56, height: 68 } : undefined
           );
+          const sp = pt(obs.x, obs.y);
           return (
             <g
               key={`${obs.kind}-${idx}`}
@@ -99,8 +103,8 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
               {renderMapSprite(
                 spriteKey,
                 `obstacle-${obs.kind}-${idx}`,
-                obs.x,
-                obs.y,
+                sp.x,
+                sp.y,
                 dimensions.width,
                 dimensions.height,
                 obsSelectable ? 'all' : 'none'
@@ -117,6 +121,7 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
             const spriteKey = `creep_${camp.kind}`;
             const dimensions = getEditorSpriteDimensions(spriteKey);
             const campSelectable = activeTool !== 'select' || editorMode === 'objects';
+            const sp = pt(camp.x, camp.y);
             return (
               <g
                 key={camp.id}
@@ -140,8 +145,8 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
                 {renderMapSprite(
                   spriteKey,
                   `camp-${camp.id}`,
-                  camp.x,
-                  camp.y,
+                  sp.x,
+                  sp.y,
                   dimensions.width,
                   dimensions.height,
                   campSelectable ? 'all' : 'none'
@@ -168,6 +173,7 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
               spriteKey,
               building.kind === 'forgeBuilding' ? { width: 56, height: 68 } : undefined
             );
+            const sp = pt(building.x, building.y);
             return (
               <g
                 key={`landmark-${building.kind}-${index}`}
@@ -192,8 +198,8 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
                 {renderMapSprite(
                   spriteKey,
                   `landmark-${building.kind}-${index}`,
-                  building.x,
-                  building.y,
+                  sp.x,
+                  sp.y,
                   dimensions.width,
                   dimensions.height,
                   buildingSelectable ? 'all' : 'none'
@@ -239,7 +245,9 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
                     ({ id, point }) =>
                       !point.deleted && !(snapshot.removedStructureIds ?? []).includes(id)
                   )
-                  .map(({ id, title, kind, point, spriteKey, dimensions }) => (
+                  .map(({ id, title, kind, point, spriteKey, dimensions }) => {
+                  const sp = pt(point.x, point.y);
+                  return (
                   <g
                     key={`${spriteKey}-${team}`}
                     className={structureSelectable ? dragCursorClass : undefined}
@@ -263,14 +271,15 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
                     {renderMapSprite(
                       spriteKey,
                       `${spriteKey}-${team}`,
-                      point.x,
-                      point.y,
+                      sp.x,
+                      sp.y,
                       dimensions.width,
                       dimensions.height,
                       structureSelectable ? 'all' : 'none'
                     )}
                   </g>
-                ))}
+                  );
+                })}
               </g>
             );
           })}
@@ -294,6 +303,7 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
           if (!visible) return null;
           const placedSelectable = activeTool !== 'select' || editorMode === 'objects';
           const selected = selectedEntity.id === placed.id || isBoxSelected('placed', placed.id);
+          const sp = pt(placed.x, placed.y);
           return (
             <g
               key={placed.id}
@@ -318,8 +328,8 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
             >
               {selected && (
                 <circle
-                  cx={placed.x}
-                  cy={placed.y}
+                  cx={sp.x}
+                  cy={sp.y}
                   r={Math.max(20, placed.radius)}
                   fill="none"
                   stroke="#fde047"
@@ -330,8 +340,8 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
               {renderMapSprite(
                 placed.spriteKey,
                 `placed-${placed.id}`,
-                placed.x,
-                placed.y,
+                sp.x,
+                sp.y,
                 placed.drawSize,
                 placed.drawSize,
                 placedSelectable ? 'all' : 'none'
@@ -360,14 +370,15 @@ export const ObjectsSvgLayer: React.FC<ObjectsSvgLayerProps> = ({
                         : objectLayersVisible.neutrals;
             if (!visible) return null;
             const url = tileSpriteUrls[item.spriteKey] ?? tileSpriteUrls[item.id];
+            const sp = pt(placed.x, placed.y);
             return (
               <g key={placed.id}>
                 {url &&
                   renderMapSprite(
                     item.spriteKey,
                     `procedural-${placed.id}`,
-                    placed.x,
-                    placed.y,
+                    sp.x,
+                    sp.y,
                     item.drawSize,
                     item.drawSize
                   )}

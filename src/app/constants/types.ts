@@ -13,6 +13,7 @@ import type {
   ShopItem,
 } from '../types';
 import type { UiFlowGraph } from '../uiFlow';
+import type { GameThemeConfig } from '../gameTheme';
 
 export type KeyBindingGroup = 'Character Movement' | 'Combat & Abilities' | 'Interface';
 export type GamepadBindingGroup =
@@ -503,6 +504,7 @@ export interface GameData {
   soundtrack?: GameSoundtrack;
   frameAnimations?: FrameAnimationLibrary;
   hudBadges?: GameHudBadgesConfig;
+  theme?: GameThemeConfig;
   scriptsZip?: string;
   scripts?: Record<string, string>;
   uiFlow?: UiFlowGraph;

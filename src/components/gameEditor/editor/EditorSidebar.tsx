@@ -41,6 +41,19 @@ import {
   type HudBadgeSelection,
 } from '../hudBadges';
 import type { GameHudBadgesConfig, HudBadgeRule, HudPassiveRule } from '../../../app/types';
+import {
+  ThemeInspectorPanel,
+  ThemePresetsAndFontsPanel,
+  ThemeSubTabBar,
+  type ThemeInspectorTab,
+  type ThemeSubTab,
+} from '../theme';
+import type {
+  GameThemeConfig,
+  GameThemeFontRoleConfig,
+  ThemeFontRole,
+  ThemePresetId,
+} from '../../../app/gameTheme';
 import { ActionRule } from '../../../app/gameActions';
 import type { ParticleEmitterConfig } from '../../../app/particles';
 import {
@@ -485,6 +498,21 @@ interface EditorSidebarProps {
   onToggleHudBadgesPreviewActive: () => void;
   onChangeHudBadgesPreviewHeroId: (heroId: string) => void;
   onRequestClearHudBadges: () => void;
+  themeConfig: GameThemeConfig;
+  themeSubTab: ThemeSubTab;
+  themeInspectorTab: ThemeInspectorTab;
+  selectedThemeElementId: string;
+  onChangeThemeSubTab: (tab: ThemeSubTab) => void;
+  onChangeThemeInspectorTab: (tab: ThemeInspectorTab) => void;
+  onSelectThemeElement: (elementId: string) => void;
+  onChangeThemePreset: (preset: ThemePresetId) => void;
+  onToggleThemeSyncRoles: () => void;
+  onUpdateThemeFontRole: (role: ThemeFontRole, patch: Partial<GameThemeFontRoleConfig>) => void;
+  onSetThemeElementProp: (elementId: string, prop: string, value: string, enabled?: boolean) => void;
+  onToggleThemeElementProp: (elementId: string, prop: string) => void;
+  onRemoveThemeElementProp: (elementId: string, prop: string) => void;
+  onResetThemeElement: (elementId: string) => void;
+  onSetThemeCustomCss: (css: string) => void;
   activeFrameAnimation: FrameAnimation | null;
   selectedFrameTrackId: string | null;
   selectedFrameKeyframeId: string | null;
@@ -812,6 +840,21 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   onToggleHudBadgesPreviewActive,
   onChangeHudBadgesPreviewHeroId,
   onRequestClearHudBadges,
+  themeConfig,
+  themeSubTab,
+  themeInspectorTab,
+  selectedThemeElementId,
+  onChangeThemeSubTab,
+  onChangeThemeInspectorTab,
+  onSelectThemeElement,
+  onChangeThemePreset,
+  onToggleThemeSyncRoles,
+  onUpdateThemeFontRole,
+  onSetThemeElementProp,
+  onToggleThemeElementProp,
+  onRemoveThemeElementProp,
+  onResetThemeElement,
+  onSetThemeCustomCss,
   activeFrameAnimation,
   selectedFrameTrackId,
   selectedFrameKeyframeId,
@@ -853,11 +896,20 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   return (
   <aside className="rpg-panel p-2.5 col-span-2 lg:col-span-1 flex flex-col sm:grid sm:grid-cols-2 lg:flex lg:flex-col gap-3 min-h-[540px] lg:min-h-0 lg:h-full overflow-y-auto overflow-x-hidden">
     <div className="flex flex-col gap-3">
+      {editorMode === 'theme' && (
+        <section className="flex flex-col gap-1.5 border-b border-[#4d3c2b] pb-2.5">
+          <ThemeSubTabBar
+            subTab={themeSubTab}
+            onChangeSubTab={onChangeThemeSubTab}
+            badgesCount={hudBadgesConfig.statuses.length + hudBadgesConfig.passives.length}
+          />
+        </section>
+      )}
       <section className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[10px] text-[#ffe9b3] tracking-wider">
             {icons.settings && <img src={icons.settings} alt="" className="pixel-img w-3.5 h-3.5" />}
-            <span>PROPERTIES</span>
+            <span>{editorMode === 'theme' && themeSubTab === 'studio' ? 'THEME STUDIO · CSS INSPECTOR' : editorMode === 'theme' ? 'HUD BADGES · PROPERTIES' : 'PROPERTIES'}</span>
           </div>
           {editorMode !== 'image' &&
             editorMode !== 'atlas' &&
@@ -865,7 +917,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             editorMode !== 'actions' &&
             editorMode !== 'sample' &&
             editorMode !== 'midi' &&
-            editorMode !== 'hudBadges' &&
+            editorMode !== 'theme' &&
             editorMode !== 'ui' &&
             editorMode !== 'script' &&
             canDeleteSelected && (
@@ -965,17 +1017,32 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               editGame && activeSpriteCollection === 'game' ? onCopySpritesToGame : undefined
             }
           />
-        ) : editorMode === 'hudBadges' ? (
-          <HudBadgesPropertiesSection
-            config={hudBadgesConfig}
-            selection={hudBadgeSelection}
-            heroOptions={linkedUnitOptions ?? []}
-            sprites={scopedAtlasSprites}
-            customSprites={customSprites}
-            editGame={editGame}
-            onUpdateStatus={onUpdateHudStatusBadge}
-            onUpdatePassive={onUpdateHudPassiveRule}
-          />
+        ) : editorMode === 'theme' ? (
+          themeSubTab === 'studio' ? (
+            <ThemeInspectorPanel
+              config={themeConfig}
+              selectedElementId={selectedThemeElementId}
+              inspectorTab={themeInspectorTab}
+              onSelectElement={onSelectThemeElement}
+              onChangeInspectorTab={onChangeThemeInspectorTab}
+              onSetElementProp={onSetThemeElementProp}
+              onToggleElementProp={onToggleThemeElementProp}
+              onRemoveElementProp={onRemoveThemeElementProp}
+              onResetElement={onResetThemeElement}
+              onSetCustomCss={onSetThemeCustomCss}
+            />
+          ) : (
+            <HudBadgesPropertiesSection
+              config={hudBadgesConfig}
+              selection={hudBadgeSelection}
+              heroOptions={linkedUnitOptions ?? []}
+              sprites={scopedAtlasSprites}
+              customSprites={customSprites}
+              editGame={editGame}
+              onUpdateStatus={onUpdateHudStatusBadge}
+              onUpdatePassive={onUpdateHudPassiveRule}
+            />
+          )
         ) : editorMode === 'frame' ? (
           <FramePropertiesSection
             animation={activeFrameAnimation}
@@ -1330,8 +1397,8 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
         />
       )}
 
-      {editorMode === 'hudBadges' && (
-        <section className="border-t border-[#4d3c2b] pt-2.5 flex flex-col gap-1.5">
+      {editorMode === 'theme' && themeSubTab === 'badges' && (
+        <section className="rpg-well p-2 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-[10px] text-[#ffe9b3] tracking-wider">
               {icons.layers && <img src={icons.layers} alt="" className="pixel-img w-3.5 h-3.5" />}
@@ -1409,8 +1476,10 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                   ? 'SAMPLE OPTIONS'
                   : editorMode === 'midi'
                     ? 'QUANTIZE & GENERATOR'
-                    : editorMode === 'hudBadges'
-                      ? 'PREVIEW OPTIONS'
+                    : editorMode === 'theme'
+                      ? themeSubTab === 'studio'
+                        ? 'PRESETS & PIXEL FONTS'
+                        : 'PREVIEW OPTIONS'
                       : editorMode === 'frame'
                         ? 'EASING & SNAP TOOLS'
                       : editorMode === 'ui'
@@ -1445,7 +1514,16 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
           />
         )}
 
-        {editorMode === 'hudBadges' && (
+        {editorMode === 'theme' && themeSubTab === 'studio' && (
+          <ThemePresetsAndFontsPanel
+            config={themeConfig}
+            onChangePreset={onChangeThemePreset}
+            onToggleSyncRoles={onToggleThemeSyncRoles}
+            onUpdateFontRole={onUpdateThemeFontRole}
+          />
+        )}
+
+        {editorMode === 'theme' && themeSubTab === 'badges' && (
           <HudBadgesLayerOptions
             previewActive={hudBadgesPreviewActive}
             previewHeroId={hudBadgesPreviewHeroId}

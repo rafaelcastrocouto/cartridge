@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GamepadSimulatorOverlay } from './components/GamepadSimulatorOverlay';
 import { GameHud, HudSnapshot } from './components/GameHud';
 import { LoadMenu } from './components/LoadMenu';
@@ -9,6 +9,7 @@ import { ScreenTransitionOverlay } from './components/ScreenTransitionOverlay';
 import { ScriptScreenHost } from './components/ScriptScreenHost';
 import { ScriptTrustModal } from './components/ScriptTrustModal';
 import { StartMenu } from './components/StartMenu';
+import { compileScopedThemeCss, createDefaultThemeConfig } from './app/gameTheme';
 import { trustGameScripts } from './app/scriptTrust';
 import {
   applyGameData,
@@ -169,6 +170,23 @@ export default function App() {
   const [selectedGameId, setSelectedGameId] = useState(DEFAULT_GAME_DATA.id);
   const [activeGameData, setActiveMapData] = useState<GameData>(() => cloneGameData(DEFAULT_GAME_DATA));
   const [editorMapTitle, setEditorMapTitle] = useState<string>(DEFAULT_EDITOR_GAME.name);
+
+  const isActiveGameThemePhase =
+    phase === 'HERO_SELECT' ||
+    phase === 'FACTION_SELECT' ||
+    phase === 'STAGE_SELECT' ||
+    phase === 'CHESS_SETUP' ||
+    phase === 'GAME_SETUP' ||
+    phase === 'PLAYING' ||
+    phase === 'PAUSED' ||
+    phase === 'GAME_OVER';
+  const activeGameThemeCss = useMemo(() => {
+    if (!isActiveGameThemePhase) return '';
+    return compileScopedThemeCss(
+      activeGameData.theme ?? createDefaultThemeConfig('solid'),
+      'data-game-theme-scope'
+    );
+  }, [isActiveGameThemePhase, activeGameData.theme]);
 
   const [liveUiFlow, setLiveUiFlow] = useState<UiFlowGraph>(() => getLiveUiFlowGraph());
   const effectiveUiFlow = mergeShellAndGameUiFlow(liveUiFlow, activeGameData.uiFlow);
@@ -2376,14 +2394,15 @@ export default function App() {
     phase !== 'PAUSED' &&
     phase !== 'GAME_OVER' &&
     backdropParam !== '';
+  const NEW_MENU_BACKDROP_PATH = '/assets/aistudio/background_a07dcba4.jpeg';
   const menuBackdropUrl = showMenuBackdrop
     ? typeof backdropParam === 'string' && backdropParam.trim().length > 0
       ? backdropParam.trim() === 'assets/background.jpg' || backdropParam.trim() === 'background'
-        ? getSpriteDataUrl('background')
+        ? NEW_MENU_BACKDROP_PATH
         : /^https?:|^data:|^blob:|\//.test(backdropParam.trim())
           ? backdropParam.trim()
-          : getSpriteDataUrl(backdropParam.trim()) || getSpriteDataUrl('background')
-      : getSpriteDataUrl('background')
+          : getSpriteDataUrl(backdropParam.trim()) || NEW_MENU_BACKDROP_PATH
+      : NEW_MENU_BACKDROP_PATH
     : '';
 
   return (
@@ -2507,6 +2526,14 @@ export default function App() {
         />
       )}
 
+      {isActiveGameThemePhase && (
+        <style data-game-theme-runtime="true">{activeGameThemeCss}</style>
+      )}
+
+      <div
+        data-game-theme-scope={isActiveGameThemePhase ? 'true' : undefined}
+        className="contents"
+      >
       {phase === 'HERO_SELECT' && engineRef.current && (
         <ScriptScreenHost
           engine={engineRef.current}
@@ -2779,6 +2806,7 @@ export default function App() {
           }}
         />
       )}
+      </div>
 
       {optionsPrefs.gamepadSimulator && gamepadSimulatorNode?.visible !== false && (
         <GamepadSimulatorOverlay

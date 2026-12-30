@@ -27,7 +27,7 @@ import {
   RuleUnitKindFilter,
 } from '../../../app/gameActions';
 import { getSpriteDataUrl } from '../../../app/sprites';
-import { getProjectionBounds, screenToGrid } from '../../../app/tileProjection';
+import { getProjectionBounds, projectedScreenToWorld } from '../../../app/tileProjection';
 import { normalizeSpriteCollectionManifest } from '../atlas';
 import {
   applyCutPathFromBaseGame,
@@ -1811,7 +1811,12 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
     const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
-    if (editorMode === 'tiles' && activeTileMap && activeTileMap.projection !== 'orthogonal') {
+    const isMapCanvasMode =
+      editorMode === 'tiles' ||
+      editorMode === 'paths' ||
+      editorMode === 'objects' ||
+      editorMode === 'actions';
+    if (isMapCanvasMode && activeTileMap && activeTileMap.projection !== 'orthogonal') {
       const projBounds = getProjectionBounds(
         activeTileMap.tilesX,
         activeTileMap.tilesY,
@@ -1821,15 +1826,15 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       );
       const px = nx * projBounds.width;
       const py = ny * projBounds.height;
-      const { col, row } = screenToGrid(
+      return projectedScreenToWorld(
         px,
         py,
         activeTileMap.tilesX,
         activeTileMap.tilesY,
+        activeTileMap.cellSize,
         projBounds,
         activeTileMap.projection
       );
-      return { x: Math.round(px), y: Math.round(py), col, row };
     }
     const x = Math.round(nx * worldWidth);
     const y = Math.round(ny * worldHeight);

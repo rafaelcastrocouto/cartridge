@@ -19,6 +19,7 @@ import {
   cloneGameActionRules,
 } from '../gameActions';
 import { cloneGameScripts } from '../gameScriptsZip';
+import { cloneGameThemeConfig } from '../gameTheme';
 import { sfx } from '../sound';
 import { setGameAtlasSheet, setGameCustomSprites } from '../sprites';
 import { cloneUiFlowGraph } from '../uiFlow';
@@ -442,6 +443,7 @@ export function applyGameData(next: GameData): void {
   GAME_DATA.hudBadges = next.hudBadges
     ? (JSON.parse(JSON.stringify(next.hudBadges)) as GameData['hudBadges'])
     : undefined;
+  GAME_DATA.theme = next.theme ? cloneGameThemeConfig(next.theme) : undefined;
   GAME_DATA.scriptsZip =
     typeof next.scriptsZip === 'string' && next.scriptsZip.length > 0
       ? next.scriptsZip

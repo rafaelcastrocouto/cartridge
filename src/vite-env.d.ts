@@ -5,4 +5,9 @@ declare module '*.JSON?raw' {
   export default content;
 }
 
+declare module '*.woff2?inline' {
+  const dataUrl: string;
+  export default dataUrl;
+}
+
 declare const __APP_VERSION__: string;

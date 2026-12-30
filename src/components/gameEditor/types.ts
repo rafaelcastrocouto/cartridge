@@ -33,6 +33,7 @@ import {
 } from '../../app/constants';
 import { cloneFrameAnimationLibrary } from '../../app/frameAnimations';
 import { cloneGameHudBadgesConfig } from '../../app/hudBadges';
+import { cloneGameThemeConfig, type GameThemeConfig } from '../../app/gameTheme';
 import { cloneGameActionRules, ActionRule } from '../../app/gameActions';
 import { cloneGameScripts, packScriptsZipDataUrlSync } from '../../app/gameScriptsZip';
 import { cloneParticleEmitter, type ParticleEmitterConfig } from '../../app/particles';
@@ -66,7 +67,7 @@ export type EditorMode =
   | 'actions'
   | 'sample'
   | 'midi'
-  | 'hudBadges'
+  | 'theme'
   | 'ui'
   | 'script';
 export type EditorPanel = 'openGame' | 'saveGame' | 'gameSettings' | null;
@@ -782,6 +783,7 @@ export function serializeEditedGameData(params: {
   soundtrack?: GameSoundtrack;
   frameAnimations?: FrameAnimationLibrary;
   hudBadges?: GameHudBadgesConfig;
+  theme?: GameThemeConfig;
   scripts?: Record<string, string>;
   scriptsZip?: string;
   uiFlow?: UiFlowGraph;
@@ -803,6 +805,7 @@ export function serializeEditedGameData(params: {
     soundtrack,
     frameAnimations,
     hudBadges,
+    theme,
     scripts,
     scriptsZip,
     uiFlow,
@@ -854,6 +857,11 @@ export function serializeEditedGameData(params: {
         : undefined;
   } else if (baseData.hudBadges) {
     out.hudBadges = cloneGameHudBadgesConfig(baseData.hudBadges);
+  }
+  if (theme !== undefined) {
+    out.theme = cloneGameThemeConfig(theme);
+  } else if (baseData.theme) {
+    out.theme = cloneGameThemeConfig(baseData.theme);
   }
   if (scripts !== undefined) {
     const clonedScripts = cloneGameScripts(scripts);

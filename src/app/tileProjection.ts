@@ -264,3 +264,63 @@ export function screenToGrid(
     row: Math.max(0, Math.min(maxRow, Math.floor((y - bounds.originY) / bounds.tileH))),
   };
 }
+
+export function worldToProjectedScreen(
+  x: number,
+  y: number,
+  cellSize: number,
+  bounds: ProjectionBounds,
+  projection: TileMapProjection
+): { x: number; y: number } {
+  if (projection === 'orthogonal') {
+    return { x, y };
+  }
+  const safeCell = Math.max(1, cellSize);
+  return gridCornerToScreen(x / safeCell, y / safeCell, bounds, projection);
+}
+
+export function projectedScreenToWorld(
+  sx: number,
+  sy: number,
+  tilesX: number,
+  tilesY: number,
+  cellSize: number,
+  bounds: ProjectionBounds,
+  projection: TileMapProjection
+): { x: number; y: number; col: number; row: number } {
+  const safeTilesX = Math.max(1, tilesX);
+  const safeTilesY = Math.max(1, tilesY);
+  const safeCell = Math.max(1, cellSize);
+  const maxCol = safeTilesX - 1;
+  const maxRow = safeTilesY - 1;
+  const maxW = safeTilesX * safeCell;
+  const maxH = safeTilesY * safeCell;
+
+  let u = (sx - bounds.originX) / bounds.tileW;
+  let v = (sy - bounds.originY) / bounds.tileH;
+
+  if (projection === 'isometric_2_1') {
+    const dx = sx - bounds.originX;
+    const dy = sy - bounds.originY;
+    const halfW = bounds.tileW / 2;
+    const halfH = bounds.tileH / 2;
+    u = (dx / halfW + dy / halfH) * 0.5;
+    v = (dy / halfH - dx / halfW) * 0.5;
+  } else if (projection === 'dimetric_3_4') {
+    const relY = sy - bounds.originY;
+    const wallTotalH = bounds.wallRows * bounds.wallRowH;
+    if (bounds.wallRows > 0 && relY < wallTotalH) {
+      v = relY / bounds.wallRowH;
+    } else {
+      v = bounds.wallRows + (relY - wallTotalH) / bounds.tileH;
+    }
+  }
+
+  return {
+    x: Math.max(0, Math.min(maxW, Math.round(u * safeCell))),
+    y: Math.max(0, Math.min(maxH, Math.round(v * safeCell))),
+    col: Math.max(0, Math.min(maxCol, Math.floor(u))),
+    row: Math.max(0, Math.min(maxRow, Math.floor(v))),
+  };
+}
+

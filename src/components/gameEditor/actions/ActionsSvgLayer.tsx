@@ -9,6 +9,7 @@ interface ActionsSvgLayerProps {
   gamePaths: Path[];
   selectedRule: ActionRule | null;
   pickTarget: ActionPickTarget;
+  projectPoint?: (x: number, y: number) => { x: number; y: number };
 }
 
 export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
@@ -17,7 +18,9 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
   gamePaths,
   selectedRule,
   pickTarget,
+  projectPoint,
 }) => {
+  const pt = (x: number, y: number) => (projectPoint ? projectPoint(x, y) : { x, y });
   const referencedPathPoints: Array<{ key: string; x: number; y: number; label: string }> = [];
   const referencedUnitPoints: Array<{ key: string; x: number; y: number; label: string }> = [];
   const referencedRegionIds = new Set<string>();
@@ -35,27 +38,30 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
         const pathObj = gamePaths.find((p) => p.id === a.pathId);
         if (pathObj && pathObj.points.length > 0) {
           const idx = Math.max(0, Math.min(pathObj.points.length - 1, a.pointIndex ?? 0));
-          const pt = pathObj.points[idx];
+          const p = pathObj.points[idx];
+          const sp = pt(p.x, p.y);
           referencedPathPoints.push({
             key: `ref-pt-${a.id}`,
-            x: pt.x,
-            y: pt.y,
+            x: sp.x,
+            y: sp.y,
             label: `${pathObj.name} #${idx + 1}`,
           });
         }
       } else if (a.x !== undefined && a.y !== undefined && a.type !== 'destroy_unit') {
+        const sp = pt(a.x, a.y);
         referencedPathPoints.push({
           key: `ref-xy-${a.id}`,
-          x: a.x,
-          y: a.y,
+          x: sp.x,
+          y: sp.y,
           label: `Spawn (${a.x}, ${a.y})`,
         });
       }
       if ((a.type === 'destroy_unit' || a.targetRef) && a.x !== undefined && a.y !== undefined) {
+        const sp = pt(a.x, a.y);
         referencedUnitPoints.push({
           key: `ref-unit-${a.id}`,
-          x: a.x,
-          y: a.y,
+          x: sp.x,
+          y: sp.y,
           label: a.targetRef || 'Target Unit',
         });
       }
@@ -73,9 +79,10 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
             (pickTarget?.kind === 'closedPath' || referencedRegionIds.has(p.id))
         )
         .map((p) => {
-          const ptsAttr = p.points.map((pt) => `${pt.x},${pt.y}`).join(' ');
-          const cx = Math.round(p.points.reduce((s, pt) => s + pt.x, 0) / p.points.length);
-          const cy = Math.round(p.points.reduce((s, pt) => s + pt.y, 0) / p.points.length);
+          const projectedPts = p.points.map((ptItem) => pt(ptItem.x, ptItem.y));
+          const ptsAttr = projectedPts.map((sp) => `${sp.x},${sp.y}`).join(' ');
+          const cx = Math.round(projectedPts.reduce((s, sp) => s + sp.x, 0) / projectedPts.length);
+          const cy = Math.round(projectedPts.reduce((s, sp) => s + sp.y, 0) / projectedPts.length);
           const highlighted = referencedRegionIds.has(p.id);
           return (
             <g key={`act-reg-${p.id}`}>
@@ -105,11 +112,13 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
 
       {/* Path point targets when picking a path point */}
       {pickTarget?.kind === 'pathPoint' &&
-        gamePaths.map((p) => (
+        gamePaths.map((p) => {
+          const projectedPts = p.points.map((ptItem) => pt(ptItem.x, ptItem.y));
+          return (
           <g key={`act-pick-path-${p.id}`}>
-            {p.points.length >= 2 && (
+            {projectedPts.length >= 2 && (
               <polyline
-                points={p.points.map((pt) => `${pt.x},${pt.y}`).join(' ')}
+                points={projectedPts.map((sp) => `${sp.x},${sp.y}`).join(' ')}
                 fill="none"
                 stroke="#38bdf8"
                 strokeWidth={5}
@@ -117,19 +126,19 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
                 opacity={0.85}
               />
             )}
-            {p.points.map((pt, idx) => (
+            {projectedPts.map((sp, idx) => (
               <g key={`${p.id}-${idx}`}>
                 <circle
-                  cx={pt.x}
-                  cy={pt.y}
+                  cx={sp.x}
+                  cy={sp.y}
                   r={24}
                   fill="rgba(56, 189, 248, 0.25)"
                   stroke="#38bdf8"
                   strokeWidth={4}
                 />
                 <text
-                  x={pt.x}
-                  y={pt.y + 7}
+                  x={sp.x}
+                  y={sp.y + 7}
                   textAnchor="middle"
                   fill="#ffffff"
                   stroke="#0f0b14"
@@ -143,7 +152,8 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
               </g>
             ))}
           </g>
-        ))}
+          );
+        })}
 
       {/* Unit / structure reticles when picking a unit */}
       {pickTarget?.kind === 'unit' && (
@@ -153,11 +163,12 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
             if (tw.deleted || (snapshot.removedStructureIds ?? []).includes(`tower-${team}`)) {
               return null;
             }
+            const sp = pt(tw.x, tw.y);
             return (
               <circle
                 key={`pick-tw-${team}`}
-                cx={tw.x}
-                cy={tw.y}
+                cx={sp.x}
+                cy={sp.y}
                 r={44}
                 fill="rgba(248, 113, 113, 0.2)"
                 stroke="#f87171"
@@ -168,49 +179,55 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
           })}
           {baseData.camps
             .filter((c) => !snapshot.removedCampIds.includes(c.id))
-            .map((camp) => (
+            .map((camp) => {
+              const sp = pt(camp.x, camp.y);
+              return (
               <circle
                 key={`pick-camp-${camp.id}`}
-                cx={camp.x}
-                cy={camp.y}
+                cx={sp.x}
+                cy={sp.y}
                 r={38}
                 fill="rgba(250, 204, 21, 0.2)"
                 stroke="#facc15"
                 strokeWidth={4}
                 strokeDasharray="8 6"
               />
-            ))}
-          {snapshot.placedItems.map((item) => (
+              );
+            })}
+          {snapshot.placedItems.map((item) => {
+            const sp = pt(item.x, item.y);
+            return (
             <circle
               key={`pick-placed-${item.id}`}
-              cx={item.x}
-              cy={item.y}
+              cx={sp.x}
+              cy={sp.y}
               r={Math.max(28, item.radius + 8)}
               fill="rgba(56, 189, 248, 0.2)"
               stroke="#38bdf8"
               strokeWidth={4}
               strokeDasharray="8 6"
             />
-          ))}
+            );
+          })}
         </g>
       )}
 
       {/* Referenced spawn points from selected rule */}
-      {referencedPathPoints.map((pt) => (
-        <g key={pt.key}>
+      {referencedPathPoints.map((ptItem) => (
+        <g key={ptItem.key}>
           <circle
-            cx={pt.x}
-            cy={pt.y}
+            cx={ptItem.x}
+            cy={ptItem.y}
             r={30}
             fill="rgba(250, 204, 21, 0.22)"
             stroke="#fde047"
             strokeWidth={5}
           />
-          <line x1={pt.x - 40} y1={pt.y} x2={pt.x + 40} y2={pt.y} stroke="#fde047" strokeWidth={3} />
-          <line x1={pt.x} y1={pt.y - 40} x2={pt.x} y2={pt.y + 40} stroke="#fde047" strokeWidth={3} />
+          <line x1={ptItem.x - 40} y1={ptItem.y} x2={ptItem.x + 40} y2={ptItem.y} stroke="#fde047" strokeWidth={3} />
+          <line x1={ptItem.x} y1={ptItem.y - 40} x2={ptItem.x} y2={ptItem.y + 40} stroke="#fde047" strokeWidth={3} />
           <text
-            x={pt.x}
-            y={pt.y - 38}
+            x={ptItem.x}
+            y={ptItem.y - 38}
             textAnchor="middle"
             fill="#fde047"
             stroke="#0f0b14"
@@ -219,25 +236,25 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
             fontSize={20}
             fontWeight="bold"
           >
-            {pt.label}
+            {ptItem.label}
           </text>
         </g>
       ))}
 
       {/* Referenced unit targets from selected rule */}
-      {referencedUnitPoints.map((pt) => (
-        <g key={pt.key}>
+      {referencedUnitPoints.map((ptItem) => (
+        <g key={ptItem.key}>
           <circle
-            cx={pt.x}
-            cy={pt.y}
+            cx={ptItem.x}
+            cy={ptItem.y}
             r={36}
             fill="rgba(239, 68, 68, 0.24)"
             stroke="#f87171"
             strokeWidth={5}
           />
           <text
-            x={pt.x}
-            y={pt.y - 42}
+            x={ptItem.x}
+            y={ptItem.y - 42}
             textAnchor="middle"
             fill="#fca5a5"
             stroke="#0f0b14"
@@ -246,7 +263,7 @@ export const ActionsSvgLayer: React.FC<ActionsSvgLayerProps> = ({
             fontSize={20}
             fontWeight="bold"
           >
-            {pt.label}
+            {ptItem.label}
           </text>
         </g>
       ))}
