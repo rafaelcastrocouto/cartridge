@@ -147,6 +147,25 @@ export default function App() {
     lastY: 0,
     moved: false,
   });
+  const twoFingerSelectRef = useRef<{
+    active: boolean;
+    id1: number | null;
+    id2: number | null;
+    lastX1: number;
+    lastY1: number;
+    lastX2: number;
+    lastY2: number;
+    waitAllUp: boolean;
+  }>({
+    active: false,
+    id1: null,
+    id2: null,
+    lastX1: 0,
+    lastY1: 0,
+    lastX2: 0,
+    lastY2: 0,
+    waitAllUp: false,
+  });
   const lastTouchTimeRef = useRef(0);
   const middleCamPanRef = useRef<{
     active: boolean;
@@ -2027,6 +2046,22 @@ export default function App() {
           w,
           h
         );
+      } else if (scriptCapturedPointerRef.current) {
+        const rect = canvasRef.current?.getBoundingClientRect();
+        const sx = rect ? e.clientX - rect.left : e.clientX;
+        const sy = rect ? e.clientY - rect.top : e.clientY;
+        const { w, h } = viewSizeRef.current;
+        const target = screenToWorld(sx, sy, engine.camX, engine.camY, w, h);
+        engine.handleScriptPointerMove(
+          target.x,
+          target.y,
+          sx,
+          sy,
+          e.buttons,
+          e.shiftKey,
+          e.ctrlKey,
+          e.altKey
+        );
       }
     };
 
@@ -2040,13 +2075,16 @@ export default function App() {
       }
       const engine = engineRef.current;
       if (engine && engine.phase === 'PLAYING' && (scriptCapturedPointerRef.current || !engine.getPlayer())) {
+        const rect = canvasRef.current?.getBoundingClientRect();
+        const sx = rect ? e.clientX - rect.left : e.clientX;
+        const sy = rect ? e.clientY - rect.top : e.clientY;
         const { w, h } = viewSizeRef.current;
-        const target = screenToWorld(e.clientX, e.clientY, engine.camX, engine.camY, w, h);
+        const target = screenToWorld(sx, sy, engine.camX, engine.camY, w, h);
         engine.handleScriptPointerUp(
           target.x,
           target.y,
-          e.clientX,
-          e.clientY,
+          sx,
+          sy,
           e.button,
           e.shiftKey,
           e.ctrlKey,
@@ -2107,7 +2145,10 @@ export default function App() {
   // Mouse movement gently looks toward pointer while keeping leader centered on screen
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (performance.now() - lastTouchTimeRef.current < 700) return;
-    mousePosRef.current = { x: e.clientX, y: e.clientY };
+    const rect = e.currentTarget.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    mousePosRef.current = { x: sx, y: sy };
     if (
       mouseHoldRef.current.button !== null &&
       !mouseHoldRef.current.dragging &&
@@ -2116,17 +2157,17 @@ export default function App() {
       mouseHoldRef.current.dragging = true;
     }
     const engine = engineRef.current!;
-    engine.pointerScreenX = e.clientX;
-    engine.pointerScreenY = e.clientY;
+    engine.pointerScreenX = sx;
+    engine.pointerScreenY = sy;
     engine.pointerActive = true;
     if (engine.phase !== 'PLAYING' || optionsOpen) return;
     const { w, h } = viewSizeRef.current;
-    const ptrWorld = screenToWorld(e.clientX, e.clientY, engine.camX, engine.camY, w, h);
+    const ptrWorld = screenToWorld(sx, sy, engine.camX, engine.camY, w, h);
     engine.handleScriptPointerMove(
       ptrWorld.x,
       ptrWorld.y,
-      e.clientX,
-      e.clientY,
+      sx,
+      sy,
       e.buttons,
       e.shiftKey,
       e.ctrlKey,
@@ -2165,8 +2206,11 @@ export default function App() {
       };
       return;
     }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
     const { w, h } = viewSizeRef.current;
-    const target = screenToWorld(e.clientX, e.clientY, engine.camX, engine.camY, w, h);
+    const target = screenToWorld(sx, sy, engine.camX, engine.camY, w, h);
 
     if (e.button === 2 || e.button === 0) {
       if (e.button === 2) e.preventDefault();
@@ -2177,8 +2221,8 @@ export default function App() {
       const capturedByScript = engine.handleScriptPointerDown(
         target.x,
         target.y,
-        e.clientX,
-        e.clientY,
+        sx,
+        sy,
         e.button,
         e.shiftKey,
         e.ctrlKey,
@@ -2244,35 +2288,95 @@ export default function App() {
     }
   };
 
-  // Touch drag gently pans camera around the leader; quick tap moves/attacks; scripts can capture buttons/swipes directly
+  // Touch: default one-finger drag pans camera; tap selects/acts; planting two fingers opens a selection box between them
   const handleCanvasTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
     lastTouchTimeRef.current = performance.now();
     const engine = engineRef.current!;
     engine.pointerActive = false;
     if (engine.phase !== 'PLAYING' || optionsOpen) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const { w, h } = viewSizeRef.current;
+
+    // Two-finger selection box (for games without a hero player, e.g., RTS)
+    if (!engine.getPlayer() && e.touches.length >= 2) {
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const x1 = t1.clientX - rect.left;
+      const y1 = t1.clientY - rect.top;
+      const x2 = t2.clientX - rect.left;
+      const y2 = t2.clientY - rect.top;
+      const w1 = screenToWorld(x1, y1, engine.camX, engine.camY, w, h);
+      const w2 = screenToWorld(x2, y2, engine.camX, engine.camY, w, h);
+
+      // Cancel any in-progress single-finger pan
+      touchPanRef.current.id = null;
+      twoFingerSelectRef.current = {
+        active: true,
+        id1: t1.identifier,
+        id2: t2.identifier,
+        lastX1: x1,
+        lastY1: y1,
+        lastX2: x2,
+        lastY2: y2,
+        waitAllUp: false,
+      };
+      const started = engine.handleScriptPointerDown(
+        w1.x,
+        w1.y,
+        x1,
+        y1,
+        0,
+        false,
+        false,
+        false,
+        engine.attackMovePending,
+        false
+      );
+      scriptCapturedPointerRef.current = started;
+      if (started) {
+        engine.handleScriptPointerMove(
+          w2.x,
+          w2.y,
+          x2,
+          y2,
+          0,
+          false,
+          false,
+          false,
+          { screenX: x1, screenY: y1, wx: w1.x, wy: w1.y }
+        );
+      }
+      if (e.cancelable) e.preventDefault();
+      syncUiFromEngine();
+      return;
+    }
+
+    if (twoFingerSelectRef.current.waitAllUp) return;
     if (e.changedTouches.length === 0 || touchPanRef.current.id !== null) return;
     const touch = e.changedTouches[0];
-    mousePosRef.current = { x: touch.clientX, y: touch.clientY };
-    const { w, h } = viewSizeRef.current;
-    const target = screenToWorld(touch.clientX, touch.clientY, engine.camX, engine.camY, w, h);
+    const tx = touch.clientX - rect.left;
+    const ty = touch.clientY - rect.top;
+    mousePosRef.current = { x: tx, y: ty };
+    const target = screenToWorld(tx, ty, engine.camX, engine.camY, w, h);
     const capturedByScript = engine.handleScriptPointerDown(
       target.x,
       target.y,
-      touch.clientX,
-      touch.clientY,
+      tx,
+      ty,
       0,
       false,
       false,
       false,
-      engine.attackMovePending
+      engine.attackMovePending,
+      true
     );
     scriptCapturedPointerRef.current = capturedByScript;
     touchPanRef.current = {
       id: touch.identifier,
-      startX: touch.clientX,
-      startY: touch.clientY,
-      lastX: touch.clientX,
-      lastY: touch.clientY,
+      startX: tx,
+      startY: ty,
+      lastX: tx,
+      lastY: ty,
       moved: false,
     };
     if (capturedByScript) {
@@ -2284,29 +2388,65 @@ export default function App() {
   const handleCanvasTouchMove = (e: React.TouchEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current!;
     if (engine.phase !== 'PLAYING' || optionsOpen) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const { w, h } = viewSizeRef.current;
+
+    const two = twoFingerSelectRef.current;
+    if (two.active) {
+      const touches = Array.from(e.touches);
+      const t1 = touches.find((t) => t.identifier === two.id1);
+      const t2 = touches.find((t) => t.identifier === two.id2);
+      if (t1) {
+        two.lastX1 = t1.clientX - rect.left;
+        two.lastY1 = t1.clientY - rect.top;
+      }
+      if (t2) {
+        two.lastX2 = t2.clientX - rect.left;
+        two.lastY2 = t2.clientY - rect.top;
+      }
+      const w1 = screenToWorld(two.lastX1, two.lastY1, engine.camX, engine.camY, w, h);
+      const w2 = screenToWorld(two.lastX2, two.lastY2, engine.camX, engine.camY, w, h);
+      engine.handleScriptPointerMove(
+        w2.x,
+        w2.y,
+        two.lastX2,
+        two.lastY2,
+        0,
+        false,
+        false,
+        false,
+        { screenX: two.lastX1, screenY: two.lastY1, wx: w1.x, wy: w1.y }
+      );
+      if (e.cancelable) e.preventDefault();
+      return;
+    }
+
+    if (two.waitAllUp) return;
+
     const pan = touchPanRef.current;
     if (pan.id === null) return;
     const touch = Array.from(e.changedTouches).find((t) => t.identifier === pan.id);
     if (!touch) return;
 
-    const dx = touch.clientX - pan.lastX;
-    const dy = touch.clientY - pan.lastY;
-    pan.lastX = touch.clientX;
-    pan.lastY = touch.clientY;
-    mousePosRef.current = { x: touch.clientX, y: touch.clientY };
+    const tx = touch.clientX - rect.left;
+    const ty = touch.clientY - rect.top;
+    const dx = tx - pan.lastX;
+    const dy = ty - pan.lastY;
+    pan.lastX = tx;
+    pan.lastY = ty;
+    mousePosRef.current = { x: tx, y: ty };
 
-    if (Math.hypot(touch.clientX - pan.startX, touch.clientY - pan.startY) > 14) {
+    if (Math.hypot(tx - pan.startX, ty - pan.startY) > 14) {
       pan.moved = true;
     }
 
-    const { w, h } = viewSizeRef.current;
     if (scriptCapturedPointerRef.current || !engine.getPlayer()) {
-      const target = screenToWorld(touch.clientX, touch.clientY, engine.camX, engine.camY, w, h);
+      const target = screenToWorld(tx, ty, engine.camX, engine.camY, w, h);
       engine.handleScriptPointerMove(
         target.x,
         target.y,
-        touch.clientX,
-        touch.clientY,
+        tx,
+        ty,
         0,
         false,
         false,
@@ -2347,11 +2487,72 @@ export default function App() {
   const handleCanvasTouchEnd = (e: React.TouchEvent<HTMLCanvasElement>) => {
     lastTouchTimeRef.current = performance.now();
     const engine = engineRef.current!;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const { w, h } = viewSizeRef.current;
+
+    const two = twoFingerSelectRef.current;
+    if (two.active) {
+      const ended = Array.from(e.changedTouches);
+      const t1 = ended.find((t) => t.identifier === two.id1);
+      const t2 = ended.find((t) => t.identifier === two.id2);
+      if (t1) {
+        two.lastX1 = t1.clientX - rect.left;
+        two.lastY1 = t1.clientY - rect.top;
+      }
+      if (t2) {
+        two.lastX2 = t2.clientX - rect.left;
+        two.lastY2 = t2.clientY - rect.top;
+      }
+      if (t1 || t2 || e.touches.length < 2) {
+        const w1 = screenToWorld(two.lastX1, two.lastY1, engine.camX, engine.camY, w, h);
+        const w2 = screenToWorld(two.lastX2, two.lastY2, engine.camX, engine.camY, w, h);
+        engine.handleScriptPointerMove(
+          w2.x,
+          w2.y,
+          two.lastX2,
+          two.lastY2,
+          0,
+          false,
+          false,
+          false,
+          { screenX: two.lastX1, screenY: two.lastY1, wx: w1.x, wy: w1.y }
+        );
+        engine.handleScriptPointerUp(
+          w2.x,
+          w2.y,
+          two.lastX2,
+          two.lastY2,
+          0,
+          false,
+          false,
+          false
+        );
+        two.active = false;
+        two.id1 = null;
+        two.id2 = null;
+        two.waitAllUp = e.touches.length > 0;
+        scriptCapturedPointerRef.current = false;
+        touchPanRef.current.id = null;
+        if (e.cancelable) e.preventDefault();
+        syncUiFromEngine();
+      }
+      return;
+    }
+
+    if (two.waitAllUp) {
+      if (e.touches.length === 0) two.waitAllUp = false;
+      touchPanRef.current.id = null;
+      scriptCapturedPointerRef.current = false;
+      return;
+    }
+
     const pan = touchPanRef.current;
     if (pan.id === null) return;
     const touch = Array.from(e.changedTouches).find((t) => t.identifier === pan.id);
     if (!touch) return;
 
+    const tx = touch.clientX - rect.left;
+    const ty = touch.clientY - rect.top;
     const wasTap = !pan.moved;
     const wasCaptured = scriptCapturedPointerRef.current;
     pan.id = null;
@@ -2362,14 +2563,13 @@ export default function App() {
     }
 
     if (engine.phase === 'PLAYING' && !optionsOpen) {
-      const { w, h } = viewSizeRef.current;
-      const target = screenToWorld(touch.clientX, touch.clientY, engine.camX, engine.camY, w, h);
+      const target = screenToWorld(tx, ty, engine.camX, engine.camY, w, h);
       if (wasCaptured || !engine.getPlayer()) {
         engine.handleScriptPointerUp(
           target.x,
           target.y,
-          touch.clientX,
-          touch.clientY,
+          tx,
+          ty,
           0,
           false,
           false,
@@ -2394,15 +2594,14 @@ export default function App() {
     phase !== 'PAUSED' &&
     phase !== 'GAME_OVER' &&
     backdropParam !== '';
-  const NEW_MENU_BACKDROP_PATH = '/assets/aistudio/background_a07dcba4.jpeg';
   const menuBackdropUrl = showMenuBackdrop
     ? typeof backdropParam === 'string' && backdropParam.trim().length > 0
       ? backdropParam.trim() === 'assets/background.jpg' || backdropParam.trim() === 'background'
-        ? NEW_MENU_BACKDROP_PATH
+        ? getSpriteDataUrl('background')
         : /^https?:|^data:|^blob:|\//.test(backdropParam.trim())
           ? backdropParam.trim()
-          : getSpriteDataUrl(backdropParam.trim()) || NEW_MENU_BACKDROP_PATH
-      : NEW_MENU_BACKDROP_PATH
+          : getSpriteDataUrl(backdropParam.trim()) || getSpriteDataUrl('background')
+      : getSpriteDataUrl('background')
     : '';
 
   return (
@@ -2416,6 +2615,18 @@ export default function App() {
         onMouseMove={handleCanvasMouseMove}
         onMouseLeave={handleCanvasMouseLeave}
         onMouseDown={handleCanvasMouseDown}
+        onWheel={(e) => {
+          const engine = engineRef.current;
+          if (!engine || engine.phase !== 'PLAYING' || optionsOpen) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          engine.handleScriptWheel?.(
+            e.deltaX,
+            e.deltaY,
+            e.clientX - rect.left,
+            e.clientY - rect.top,
+            e.shiftKey
+          );
+        }}
         onTouchStart={handleCanvasTouchStart}
         onTouchMove={handleCanvasTouchMove}
         onTouchEnd={handleCanvasTouchEnd}
@@ -2705,6 +2916,7 @@ export default function App() {
           autoCastE={effectiveAutoCastE}
           showFps={optionsPrefs.showFps}
           fps={fps}
+          hasCustomTheme={Boolean(activeGameData?.theme)}
           keyBindings={keyBindings}
           saveNotice={saveNotice}
           minimapRef={minimapRef}

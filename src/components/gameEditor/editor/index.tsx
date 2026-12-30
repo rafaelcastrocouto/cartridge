@@ -6838,7 +6838,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
                               PIXEL_FONT_BY_ID[themeConfig.fonts.body.familyId]?.label.toUpperCase() ??
                               themeConfig.fonts.body.familyId.toUpperCase()
                             }`
-                          : `HUD BADGES · STATUSES: ${hudBadges.statuses.length} · PASSIVES: ${hudBadges.passives.length}`
+                          : `HUD ICONS · STATUSES: ${hudBadges.statuses.length} · PASSIVES: ${hudBadges.passives.length}`
                       : editorMode === 'ui'
                       ? `UI · SCREENS: ${displayUiFlow.screens.length} · LINKS: ${
                           displayUiFlow.connections.filter((c) => c.enabled).length
@@ -6873,10 +6873,10 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         >
           <div className="rpg-window w-[360px] max-w-full p-4 text-[#f5ebd1]">
             <h3 className="text-[12px] font-bold text-[#ffe9b3] m-0">
-              Clear all HUD badges?
+              Clear all HUD icons?
             </h3>
             <p className="mt-2 text-[10px] text-[#c5b593]">
-              This removes {hudBadges.statuses.length} status badge(s) and {hudBadges.passives.length} passive counter(s). You can undo this change.
+              This removes {hudBadges.statuses.length} status icon(s) and {hudBadges.passives.length} passive counter(s). You can undo this change.
             </p>
             <div className="mt-4 flex justify-end gap-2">
               <button

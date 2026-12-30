@@ -709,7 +709,7 @@ export const HudBadgesLayerOptions: React.FC<HudBadgesLayerOptionsProps> = ({
           onClick={onRequestClearAll}
           className="rpg-btn w-full py-1 text-[9px] text-red-300 disabled:opacity-35"
         >
-          Clear All Badges & Passives
+          Clear All Icons &amp; Passives
         </button>
       </div>
     </div>

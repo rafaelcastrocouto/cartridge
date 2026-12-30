@@ -365,7 +365,8 @@ export class Engine implements EngineInternals {
     shiftKey: boolean,
     ctrlKey: boolean,
     altKey: boolean,
-    isAttackMove = false
+    isAttackMove = false,
+    fromTouch = false
   ): boolean {
     if (this.phase !== 'PLAYING') return false;
     return this.scriptRuntime.onPointerDown(this, {
@@ -378,6 +379,7 @@ export class Engine implements EngineInternals {
       ctrlKey,
       altKey,
       attackMove: isAttackMove,
+      fromTouch,
     });
   }
 
@@ -389,7 +391,8 @@ export class Engine implements EngineInternals {
     button: number,
     shiftKey: boolean,
     ctrlKey: boolean,
-    altKey: boolean
+    altKey: boolean,
+    anchor?: { screenX: number; screenY: number; wx: number; wy: number }
   ): void {
     if (this.phase !== 'PLAYING') return;
     this.scriptRuntime.onPointerMove(this, {
@@ -402,6 +405,14 @@ export class Engine implements EngineInternals {
       ctrlKey,
       altKey,
       attackMove: this.attackMovePending,
+      ...(anchor
+        ? {
+            anchorScreenX: anchor.screenX,
+            anchorScreenY: anchor.screenY,
+            anchorWx: anchor.wx,
+            anchorWy: anchor.wy,
+          }
+        : {}),
     });
   }
 
@@ -426,6 +437,23 @@ export class Engine implements EngineInternals {
       ctrlKey,
       altKey,
       attackMove: this.attackMovePending,
+    });
+  }
+
+  handleScriptWheel(
+    deltaX: number,
+    deltaY: number,
+    screenX: number,
+    screenY: number,
+    shiftKey: boolean
+  ): boolean {
+    if (this.phase !== 'PLAYING') return false;
+    return this.scriptRuntime.onWheel(this, {
+      deltaX,
+      deltaY,
+      screenX,
+      screenY,
+      shiftKey,
     });
   }
 

@@ -42,6 +42,7 @@ import {
 } from '../hudBadges';
 import type { GameHudBadgesConfig, HudBadgeRule, HudPassiveRule } from '../../../app/types';
 import {
+  HudLayoutPanel,
   ThemeInspectorPanel,
   ThemePresetsAndFontsPanel,
   ThemeSubTabBar,
@@ -893,23 +894,157 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
     ? scriptStore.getModifiedPaths().length
     : scriptStore.getModifiedPaths().filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX)).length;
 
-  return (
-  <aside className="rpg-panel p-2.5 col-span-2 lg:col-span-1 flex flex-col sm:grid sm:grid-cols-2 lg:flex lg:flex-col gap-3 min-h-[540px] lg:min-h-0 lg:h-full overflow-y-auto overflow-x-hidden">
-    <div className="flex flex-col gap-3">
-      {editorMode === 'theme' && (
-        <section className="flex flex-col gap-1.5 border-b border-[#4d3c2b] pb-2.5">
+  if (editorMode === 'theme') {
+    return (
+      <aside className="col-span-2 lg:col-span-1 flex flex-col gap-3 min-h-[540px] lg:min-h-0 lg:h-full overflow-y-auto overflow-x-hidden pr-0.5">
+        {/* Box 1: Mode switcher */}
+        <section className="rpg-panel p-2 flex flex-col gap-1.5 shrink-0">
           <ThemeSubTabBar
             subTab={themeSubTab}
             onChangeSubTab={onChangeThemeSubTab}
             badgesCount={hudBadgesConfig.statuses.length + hudBadgesConfig.passives.length}
           />
         </section>
-      )}
+
+        {themeSubTab === 'studio' ? (
+          <>
+            {/* Box 2: Theme Studio CSS Inspector */}
+            <section className="rpg-panel p-2.5 flex flex-col gap-1.5 shrink-0">
+              <div className="flex items-center justify-between gap-2 border-b border-[#4d3c2b]/70 pb-1.5">
+                <div className="flex items-center gap-1.5 text-[10px] text-[#ffe9b3] tracking-wider">
+                  {icons.settings && <img src={icons.settings} alt="" className="pixel-img w-3.5 h-3.5" />}
+                  <span>THEME STUDIO · CSS INSPECTOR</span>
+                </div>
+              </div>
+              <ThemeInspectorPanel
+                config={themeConfig}
+                selectedElementId={selectedThemeElementId}
+                inspectorTab={themeInspectorTab}
+                onSelectElement={onSelectThemeElement}
+                onChangeInspectorTab={onChangeThemeInspectorTab}
+                onSetElementProp={onSetThemeElementProp}
+                onToggleElementProp={onToggleThemeElementProp}
+                onRemoveElementProp={onRemoveThemeElementProp}
+                onResetElement={onResetThemeElement}
+                onSetCustomCss={onSetThemeCustomCss}
+              />
+            </section>
+
+            {/* Box 3: Presets & Local Pixel Fonts */}
+            <section className="rpg-panel p-2.5 flex flex-col gap-1.5 shrink-0">
+              <div className="flex items-center justify-between gap-2 border-b border-[#4d3c2b]/70 pb-1.5">
+                <div className="flex items-center gap-1.5 text-[10px] text-[#ffe9b3] tracking-wider">
+                  {icons.layers && <img src={icons.layers} alt="" className="pixel-img w-3.5 h-3.5" />}
+                  <span>PRESETS &amp; PIXEL FONTS</span>
+                </div>
+                <span className="text-[8px] uppercase text-[#7dd3fc]">THEME</span>
+              </div>
+              <ThemePresetsAndFontsPanel
+                config={themeConfig}
+                onChangePreset={onChangeThemePreset}
+                onToggleSyncRoles={onToggleThemeSyncRoles}
+                onUpdateFontRole={onUpdateThemeFontRole}
+              />
+            </section>
+          </>
+        ) : (
+          <>
+            {/* Box 2: Selected HUD Icon Properties */}
+            <section className="rpg-panel p-2.5 flex flex-col gap-1.5 shrink-0">
+              <div className="flex items-center justify-between gap-2 border-b border-[#4d3c2b]/70 pb-1.5">
+                <div className="flex items-center gap-1.5 text-[10px] text-[#ffe9b3] tracking-wider">
+                  {icons.settings && <img src={icons.settings} alt="" className="pixel-img w-3.5 h-3.5" />}
+                  <span>HUD ICONS · PROPERTIES</span>
+                </div>
+              </div>
+              <HudBadgesPropertiesSection
+                config={hudBadgesConfig}
+                selection={hudBadgeSelection}
+                heroOptions={linkedUnitOptions ?? []}
+                sprites={scopedAtlasSprites}
+                customSprites={customSprites}
+                editGame={editGame}
+                onUpdateStatus={onUpdateHudStatusBadge}
+                onUpdatePassive={onUpdateHudPassiveRule}
+              />
+            </section>
+
+            {/* Box 3: HUD Icons List */}
+            <section className="rpg-panel p-2.5 flex flex-col gap-1.5 shrink-0">
+              <div className="flex items-center justify-between gap-2 border-b border-[#4d3c2b]/70 pb-1.5">
+                <div className="flex items-center gap-1.5 text-[10px] text-[#ffe9b3] tracking-wider">
+                  {icons.layers && <img src={icons.layers} alt="" className="pixel-img w-3.5 h-3.5" />}
+                  <span>HUD ICONS</span>
+                </div>
+                <span className="text-[8px] text-[#7dd3fc]">
+                  {hudBadgesConfig.statuses.length + hudBadgesConfig.passives.length}
+                </span>
+              </div>
+              <HudBadgesListPanel
+                config={hudBadgesConfig}
+                selection={hudBadgeSelection}
+                customSprites={customSprites}
+                onSelect={onSelectHudBadge}
+                onAddStatus={onAddHudStatusBadge}
+                onAddPassive={onAddHudPassiveRule}
+                onDuplicateStatus={onDuplicateHudStatusBadge}
+                onDeleteStatus={onDeleteHudStatusBadge}
+                onMoveStatus={onMoveHudStatusBadge}
+                onDuplicatePassive={onDuplicateHudPassiveRule}
+                onDeletePassive={onDeleteHudPassiveRule}
+              />
+            </section>
+
+            {/* Box 4: HUD Bars & Layout */}
+            <section className="rpg-panel p-2.5 flex flex-col gap-1.5 shrink-0">
+              <div className="flex items-center justify-between gap-2 border-b border-[#4d3c2b]/70 pb-1.5">
+                <div className="flex items-center gap-1.5 text-[10px] text-[#ffe9b3] tracking-wider">
+                  {icons.layers && <img src={icons.layers} alt="" className="pixel-img w-3.5 h-3.5" />}
+                  <span>HUD BARS &amp; LAYOUT</span>
+                </div>
+                <span className="text-[8px] uppercase text-[#7dd3fc]">THEME</span>
+              </div>
+              <HudLayoutPanel
+                config={themeConfig}
+                onSetElementProp={onSetThemeElementProp}
+                onRemoveElementProp={onRemoveThemeElementProp}
+              />
+            </section>
+
+            {/* Box 5: Preview Options */}
+            <section className="rpg-panel p-2.5 flex flex-col gap-1.5 shrink-0">
+              <div className="flex items-center justify-between gap-2 border-b border-[#4d3c2b]/70 pb-1.5">
+                <div className="flex items-center gap-1.5 text-[10px] text-[#ffe9b3] tracking-wider">
+                  {icons.layers && <img src={icons.layers} alt="" className="pixel-img w-3.5 h-3.5" />}
+                  <span>PREVIEW OPTIONS</span>
+                </div>
+              </div>
+              <HudBadgesLayerOptions
+                previewActive={hudBadgesPreviewActive}
+                previewHeroId={hudBadgesPreviewHeroId}
+                heroOptions={linkedUnitOptions ?? []}
+                onTogglePreviewActive={onToggleHudBadgesPreviewActive}
+                onChangePreviewHeroId={onChangeHudBadgesPreviewHeroId}
+                onRequestClearAll={onRequestClearHudBadges}
+                hasAnyRules={
+                  hudBadgesConfig.statuses.length > 0 || hudBadgesConfig.passives.length > 0
+                }
+              />
+            </section>
+          </>
+        )}
+      </aside>
+    );
+  }
+
+  return (
+  <aside className="rpg-panel p-2.5 col-span-2 lg:col-span-1 flex flex-col sm:grid sm:grid-cols-2 lg:flex lg:flex-col gap-3 min-h-[540px] lg:min-h-0 lg:h-full overflow-y-auto overflow-x-hidden">
+    <div className="flex flex-col gap-3">
       <section className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[10px] text-[#ffe9b3] tracking-wider">
             {icons.settings && <img src={icons.settings} alt="" className="pixel-img w-3.5 h-3.5" />}
-            <span>{editorMode === 'theme' && themeSubTab === 'studio' ? 'THEME STUDIO · CSS INSPECTOR' : editorMode === 'theme' ? 'HUD BADGES · PROPERTIES' : 'PROPERTIES'}</span>
+            <span>PROPERTIES</span>
           </div>
           {editorMode !== 'image' &&
             editorMode !== 'atlas' &&
@@ -917,7 +1052,6 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             editorMode !== 'actions' &&
             editorMode !== 'sample' &&
             editorMode !== 'midi' &&
-            editorMode !== 'theme' &&
             editorMode !== 'ui' &&
             editorMode !== 'script' &&
             canDeleteSelected && (
@@ -1017,32 +1151,6 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               editGame && activeSpriteCollection === 'game' ? onCopySpritesToGame : undefined
             }
           />
-        ) : editorMode === 'theme' ? (
-          themeSubTab === 'studio' ? (
-            <ThemeInspectorPanel
-              config={themeConfig}
-              selectedElementId={selectedThemeElementId}
-              inspectorTab={themeInspectorTab}
-              onSelectElement={onSelectThemeElement}
-              onChangeInspectorTab={onChangeThemeInspectorTab}
-              onSetElementProp={onSetThemeElementProp}
-              onToggleElementProp={onToggleThemeElementProp}
-              onRemoveElementProp={onRemoveThemeElementProp}
-              onResetElement={onResetThemeElement}
-              onSetCustomCss={onSetThemeCustomCss}
-            />
-          ) : (
-            <HudBadgesPropertiesSection
-              config={hudBadgesConfig}
-              selection={hudBadgeSelection}
-              heroOptions={linkedUnitOptions ?? []}
-              sprites={scopedAtlasSprites}
-              customSprites={customSprites}
-              editGame={editGame}
-              onUpdateStatus={onUpdateHudStatusBadge}
-              onUpdatePassive={onUpdateHudPassiveRule}
-            />
-          )
         ) : editorMode === 'frame' ? (
           <FramePropertiesSection
             animation={activeFrameAnimation}
@@ -1397,33 +1505,6 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
         />
       )}
 
-      {editorMode === 'theme' && themeSubTab === 'badges' && (
-        <section className="rpg-well p-2 flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[10px] text-[#ffe9b3] tracking-wider">
-              {icons.layers && <img src={icons.layers} alt="" className="pixel-img w-3.5 h-3.5" />}
-              <span>HUD BADGES</span>
-            </div>
-            <span className="text-[8px] text-[#7dd3fc]">
-              {hudBadgesConfig.statuses.length + hudBadgesConfig.passives.length}
-            </span>
-          </div>
-          <HudBadgesListPanel
-            config={hudBadgesConfig}
-            selection={hudBadgeSelection}
-            customSprites={customSprites}
-            onSelect={onSelectHudBadge}
-            onAddStatus={onAddHudStatusBadge}
-            onAddPassive={onAddHudPassiveRule}
-            onDuplicateStatus={onDuplicateHudStatusBadge}
-            onDeleteStatus={onDeleteHudStatusBadge}
-            onMoveStatus={onMoveHudStatusBadge}
-            onDuplicatePassive={onDuplicateHudPassiveRule}
-            onDeletePassive={onDeleteHudPassiveRule}
-          />
-        </section>
-      )}
-
       {editorMode === 'frame' && (
         <section className="border-t border-[#4d3c2b] pt-2.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
@@ -1476,12 +1557,8 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                   ? 'SAMPLE OPTIONS'
                   : editorMode === 'midi'
                     ? 'QUANTIZE & GENERATOR'
-                    : editorMode === 'theme'
-                      ? themeSubTab === 'studio'
-                        ? 'PRESETS & PIXEL FONTS'
-                        : 'PREVIEW OPTIONS'
-                      : editorMode === 'frame'
-                        ? 'EASING & SNAP TOOLS'
+                    : editorMode === 'frame'
+                      ? 'EASING & SNAP TOOLS'
                       : editorMode === 'ui'
                         ? 'UI FLOW OPTIONS'
                         : 'LAYER OPTIONS'}
@@ -1511,29 +1588,6 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             onOptimizeGrid={onOptimizeAtlasGrid}
             onExportPng={onExportSheet}
             onExportJson={onExportAtlasJson}
-          />
-        )}
-
-        {editorMode === 'theme' && themeSubTab === 'studio' && (
-          <ThemePresetsAndFontsPanel
-            config={themeConfig}
-            onChangePreset={onChangeThemePreset}
-            onToggleSyncRoles={onToggleThemeSyncRoles}
-            onUpdateFontRole={onUpdateThemeFontRole}
-          />
-        )}
-
-        {editorMode === 'theme' && themeSubTab === 'badges' && (
-          <HudBadgesLayerOptions
-            previewActive={hudBadgesPreviewActive}
-            previewHeroId={hudBadgesPreviewHeroId}
-            heroOptions={linkedUnitOptions ?? []}
-            onTogglePreviewActive={onToggleHudBadgesPreviewActive}
-            onChangePreviewHeroId={onChangeHudBadgesPreviewHeroId}
-            onRequestClearAll={onRequestClearHudBadges}
-            hasAnyRules={
-              hudBadgesConfig.statuses.length > 0 || hudBadgesConfig.passives.length > 0
-            }
           />
         )}
 

@@ -74,7 +74,7 @@ export const HudBadgesViewport: React.FC<HudBadgesViewportProps> = ({
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#4d3c2b] pb-2">
             <div className="flex items-center gap-2 text-[11px] font-bold tracking-wider text-[#ffe9b3]">
               <Eye size={14} />
-              <span>LIVE HUD PREVIEW</span>
+              <span>LIVE HUD ICONS PREVIEW</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <select

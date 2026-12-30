@@ -18,6 +18,7 @@ import {
   type ThemeFontRole,
   type ThemePresetId,
 } from '../../../app/gameTheme';
+import { CompoundCssEditor, getCompoundPropKind } from './CompoundCssEditor';
 
 export type ThemeSubTab = 'studio' | 'badges';
 export type ThemeInspectorTab = 'styles' | 'css';
@@ -143,7 +144,7 @@ export const ThemeSubTabBar: React.FC<ThemeSubTabBarProps> = ({
         subTab === 'badges' ? 'rpg-btn-active' : ''
       }`}
     >
-      HUD Badges ({badgesCount})
+      HUD Icons ({badgesCount})
     </button>
   </div>
 );
@@ -386,6 +387,13 @@ export const ThemeInspectorPanel: React.FC<ThemeInspectorPanelProps> = ({
                         </option>
                       ))}
                     </select>
+                  ) : getCompoundPropKind(spec.prop) ? (
+                    <CompoundCssEditor
+                      prop={spec.prop}
+                      value={displayValue}
+                      placeholder={spec.placeholder}
+                      onChange={(next) => onSetElementProp(target.id, spec.prop, next, true)}
+                    />
                   ) : (
                     <input
                       type="text"
@@ -402,36 +410,47 @@ export const ThemeInspectorPanel: React.FC<ThemeInspectorPanelProps> = ({
             {/* Extra User-Added Custom Declarations */}
             {extraCustomKeys.map((prop) => {
               const ov = elementOverrides[prop];
+              const isCompound = Boolean(getCompoundPropKind(prop));
               return (
                 <div
                   key={prop}
-                  className={`flex items-center gap-1.5 px-2 py-1.5 ${
+                  className={`flex flex-col gap-1 px-2 py-1.5 ${
                     !ov.enabled ? 'opacity-55' : ''
                   }`}
                 >
-                  <input
-                    type="checkbox"
-                    checked={ov.enabled}
-                    onChange={() => onToggleElementProp(target.id, prop)}
-                    className="h-3 w-3 shrink-0 accent-[#d29d3f]"
-                  />
-                  <span className="max-w-[82px] truncate font-mono text-[9px] text-[#7dd3fc]">
-                    {prop}
-                  </span>
-                  <input
-                    type="text"
-                    value={ov.value}
-                    onChange={(e) => onSetElementProp(target.id, prop, e.target.value, true)}
-                    className="rpg-well min-w-0 flex-1 px-1.5 py-0.5 font-mono text-[9px] text-[#f5ebd1]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => onRemoveElementProp(target.id, prop)}
-                    className="text-[#fca5a5] hover:text-white"
-                    title="Delete rule"
-                  >
-                    <Trash2 size={11} />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={ov.enabled}
+                      onChange={() => onToggleElementProp(target.id, prop)}
+                      className="h-3 w-3 shrink-0 accent-[#d29d3f]"
+                    />
+                    <span className="min-w-0 flex-1 truncate font-mono text-[9px] text-[#7dd3fc]">
+                      {prop}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onRemoveElementProp(target.id, prop)}
+                      className="text-[#fca5a5] hover:text-white"
+                      title="Delete rule"
+                    >
+                      <Trash2 size={11} />
+                    </button>
+                  </div>
+                  {isCompound ? (
+                    <CompoundCssEditor
+                      prop={prop}
+                      value={ov.value}
+                      onChange={(next) => onSetElementProp(target.id, prop, next, true)}
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      value={ov.value}
+                      onChange={(e) => onSetElementProp(target.id, prop, e.target.value, true)}
+                      className="rpg-well w-full px-1.5 py-0.5 font-mono text-[9px] text-[#f5ebd1]"
+                    />
+                  )}
                 </div>
               );
             })}

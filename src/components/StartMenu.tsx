@@ -236,6 +236,9 @@ export const StartMenu: React.FC<StartMenuProps> = ({
                   <span className="start-menu-crt-title-shadow" aria-hidden="true">
                     CARTRIDGE
                   </span>
+                  <span className="start-menu-crt-title-border" aria-hidden="true">
+                    CARTRIDGE
+                  </span>
                   <span className="start-menu-crt-title-fill" aria-hidden="true">
                     CARTRIDGE
                   </span>

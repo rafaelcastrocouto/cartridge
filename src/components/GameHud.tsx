@@ -92,6 +92,7 @@ interface GameHudProps {
   onScriptHudAction?: (actionId: string, payload?: unknown) => void;
   onTouchMove: (vec: { dx: number; dy: number } | null) => void;
   onToggleAutoCastE: () => void;
+  hasCustomTheme?: boolean;
 }
 
 const ABILITY_BIND_MAP: Record<AbilityKey, keyof KeyBindings> = {
@@ -139,6 +140,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   onScriptHudAction,
   onTouchMove,
   onToggleAutoCastE,
+  hasCustomTheme = false,
 }) => {
   const [hoveredAbility, setHoveredAbility] = useState<{
     ability: AbilityConfig;
@@ -292,16 +294,23 @@ export const GameHud: React.FC<GameHudProps> = ({
     );
   };
 
-  const activeHudTheme = !hud.hasHero ? hud.scriptHud?.hudTheme : undefined;
+  const rawHudTheme = !hud.hasHero ? hud.scriptHud?.hudTheme : undefined;
+  // When the game defines an Editor Theme, let scoped theme CSS control surfaces/borders/radii
+  // instead of clobbering it with hardcoded inline styles from legacy script themes.
+  const activeHudTheme = hasCustomTheme ? undefined : rawHudTheme;
+  const globalTransparentBoxes = Boolean(rawHudTheme?.transparentBoxes);
+  const globalButtonShape = rawHudTheme?.buttonShape;
   const themedWindowStyle: React.CSSProperties | undefined = activeHudTheme
     ? {
-        backgroundColor: activeHudTheme.windowBg,
-        border: activeHudTheme.windowBorder
-          ? `2px solid ${activeHudTheme.windowBorder}`
-          : undefined,
+        backgroundColor: activeHudTheme.transparentBoxes ? 'transparent' : activeHudTheme.windowBg,
+        border: activeHudTheme.transparentBoxes
+          ? 'none'
+          : activeHudTheme.windowBorder
+            ? `2px solid ${activeHudTheme.windowBorder}`
+            : undefined,
         borderImageSource: 'none',
         borderRadius: activeHudTheme.windowRadius,
-        boxShadow: activeHudTheme.windowShadow,
+        boxShadow: activeHudTheme.transparentBoxes ? 'none' : activeHudTheme.windowShadow,
         color: activeHudTheme.textColor,
       }
     : undefined;
@@ -310,19 +319,28 @@ export const GameHud: React.FC<GameHudProps> = ({
     : undefined;
   const themedWellStyle: React.CSSProperties | undefined = activeHudTheme
     ? {
-        backgroundColor: activeHudTheme.wellBg,
-        border: activeHudTheme.wellBorder
-          ? `2px solid ${activeHudTheme.wellBorder}`
-          : undefined,
+        backgroundColor: activeHudTheme.transparentBoxes ? 'transparent' : activeHudTheme.wellBg,
+        border: activeHudTheme.transparentBoxes
+          ? 'none'
+          : activeHudTheme.wellBorder
+            ? `2px solid ${activeHudTheme.wellBorder}`
+            : undefined,
+        boxShadow: activeHudTheme.transparentBoxes ? 'none' : undefined,
         borderImageSource: 'none',
         borderRadius: activeHudTheme.btnRadius ?? '4px',
       }
     : undefined;
   const getThemedBtnStyle = (
     active?: boolean,
-    extra?: React.CSSProperties
+    extra?: React.CSSProperties,
+    forceCircle?: boolean
   ): React.CSSProperties | undefined => {
-    if (!activeHudTheme) return extra;
+    const circleStyle: React.CSSProperties | undefined = forceCircle
+      ? { borderRadius: '50%' }
+      : undefined;
+    if (!activeHudTheme) {
+      return circleStyle || extra ? { ...circleStyle, ...extra } : undefined;
+    }
     return {
       backgroundColor: active
         ? activeHudTheme.btnActiveBg ?? activeHudTheme.btnBg
@@ -335,7 +353,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           ? `2px solid ${activeHudTheme.btnBorder}`
           : undefined,
       borderImageSource: 'none',
-      borderRadius: activeHudTheme.btnRadius ?? '4px',
+      borderRadius: forceCircle ? '50%' : activeHudTheme.btnRadius ?? '4px',
       color: active
         ? activeHudTheme.btnActiveText ?? activeHudTheme.textColor
         : activeHudTheme.btnText ?? activeHudTheme.textColor,
@@ -348,31 +366,79 @@ export const GameHud: React.FC<GameHudProps> = ({
     const hasStats = Boolean(box.stats && box.stats.length > 0);
     const hasPreviews = Boolean(box.previews && box.previews.length > 0);
     const hasButtons = Boolean(box.buttons && box.buttons.length > 0);
+    const hasTopActions = Boolean(hud.scriptHud?.topActions && hud.scriptHud.topActions.length > 0);
+    const isTransparent = Boolean(box.transparent ?? globalTransparentBoxes);
+    const isCircle = (box.buttonShape ?? globalButtonShape) === 'circle';
+    const isPauseOnly = Boolean(
+      isPrimary &&
+        box.headerActions &&
+        box.pauseIconOnly &&
+        !box.title &&
+        !hasStats &&
+        !hasPreviews &&
+        !hasButtons &&
+        !hasTopActions
+    );
     const cellPx = hasPreviews && box.previews!.length > 1 ? 12 : 14;
+    const windowStyle: React.CSSProperties | undefined = isTransparent
+      ? {
+          ...(themedWindowStyle ?? {}),
+          background: 'transparent',
+          border: 'none',
+          boxShadow: 'none',
+          backdropFilter: 'none',
+          borderImageSource: 'none',
+        }
+      : themedWindowStyle;
+    const wellStyle: React.CSSProperties | undefined = isTransparent
+      ? {
+          ...(themedWellStyle ?? {}),
+          background: 'transparent',
+          border: 'none',
+          boxShadow: 'none',
+          borderImageSource: 'none',
+        }
+      : themedWellStyle;
     return (
       <div
         key={box.id}
-        data-dark-surface={activeHudTheme ? 'true' : undefined}
-        style={themedWindowStyle}
-        className="rpg-window pointer-events-auto w-[142px] sm:w-[164px] p-2 flex flex-col gap-1.5 shrink-0"
+        data-dark-surface={activeHudTheme && !isTransparent ? 'true' : undefined}
+        data-hud-transparent={isTransparent ? 'true' : undefined}
+        style={windowStyle}
+        className={`rpg-window pointer-events-auto flex flex-col gap-1.5 shrink-0 ${
+          isPauseOnly ? 'w-auto p-1' : isTransparent ? 'w-auto max-w-[196px] p-1' : 'w-[142px] sm:w-[164px] p-2'
+        }`}
         onMouseDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
       >
         {isPrimary && box.headerActions && (
           <div
-            style={themedDividerStyle}
-            className="flex items-center gap-1 pb-1 border-b border-[#4d3c2b]"
+            style={!isPauseOnly ? themedDividerStyle : undefined}
+            className={`flex items-center gap-1 ${
+              isPauseOnly || !box.title && !hasStats && !hasButtons ? '' : 'pb-1 border-b border-[#4d3c2b]'
+            }`}
           >
             {hudPauseBtn.visible && (
               <button
                 type="button"
                 onClick={hudPauseBtn.onClick}
                 title="Pause Match (Esc)"
-                style={getThemedBtnStyle(false)}
-                className="rpg-btn inline-flex items-center justify-center gap-1 px-1.5 py-1 text-[9px] whitespace-nowrap flex-1 min-w-0"
+                aria-label="Pause Match"
+                style={getThemedBtnStyle(false, undefined, isCircle || Boolean(box.pauseIconOnly))}
+                className={`rpg-btn inline-flex items-center justify-center gap-1 whitespace-nowrap ${
+                  box.pauseIconOnly
+                    ? 'w-9 h-9 p-0'
+                    : 'px-1.5 py-1 text-[9px] flex-1 min-w-0'
+                }`}
               >
-                {pauseIconSrc && <img src={pauseIconSrc} alt="Pause" className="pixel-img w-3 h-3 shrink-0" />}
-                <span className="truncate">{hudPauseBtn.text}</span>
+                {pauseIconSrc && (
+                  <img
+                    src={pauseIconSrc}
+                    alt="Pause"
+                    className={`pixel-img shrink-0 ${box.pauseIconOnly ? 'w-4 h-4' : 'w-3 h-3'}`}
+                  />
+                )}
+                {!box.pauseIconOnly && <span className="truncate">{hudPauseBtn.text}</span>}
               </button>
             )}
             {hud.scriptHud?.topActions?.map((act) => (
@@ -382,7 +448,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 disabled={act.disabled}
                 onClick={() => onScriptHudAction?.('top_action', act.id)}
                 title={act.title || act.label}
-                style={getThemedBtnStyle(Boolean(act.active))}
+                style={getThemedBtnStyle(Boolean(act.active), undefined, isCircle)}
                 className={`rpg-btn inline-flex items-center justify-center px-1.5 py-1 text-[9px] whitespace-nowrap flex-1 min-w-0 ${
                   act.active ? 'rpg-btn-gold' : ''
                 }`}
@@ -406,9 +472,11 @@ export const GameHud: React.FC<GameHudProps> = ({
           </div>
         )}
         {hasButtons && (
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className={isCircle ? 'flex flex-wrap justify-end gap-1.5' : 'grid grid-cols-2 gap-1.5'}>
             {box.buttons!.map((btn) => {
               const isGold = Boolean(btn.active || btn.tone === 'gold');
+              const btnCircle = Boolean(btn.circular ?? isCircle);
+              const isEmojiOnly = Array.from(btn.label.trim()).length <= 2;
               return (
                 <button
                   key={btn.id}
@@ -433,13 +501,18 @@ export const GameHud: React.FC<GameHudProps> = ({
                   }
                   style={getThemedBtnStyle(
                     isGold,
-                    btn.span && btn.span > 1
+                    !isCircle && btn.span && btn.span > 1
                       ? { gridColumn: `span ${btn.span} / span ${btn.span}` }
-                      : undefined
+                      : undefined,
+                    btnCircle
                   )}
-                  className={`rpg-btn touch-none min-h-[28px] px-1.5 py-1 text-[9px] font-rpg-num font-bold whitespace-nowrap flex items-center justify-center ${
-                    isGold ? 'rpg-btn-gold' : ''
-                  }`}
+                  className={`rpg-btn touch-none whitespace-nowrap flex items-center justify-center ${
+                    btnCircle && isEmojiOnly
+                      ? 'w-9 h-9 p-0 text-[15px]'
+                      : btnCircle
+                        ? 'min-h-[34px] px-3 py-1 text-[9px] font-rpg-num font-bold'
+                        : 'min-h-[28px] px-1.5 py-1 text-[9px] font-rpg-num font-bold'
+                  } ${isGold ? 'rpg-btn-gold' : ''}`}
                 >
                   <span className="truncate">{btn.label}</span>
                 </button>
@@ -452,7 +525,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             {box.stats!.map((stat) => (
               <div
                 key={stat.label}
-                style={themedWellStyle}
+                style={wellStyle}
                 className="rpg-well px-1.5 py-0.5 flex items-center justify-between gap-1.5 leading-tight"
               >
                 <span
@@ -473,7 +546,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         )}
         {hasPreviews ? (
           <div
-            style={themedWellStyle}
+            style={wellStyle}
             className="rpg-well p-1.5 flex flex-col items-center justify-center gap-2 min-h-[48px]"
           >
             {box.previews!.map((p) => renderMiniGrid(p, cellPx))}
@@ -481,7 +554,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         ) : !hasStats && !hasButtons && box.emptyText ? (
           <div
             style={{
-              ...themedWellStyle,
+              ...wellStyle,
               color: activeHudTheme?.labelColor,
             }}
             className="rpg-well p-2 flex items-center justify-center min-h-[48px] text-[9px] text-[#9b8b77]"
@@ -505,12 +578,27 @@ export const GameHud: React.FC<GameHudProps> = ({
         : bottomSwapped
           ? 'hud-corner-bottom-left'
           : 'hud-corner-bottom-right';
+    const isTransparent = Boolean(box.transparent ?? globalTransparentBoxes);
+    const isCircle = (box.buttonShape ?? globalButtonShape) === 'circle';
+    const boxWindowStyle: React.CSSProperties | undefined = isTransparent
+      ? {
+          ...(themedWindowStyle ?? {}),
+          background: 'transparent',
+          border: 'none',
+          boxShadow: 'none',
+          backdropFilter: 'none',
+          borderImageSource: 'none',
+        }
+      : themedWindowStyle;
     return (
       <div
         data-gamepad-scope={side === 'left' ? 'hud-controls-left' : 'hud-controls-right'}
-        data-dark-surface={activeHudTheme ? 'true' : undefined}
-        style={themedWindowStyle}
-        className={`rpg-window pointer-events-auto absolute p-2 flex flex-col gap-1.5 shrink-0 ${cornerClass}`}
+        data-dark-surface={activeHudTheme && !isTransparent ? 'true' : undefined}
+        data-hud-transparent={isTransparent ? 'true' : undefined}
+        style={boxWindowStyle}
+        className={`rpg-window pointer-events-auto absolute flex flex-col gap-1.5 shrink-0 ${
+          isTransparent ? 'p-1' : 'p-2'
+        } ${cornerClass}`}
         onMouseDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
       >
@@ -520,7 +608,9 @@ export const GameHud: React.FC<GameHudProps> = ({
               ...themedDividerStyle,
               color: activeHudTheme?.labelColor,
             }}
-            className="font-rpg-title text-[8px] text-[#c7baaa] border-b border-[#4d3c2b] pb-1 leading-none"
+            className={`font-rpg-title text-[8px] text-[#c7baaa] pb-1 leading-none ${
+              isTransparent ? 'text-center drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]' : 'border-b border-[#4d3c2b]'
+            }`}
           >
             {box.title}
           </div>
@@ -531,13 +621,16 @@ export const GameHud: React.FC<GameHudProps> = ({
               key={`${side}-row-${rowIdx}`}
               className="grid gap-1.5"
               style={{
-                gridTemplateColumns: `repeat(${box.cols}, minmax(44px, 1fr))`,
+                gridTemplateColumns: isCircle
+                  ? `repeat(${box.cols}, minmax(40px, 1fr))`
+                  : `repeat(${box.cols}, minmax(44px, 1fr))`,
               }}
             >
               {row.map((btn) => {
                 const isHeld = Boolean(heldControlIds[btn.id]);
                 const isGold = Boolean(btn.active || isHeld || btn.tone === 'gold');
                 const toneClass = isGold ? 'rpg-btn-gold' : '';
+                const btnCircle = Boolean(btn.circular ?? isCircle);
                 const isCompactUtil = row.length >= 2 && btn.label.length > 3;
                 return (
                   <button
@@ -591,12 +684,15 @@ export const GameHud: React.FC<GameHudProps> = ({
                       isGold,
                       btn.span && btn.span > 1
                         ? { gridColumn: `span ${btn.span} / span ${btn.span}` }
-                        : undefined
+                        : undefined,
+                      btnCircle
                     )}
                     className={`rpg-btn touch-none relative flex items-center justify-center font-rpg-num font-bold whitespace-nowrap ${
-                      isCompactUtil
-                        ? 'h-[30px] px-1.5 text-[9px]'
-                        : 'min-w-[46px] h-[46px] px-1.5 text-[14px]'
+                      btnCircle
+                        ? 'w-[42px] h-[42px] p-0 text-[18px] mx-auto'
+                        : isCompactUtil
+                          ? 'h-[30px] px-1.5 text-[9px]'
+                          : 'min-w-[46px] h-[46px] px-1.5 text-[14px]'
                     } ${toneClass}`}
                   >
                     {btn.hotkey && (
@@ -1555,86 +1651,100 @@ export const GameHud: React.FC<GameHudProps> = ({
               )}
             </div>
 
-            {/* RTS Bottom-Right: 4x3 Command & Build Card */}
-            <div
-              data-gamepad-scope="hud-commands"
-              className={`rpg-window pointer-events-auto absolute w-[244px] h-[168px] p-2 flex flex-col justify-between shrink-0 ${
-                bottomSwapped ? 'hud-corner-bottom-left' : 'hud-corner-bottom-right'
-              }`}
-              onMouseDown={(e) => e.stopPropagation()}
-              onTouchStart={(e) => e.stopPropagation()}
-            >
-              {hoveredScriptCmd && (
-                <div className="rpg-window absolute bottom-[calc(100%+10px)] right-0 w-[256px] max-w-[calc(100vw-24px)] px-3 py-2 pointer-events-none text-[10px] leading-snug z-25">
-                  <div className="text-[#fde08a] font-bold">
-                    {hoveredScriptCmd.hotkey ? `[${hoveredScriptCmd.hotkey}] ` : ''}
-                    {hoveredScriptCmd.label}
-                  </div>
-                  {(hoveredScriptCmd.costGold || hoveredScriptCmd.costLumber || hoveredScriptCmd.costSupply) && (
-                    <div className="font-rpg-num text-[9px] text-[#86efac] mt-0.5 flex items-center gap-2">
-                      {hoveredScriptCmd.costGold ? <span>{hoveredScriptCmd.costGold} Gold</span> : null}
-                      {hoveredScriptCmd.costLumber ? <span>{hoveredScriptCmd.costLumber} Lumber</span> : null}
-                      {hoveredScriptCmd.costSupply ? <span>{hoveredScriptCmd.costSupply} Supply</span> : null}
+            {/* RTS/TD Bottom-Right: Configurable Command & Build Card (default 4x3, RTS 4x2) */}
+            {(() => {
+              const cmdCols = Math.max(1, Math.min(6, hud.scriptHud?.commandGridCols ?? 4));
+              const cmdRows = Math.max(1, Math.min(4, hud.scriptHud?.commandGridRows ?? 3));
+              const cmdSlots = cmdCols * cmdRows;
+              const boxHeightClass = cmdRows <= 2 ? 'h-[118px]' : 'h-[168px]';
+              return (
+                <div
+                  data-gamepad-scope="hud-commands"
+                  className={`rpg-window pointer-events-auto absolute w-[244px] ${boxHeightClass} p-2 flex flex-col justify-between shrink-0 ${
+                    bottomSwapped ? 'hud-corner-bottom-left' : 'hud-corner-bottom-right'
+                  }`}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                >
+                  {hoveredScriptCmd && (
+                    <div className="rpg-window absolute bottom-[calc(100%+10px)] right-0 w-[256px] max-w-[calc(100vw-24px)] px-3 py-2 pointer-events-none text-[10px] leading-snug z-25">
+                      <div className="text-[#fde08a] font-bold">
+                        {hoveredScriptCmd.hotkey ? `[${hoveredScriptCmd.hotkey}] ` : ''}
+                        {hoveredScriptCmd.label}
+                      </div>
+                      {(hoveredScriptCmd.costGold || hoveredScriptCmd.costLumber || hoveredScriptCmd.costSupply) && (
+                        <div className="font-rpg-num text-[9px] text-[#86efac] mt-0.5 flex items-center gap-2">
+                          {hoveredScriptCmd.costGold ? <span>{hoveredScriptCmd.costGold} Gold</span> : null}
+                          {hoveredScriptCmd.costLumber ? <span>{hoveredScriptCmd.costLumber} Lumber</span> : null}
+                          {hoveredScriptCmd.costSupply ? <span>{hoveredScriptCmd.costSupply} Supply</span> : null}
+                        </div>
+                      )}
+                      {hoveredScriptCmd.description && (
+                        <div className="text-[#beb2a2] mt-1">{hoveredScriptCmd.description}</div>
+                      )}
                     </div>
                   )}
-                  {hoveredScriptCmd.description && (
-                    <div className="text-[#beb2a2] mt-1">{hoveredScriptCmd.description}</div>
-                  )}
+                  <div
+                    className="grid gap-1.5 flex-1"
+                    style={{
+                      gridTemplateColumns: `repeat(${cmdCols}, minmax(0, 1fr))`,
+                      gridTemplateRows: `repeat(${cmdRows}, minmax(0, 1fr))`,
+                    }}
+                  >
+                    {Array.from({ length: cmdSlots }).map((_, slotIdx) => {
+                      const cmd = hud.scriptHud?.commands?.[slotIdx];
+                      if (!cmd) {
+                        return <div key={`empty-cmd-${slotIdx}`} className="rpg-well opacity-45" />;
+                      }
+                      const cmdIcon = cmd.icon ? getSpriteDataUrl(cmd.icon) : '';
+                      return (
+                        <button
+                          key={cmd.id}
+                          type="button"
+                          disabled={cmd.disabled}
+                          onClick={() => onScriptHudAction?.('command', cmd.id)}
+                          onPointerEnter={(e) => {
+                            if (e.pointerType === 'mouse') setHoveredScriptCmd(cmd);
+                          }}
+                          onPointerLeave={() => setHoveredScriptCmd(null)}
+                          title={cmd.label}
+                          className={`rpg-btn relative flex flex-col items-center justify-center p-0.5 min-w-0 min-h-0 ${
+                            cmd.active ? 'rpg-btn-gold' : ''
+                          }`}
+                        >
+                          {cmd.hotkey && (
+                            <span className="absolute top-0.5 left-1 font-rpg-num text-[7px] text-[#fde08a] leading-none">
+                              {cmd.hotkey}
+                            </span>
+                          )}
+                          {cmdIcon ? (
+                            <img src={cmdIcon} alt={cmd.label} className="pixel-img w-6 h-6" />
+                          ) : (
+                            <span className="text-[8px] text-[#ffe9b3] font-bold truncate max-w-full px-0.5">
+                              {cmd.label}
+                            </span>
+                          )}
+                          {cmd.badge ? (
+                            <span className="font-rpg-num text-[7px] text-[#86efac] leading-none mt-0.5 truncate max-w-full">
+                              {cmd.badge}
+                            </span>
+                          ) : (cmd.costGold || cmd.costLumber) ? (
+                            <span className="font-rpg-num text-[7px] text-[#fde08a] leading-none mt-0.5 truncate max-w-full">
+                              {cmd.costGold ? `${cmd.costGold}g` : ''}
+                              {cmd.costLumber ? ` ${cmd.costLumber}w` : ''}
+                            </span>
+                          ) : (
+                            <span className="text-[7px] text-[#d6cab7] leading-none mt-0.5 truncate max-w-full px-0.5">
+                              {cmd.label}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              )}
-              <div className="grid grid-cols-4 grid-rows-3 gap-1.5 flex-1">
-                {Array.from({ length: 12 }).map((_, slotIdx) => {
-                  const cmd = hud.scriptHud?.commands?.[slotIdx];
-                  if (!cmd) {
-                    return <div key={`empty-cmd-${slotIdx}`} className="rpg-well opacity-45" />;
-                  }
-                  const cmdIcon = cmd.icon ? getSpriteDataUrl(cmd.icon) : '';
-                  return (
-                    <button
-                      key={cmd.id}
-                      type="button"
-                      disabled={cmd.disabled}
-                      onClick={() => onScriptHudAction?.('command', cmd.id)}
-                      onPointerEnter={(e) => {
-                        if (e.pointerType === 'mouse') setHoveredScriptCmd(cmd);
-                      }}
-                      onPointerLeave={() => setHoveredScriptCmd(null)}
-                      title={cmd.label}
-                      className={`rpg-btn relative flex flex-col items-center justify-center p-0.5 min-w-0 min-h-0 ${
-                        cmd.active ? 'rpg-btn-gold' : ''
-                      }`}
-                    >
-                      {cmd.hotkey && (
-                        <span className="absolute top-0.5 left-1 font-rpg-num text-[7px] text-[#fde08a] leading-none">
-                          {cmd.hotkey}
-                        </span>
-                      )}
-                      {cmdIcon ? (
-                        <img src={cmdIcon} alt={cmd.label} className="pixel-img w-6 h-6" />
-                      ) : (
-                        <span className="text-[8px] text-[#ffe9b3] font-bold truncate max-w-full px-0.5">
-                          {cmd.label}
-                        </span>
-                      )}
-                      {cmd.badge ? (
-                        <span className="font-rpg-num text-[7px] text-[#86efac] leading-none mt-0.5 truncate max-w-full">
-                          {cmd.badge}
-                        </span>
-                      ) : (cmd.costGold || cmd.costLumber) ? (
-                        <span className="font-rpg-num text-[7px] text-[#fde08a] leading-none mt-0.5 truncate max-w-full">
-                          {cmd.costGold ? `${cmd.costGold}g` : ''}
-                          {cmd.costLumber ? ` ${cmd.costLumber}w` : ''}
-                        </span>
-                      ) : (
-                        <span className="text-[7px] text-[#d6cab7] leading-none mt-0.5 truncate max-w-full px-0.5">
-                          {cmd.label}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+              );
+            })()}
           </>
         ) : (
         <>

@@ -401,6 +401,8 @@ export interface ScriptHudTheme {
   valueColor?: string;
   accentColor?: string;
   textColor?: string;
+  buttonShape?: 'square' | 'rounded' | 'circle';
+  transparentBoxes?: boolean;
 }
 
 export interface ScriptHudMiniGrid {
@@ -423,6 +425,7 @@ export interface ScriptHudButton {
   holdable?: boolean;
   tone?: 'normal' | 'gold' | 'accent';
   span?: number;
+  circular?: boolean;
 }
 
 export interface ScriptHudCornerBox {
@@ -433,12 +436,17 @@ export interface ScriptHudCornerBox {
   buttons?: ScriptHudButton[];
   emptyText?: string;
   headerActions?: boolean;
+  pauseIconOnly?: boolean;
+  transparent?: boolean;
+  buttonShape?: 'square' | 'rounded' | 'circle';
 }
 
 export interface ScriptHudControlBox {
   title?: string;
   cols: number;
   rows: ScriptHudButton[][];
+  transparent?: boolean;
+  buttonShape?: 'square' | 'rounded' | 'circle';
 }
 
 export interface ScriptHudState {
@@ -464,6 +472,8 @@ export interface ScriptHudState {
   };
   controlGroups?: ScriptHudGroup[];
   commands?: ScriptHudCommand[];
+  commandGridCols?: number;
+  commandGridRows?: number;
   summaryStats?: ScriptHudStatBadge[];
   resourceLabels?: {
     gold?: string;

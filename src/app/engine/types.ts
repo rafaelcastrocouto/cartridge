@@ -183,7 +183,8 @@ export interface EngineInternals {
     shiftKey: boolean,
     ctrlKey: boolean,
     altKey: boolean,
-    isAttackMove?: boolean
+    isAttackMove?: boolean,
+    fromTouch?: boolean
   ): boolean;
   handleScriptPointerMove(
     wx: number,
@@ -193,7 +194,8 @@ export interface EngineInternals {
     button: number,
     shiftKey: boolean,
     ctrlKey: boolean,
-    altKey: boolean
+    altKey: boolean,
+    anchor?: { screenX: number; screenY: number; wx: number; wy: number }
   ): void;
   handleScriptPointerUp(
     wx: number,
@@ -205,6 +207,13 @@ export interface EngineInternals {
     ctrlKey: boolean,
     altKey: boolean
   ): void;
+  handleScriptWheel?(
+    deltaX: number,
+    deltaY: number,
+    screenX: number,
+    screenY: number,
+    shiftKey: boolean
+  ): boolean;
   handleScriptMinimapClick(wx: number, wy: number, button: number): boolean;
   handleScriptHudAction(actionId: string, payload?: unknown): boolean;
   handleScriptKeyDown(key: string, event: KeyboardEvent): boolean;

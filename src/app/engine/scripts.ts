@@ -50,6 +50,11 @@ export interface ScriptPointerEvent {
   ctrlKey: boolean;
   altKey: boolean;
   attackMove: boolean;
+  fromTouch?: boolean;
+  anchorScreenX?: number;
+  anchorScreenY?: number;
+  anchorWx?: number;
+  anchorWy?: number;
 }
 
 export interface ScriptVisionCircle {
@@ -235,6 +240,10 @@ export interface CompiledScriptModule {
   onPointerDown?: (api: GameScriptApi, ev: ScriptPointerEvent) => boolean | void;
   onPointerMove?: (api: GameScriptApi, ev: ScriptPointerEvent) => void;
   onPointerUp?: (api: GameScriptApi, ev: ScriptPointerEvent) => void;
+  onWheel?: (
+    api: GameScriptApi,
+    ev: { deltaX: number; deltaY: number; screenX: number; screenY: number; shiftKey: boolean }
+  ) => boolean | void;
   onMinimapClick?: (api: GameScriptApi, wx: number, wy: number, button: number) => boolean | void;
   onHudAction?: (api: GameScriptApi, actionId: string, payload?: unknown) => boolean | void;
   onCollectFogVision?: (api: GameScriptApi, circles: ScriptVisionCircle[]) => void;
@@ -597,6 +606,7 @@ export class ScriptRuntime {
           'onPointerDown',
           'onPointerMove',
           'onPointerUp',
+          'onWheel',
           'onMinimapClick',
           'onHudAction',
           'onCollectFogVision',
@@ -927,6 +937,16 @@ export class ScriptRuntime {
     if (this.modules.length === 0) return;
     const api = buildScriptApi(engine);
     this.callHook('onPointerUp', (mod) => mod.onPointerUp?.(api, ev));
+  }
+
+  onWheel(
+    engine: EngineInternals,
+    ev: { deltaX: number; deltaY: number; screenX: number; screenY: number; shiftKey: boolean }
+  ): boolean {
+    if (this.modules.length === 0) return false;
+    const api = buildScriptApi(engine);
+    const results = this.callHook('onWheel', (mod) => mod.onWheel?.(api, ev));
+    return results.some((res) => res === true);
   }
 
   onMinimapClick(engine: EngineInternals, wx: number, wy: number, button: number): boolean {
