@@ -134,6 +134,12 @@ function singleFileBuildPlugin(): Plugin {
  * `games/<id>/<id>.json` files remain untouched and self-contained for direct
  * import/download, while runtime hydration in `src/app/constants/gameState.ts`
  * re-attaches the single shared inlined PNG URL.
+ *
+ * SAFEGUARD: Because this plugin only runs on `apply: 'build'`, a missing
+ * `hydrateBuiltInAtlas(rawData, spriteCollectionUrl)` call will appear fine in
+ * `npm run dev` yet break all sprites for that game in the production `index.html`.
+ * Always add both the static PNG import and `hydrateBuiltInAtlas(...)` when adding
+ * or modifying a built-in game in `src/app/constants/gameState.ts`.
  */
 function dedupeBuiltInAtlasesPlugin(): Plugin {
   const gamesDir = `${normalizePath(path.resolve(rootDir, 'games'))}/`;

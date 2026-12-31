@@ -50,7 +50,7 @@ export const HudLayoutPanel: React.FC<HudLayoutPanelProps> = ({
   const badgeXpSrc = getSpriteDataUrl('ui_badge_tower_blue');
 
   const applyButtonShape = (shape: ButtonShape) => {
-    const value = shape === 'circle' ? '50%' : shape === 'rounded' ? '10px' : '2px';
+    const value = shape === 'circle' ? '9999px' : shape === 'rounded' ? '10px' : '2px';
     onSetElementProp('root', '--gt-radius-btn', value, true);
     onSetElementProp('button', 'border-radius', value, true);
   };

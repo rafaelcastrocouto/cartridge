@@ -6,6 +6,7 @@
   - Never use `window.alert`, `window.confirm`, or `window.open`; implement confirmations as in-app modals.
   - Any new menu, modal, or drawer must declare `data-gamepad-scope` (plus `data-gamepad-default` / `data-gamepad-back` where appropriate) so spatial joystick navigation works everywhere.
   - Keep HUD containers layout-bounded (fixed/wrapped flex bounds) so dynamic buffs or text never resize sibling panels.
+  - **Built-in Game Atlas Hydration:** Every built-in game JSON under `games/<id>/<id>.json` MUST have a matching static `import <id>SpriteCollectionUrl from '../../../games/<id>/<id>-sprite-collection.png'` and call `hydrateBuiltInAtlas(rawData, <id>SpriteCollectionUrl)` in `src/app/constants/gameState.ts`. During `npm run build`, `dedupeBuiltInAtlasesPlugin()` in `vite.config.ts` strips `atlasImageDataUrl` from built-in JSONs (only during production builds, not `npm run dev`), so skipping hydration breaks that game's sprites in the generated root `index.html`.
   - Keep any persistent entity or custom script state JSON-serializable, or explicitly convert it in `exportMatchState` / `restoreMatchState` (`src/app/engine/persistence.ts`).
 - Whenever a task changes application source, assets, build configuration, or other build inputs, run `npm run build` before finishing. This regenerates the root `index.html` with the latest bundled content; do not copy code into it manually.
 - Always run `npm run build` before deploying, publishing, or syncing/pushing to GitHub so the root `index.html` matches the latest source and assets.

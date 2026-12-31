@@ -24,32 +24,6 @@ interface StartMenuProps {
 const DEFAULT_WYSIWYG_TITLE_CLASS =
   'font-rpg-title text-[36px] tracking-[3px] text-[#ffe9b3] m-0 drop-shadow-[0_3px_2px_rgba(12,9,16,0.95)]';
 
-const PixelHandCursor: React.FC = () => (
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 16 12"
-    className="start-menu-crt-hand"
-    shapeRendering="crispEdges"
-  >
-    <path
-      fill="#1b0d09"
-      d="M5 1h6v2h4v3h-4v1h1v3h-1v1H4V9H2V4h3V1z"
-    />
-    <path
-      fill="#ffdca8"
-      d="M6 2h4v1H6V2zM3 5h11v1H9v1h1v2H9v1H5V9H3V5z"
-    />
-    <path
-      fill="#fff5dd"
-      d="M6 3h4v1H6V3zM4 5h9v1H4V5z"
-    />
-    <path
-      fill="#e59d65"
-      d="M5 8h4v1H5V8zM4 7h4v1H4V7z"
-    />
-  </svg>
-);
-
 const PixelSparkle: React.FC<{ className?: string }> = ({ className = '' }) => (
   <svg
     aria-hidden="true"
@@ -140,6 +114,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({
 
   const githubIconUrl = getSpriteDataUrl(githubEl.spriteKey ?? 'ui_icon_github');
   const discordIconUrl = getSpriteDataUrl(discordEl.spriteKey ?? 'ui_icon_discord');
+  const handPointerUrl = getSpriteDataUrl('ui_hand_pointer');
 
   const screenEmitter = screenNode?.particleEmitter ?? DEFAULT_MENU_PARTICLE_EMITTER;
   const screenEmitterKey = getParticleTargetKey('uiScreen', screenNode?.id ?? 'start_menu');
@@ -265,11 +240,13 @@ export const StartMenu: React.FC<StartMenuProps> = ({
                   className="start-menu-crt-btn"
                 >
                   <span className="start-menu-crt-cursor-slot" aria-hidden="true">
-                    {isActive && (
-                      <>
-                        <PixelHandCursor />
-                        <span className="start-menu-crt-arrow">▸</span>
-                      </>
+                    {isActive && handPointerUrl && (
+                      <img
+                        src={handPointerUrl}
+                        alt=""
+                        aria-hidden="true"
+                        className="pixel-img start-menu-crt-hand"
+                      />
                     )}
                   </span>
                   <span className="start-menu-crt-label">{btn.text}</span>

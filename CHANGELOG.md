@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
+### Changed
+- Moved the Start Menu CRT hand cursor (`ui_hand_pointer`) into `assets/sprite-collection.png/.json` and removed the duplicate yellow triangle indicator beside active menu items.
+- Updated Sunny Lands theme and script defaults to pill rounding (`9999px`) so wide pause menu buttons have circular ends while square HUD buttons remain circular, and kept themed wells softly rounded (`14px`).
+- Updated HUD layout button-shape helper to emit `9999px` for circular/pill buttons instead of `50%`.
+
+### Fixed
+- Restored Chess sprites in single-file production builds by importing `games/chess/chess-sprite-collection.png` and calling `hydrateBuiltInAtlas(...)` in `src/app/constants/gameState.ts`, and added safeguard comments and documentation in `src/app/constants/gameState.ts`, `vite.config.ts`, and `AGENTS.md` to prevent unhydrated built-in atlases.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added

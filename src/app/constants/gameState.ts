@@ -1,3 +1,9 @@
+// IMPORTANT: Every built-in game JSON under games/<id>/<id>.json MUST have a matching
+// static `*-sprite-collection.png` import below AND use `hydrateBuiltInAtlas(...)`.
+// During `npm run build`, `dedupeBuiltInAtlasesPlugin()` in `vite.config.ts` strips
+// `atlasImageDataUrl` from built-in game JSONs to avoid duplicating the PNG inside the
+// single-file `index.html`. Skipping hydration leaves that game with NO atlas at runtime!
+import chessSpriteCollectionUrl from '../../../games/chess/chess-sprite-collection.png';
 import emptySpriteCollectionUrl from '../../../games/empty/empty-sprite-collection.png';
 import lifeSpriteCollectionUrl from '../../../games/life-sim/life-sim-sprite-collection.png';
 import mobaSpriteCollectionUrl from '../../../games/moba/moba-sprite-collection.png';
@@ -178,9 +184,11 @@ export const TD_GAME_DATA: GameData = hydrateBuiltInAtlas(
   rawTdGameData as unknown as GameData,
   tdSpriteCollectionUrl
 );
-export const CHESS_GAME_DATA: GameData = JSON.parse(
-  JSON.stringify(rawChessGameData)
-) as GameData;
+// Always hydrate built-in games with their imported PNG URL (see comment at top of file).
+export const CHESS_GAME_DATA: GameData = hydrateBuiltInAtlas(
+  rawChessGameData as unknown as GameData,
+  chessSpriteCollectionUrl
+);
 export const TETRO_GAME_DATA: GameData = hydrateBuiltInAtlas(
   rawTetroGameData as unknown as GameData,
   tetroSpriteCollectionUrl

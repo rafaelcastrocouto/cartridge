@@ -796,6 +796,18 @@
       "spanRows": 1
     },
     {
+      "key": "ui_hand_pointer",
+      "category": "ui",
+      "x": 430,
+      "y": 394,
+      "w": 26,
+      "h": 20,
+      "col": 9,
+      "row": 6,
+      "spanCols": 1,
+      "spanRows": 1
+    },
+    {
       "key": "background",
       "category": "ui",
       "x": 12,

@@ -327,7 +327,10 @@ export const GameHud: React.FC<GameHudProps> = ({
             : undefined,
         boxShadow: activeHudTheme.transparentBoxes ? 'none' : undefined,
         borderImageSource: 'none',
-        borderRadius: activeHudTheme.btnRadius ?? '4px',
+        borderRadius:
+          activeHudTheme.btnRadius === '9999px' || activeHudTheme.btnRadius === '50%'
+            ? '14px'
+            : (activeHudTheme.btnRadius ?? '4px'),
       }
     : undefined;
   const getThemedBtnStyle = (
