@@ -76,7 +76,6 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--ui-root-bg);
   color: var(--ui-root-text);
   font-family: 'Silkscreen', 'Courier New', monospace;
 }
@@ -91,6 +90,7 @@ html {
   width: 100%;
   height: 100dvh;
   overflow: hidden;
+  background: var(--ui-root-bg);
 }
 
 /* Prevent browsers (Auto Dark / Force Dark / Forced Colors) from inverting pixel-art sprites and canvases */
