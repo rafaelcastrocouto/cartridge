@@ -20,6 +20,25 @@ function injectVersionMeta(html: string): string {
   return html.replace('</head>', () => `    ${metaTag}\n  </head>`);
 }
 
+function readMenuBackgroundDataUrl(): string {
+  const bgPath = path.resolve(rootDir, 'assets/menu-background.jpg');
+  if (!fs.existsSync(bgPath)) {
+    throw new Error('Missing assets/menu-background.jpg required for initial HTML backdrop.');
+  }
+  return `data:image/jpeg;base64,${fs.readFileSync(bgPath).toString('base64')}`;
+}
+
+function injectMenuBackgroundStyle(html: string, bgDataUrl: string): string {
+  const styleTag = `<style id="cartridge-menu-bg-style">:root{--cartridge-menu-bg:url("${bgDataUrl}");}</style>`;
+  if (/<style\s+id=["']cartridge-menu-bg-style["'][^>]*>[\s\S]*?<\/style>/i.test(html)) {
+    return html.replace(
+      /<style\s+id=["']cartridge-menu-bg-style["'][^>]*>[\s\S]*?<\/style>/i,
+      () => styleTag
+    );
+  }
+  return html.replace('</head>', () => `    ${styleTag}\n  </head>`);
+}
+
 function wrapBase64(b64: string, width = 76): string {
   const lines: string[] = [];
   for (let i = 0; i < b64.length; i += width) {
@@ -90,7 +109,7 @@ function collectProjectTextFiles(): Array<{ zipPath: string; content: string }> 
   return files;
 }
 
-function buildBootHtml(zipBase64: string): string {
+function buildBootHtml(zipBase64: string, menuBgDataUrl: string): string {
   const wrappedDataUrl = `data:application/zip;base64,\n${wrapBase64(zipBase64)}`;
   const bootScript = `(() => {
   const bootEl = document.getElementById('cartridge-boot');
@@ -395,93 +414,98 @@ function buildBootHtml(zipBase64: string): string {
         } catch {}
       })();
     </script>
+    <style id="cartridge-menu-bg-style">:root{--cartridge-menu-bg:url("${menuBgDataUrl}");}</style>
     <style>
       html, body {
         margin: 0;
         padding: 0;
         min-height: 100%;
-        background: #1a1218;
+        background: #14101a;
         color: #f5ebd1;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       }
-      html[data-ui-theme="light"], html[data-ui-theme="light"] body {
-        background: #e9dcc3;
-        color: #2b1d12;
-      }
-      #cartridge-boot {
+      .cb-tv-bg {
         position: fixed;
         inset: 0;
         z-index: 9999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        box-sizing: border-box;
-        background:
-          repeating-linear-gradient(
-            to bottom,
-            rgba(255, 255, 255, 0) 0px,
-            rgba(255, 255, 255, 0) 2px,
-            rgba(0, 0, 0, 0.16) 3px,
-            rgba(0, 0, 0, 0.16) 4px
-          ),
-          radial-gradient(circle at 50% 42%, #2b1c30 0%, #1a1218 68%, #110b10 100%);
+        overflow: hidden;
+        background: #14101a var(--cartridge-menu-bg) center / cover no-repeat;
         transition: opacity 220ms ease-out;
-      }
-      html[data-ui-theme="light"] #cartridge-boot {
-        background:
-          repeating-linear-gradient(
-            to bottom,
-            rgba(0, 0, 0, 0) 0px,
-            rgba(0, 0, 0, 0) 2px,
-            rgba(92, 64, 38, 0.05) 3px,
-            rgba(92, 64, 38, 0.05) 4px
-          ),
-          radial-gradient(circle at 50% 42%, #f4ebd8 0%, #e9dcc3 70%, #d8c6a3 100%);
       }
       #cartridge-boot.cb-done {
         opacity: 0;
         pointer-events: none;
       }
-      .cb-card {
-        width: min(360px, 100%);
-        text-align: center;
-        padding: 24px 22px 20px;
-        box-sizing: border-box;
-        background: rgba(26, 18, 28, 0.88);
-        border: 3px solid #ffd859;
-        box-shadow: 0 6px 0 #6b0e20, 0 18px 40px rgba(0, 0, 0, 0.45);
+      .cb-cover-stage {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: max(100vw, calc(100dvh * 16 / 9));
+        height: max(100dvh, calc(100vw * 9 / 16));
+        pointer-events: none;
       }
-      html[data-ui-theme="light"] .cb-card {
-        background: rgba(252, 245, 229, 0.94);
-        border-color: #b47824;
-        box-shadow: 0 6px 0 #7a1226, 0 18px 36px rgba(64, 40, 18, 0.22);
+      .cb-tv-screen {
+        position: absolute;
+        left: 50%;
+        top: 40.3%;
+        width: 37.2%;
+        height: 48.5%;
+        max-width: calc(100vw - 16px);
+        max-height: calc(100dvh - 64px);
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: clamp(10px, 1.8vw, 24px) clamp(12px, 1.8vw, 26px);
+        gap: clamp(10px, 2vh, 18px);
+        box-sizing: border-box;
+        border-radius: 18px;
+        overflow: hidden;
+        pointer-events: auto;
+      }
+      .cb-tv-screen::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-radius: 18px;
+        background: repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0) 0px,
+          rgba(255, 255, 255, 0) 2px,
+          rgba(0, 0, 0, 0.16) 3px,
+          rgba(0, 0, 0, 0.16) 4px
+        );
+        opacity: 0.5;
+      }
+      .cb-tv-screen > * {
+        position: relative;
+        z-index: 1;
       }
       .cb-title {
-        margin: 0 0 18px;
-        font-size: clamp(22px, 5.5vw, 30px);
+        margin: 0;
+        font-size: clamp(20px, 3.1vw, 40px);
         font-weight: 900;
-        letter-spacing: 0.14em;
-        color: #ff6b7a;
+        letter-spacing: 0.1em;
+        color: #ff8282;
         text-shadow:
           -1px -1px 0 #ffd859,
            1px -1px 0 #ffd859,
           -1px  1px 0 #ffd859,
            1px  1px 0 #ffd859,
-           0 3px 0 #6b0e20,
-           0 5px 0 #3a0612;
+           0 4px 0 #7a1226;
       }
       .cb-track {
-        height: 18px;
+        width: min(260px, 82%);
+        height: 16px;
         padding: 2px;
         box-sizing: border-box;
-        background: #120b15;
+        background: rgba(12, 8, 16, 0.85);
         border: 2px solid #ffd859;
-        box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.6);
-      }
-      html[data-ui-theme="light"] .cb-track {
-        background: #ead9b8;
-        border-color: #8f5c1a;
+        box-shadow: 0 3px 0 #6b0e20, inset 0 2px 0 rgba(0, 0, 0, 0.6);
       }
       .cb-fill {
         width: 0%;
@@ -496,29 +520,25 @@ function buildBootHtml(zipBase64: string): string {
         transition: width 120ms steps(8, end);
       }
       .cb-status {
-        margin: 12px 0 0;
-        font-size: 11px;
-        letter-spacing: 0.08em;
+        margin: 0;
+        font-size: clamp(10px, 1.05vw, 11px);
+        letter-spacing: 0.1em;
         text-transform: uppercase;
         color: #ffe9b3;
-      }
-      html[data-ui-theme="light"] .cb-status {
-        color: #4f3618;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
       }
       .cb-error {
-        margin-top: 14px;
-        padding-top: 12px;
-        border-top: 1px dashed #ffd859;
-        font-size: 12px;
-        line-height: 1.5;
+        max-width: 320px;
+        padding-top: 8px;
+        border-top: 1px dashed rgba(255, 216, 89, 0.7);
+        font-size: clamp(11px, 1.1vw, 12px);
+        line-height: 1.45;
         color: #ffb4c0;
-      }
-      html[data-ui-theme="light"] .cb-error {
-        color: #8a162b;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
       }
       .cb-retry {
         margin-top: 10px;
-        padding: 8px 16px;
+        padding: 6px 14px;
         font-family: inherit;
         font-size: 11px;
         font-weight: bold;
@@ -534,28 +554,48 @@ function buildBootHtml(zipBase64: string): string {
         transform: translateY(2px);
         box-shadow: 0 1px 0 #6b0e20;
       }
+      .cb-noscript-heading {
+        font-size: clamp(12px, 1.4vw, 15px);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #ffd859;
+        text-shadow: 0 2px 0 #3a0612;
+      }
+      .cb-noscript-copy {
+        margin: 0;
+        max-width: 320px;
+        font-size: clamp(11px, 1.15vw, 13px);
+        line-height: 1.5;
+        color: #f5ebd1;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+      }
     </style>
   </head>
   <body>
     <noscript>
-      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#1a1218;color:#f5ebd1;font-family:monospace;text-align:center;box-sizing:border-box;">
-        <div style="max-width:440px;padding:28px 24px;background:#241926;border:3px solid #ffd859;box-shadow:0 6px 0 #6b0e20;">
-          <div style="font-size:24px;font-weight:bold;letter-spacing:0.12em;color:#ff6b7a;text-shadow:0 3px 0 #6b0e20;margin-bottom:14px;">CARTRIDGE</div>
-          <div style="font-size:15px;font-weight:bold;color:#ffd859;margin-bottom:10px;">JavaScript Required</div>
-          <p style="margin:0;font-size:13px;line-height:1.5;color:#f5ebd1;">This browser has JavaScript disabled or unsupported. Please enable JavaScript and reload the page to play and edit games.</p>
+      <div class="cb-tv-bg" role="alert">
+        <div class="cb-cover-stage">
+          <div class="cb-tv-screen">
+            <div class="cb-title">CARTRIDGE</div>
+            <div class="cb-noscript-heading">JavaScript Required</div>
+            <p class="cb-noscript-copy">Enable JavaScript and reload to play and edit games.</p>
+          </div>
         </div>
       </div>
     </noscript>
-    <div id="cartridge-boot" role="status" aria-live="polite">
-      <div class="cb-card">
-        <h1 class="cb-title">CARTRIDGE</h1>
-        <div id="cb-bar-track" class="cb-track" role="progressbar" aria-label="Loading CARTRIDGE" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          <div id="cb-bar-fill" class="cb-fill"></div>
-        </div>
-        <p id="cb-status" class="cb-status">Initializing...</p>
-        <div id="cb-error" class="cb-error" hidden>
-          <div id="cb-error-msg"></div>
-          <button id="cb-retry" type="button" class="cb-retry">Reload</button>
+    <div id="cartridge-boot" class="cb-tv-bg" role="status" aria-live="polite">
+      <div class="cb-cover-stage">
+        <div class="cb-tv-screen">
+          <h1 class="cb-title">CARTRIDGE</h1>
+          <div id="cb-bar-track" class="cb-track" role="progressbar" aria-label="Loading CARTRIDGE" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="cb-bar-fill" class="cb-fill"></div>
+          </div>
+          <p id="cb-status" class="cb-status">Initializing...</p>
+          <div id="cb-error" class="cb-error" hidden>
+            <div id="cb-error-msg"></div>
+            <button id="cb-retry" type="button" class="cb-retry">Reload</button>
+          </div>
         </div>
       </div>
     </div>
@@ -594,7 +634,9 @@ function singleFileDevPlugin(): Plugin {
         if ((url === '/' || url === '/index.html') && fs.existsSync(srcHtmlPath)) {
           try {
             const rawHtml = fs.readFileSync(srcHtmlPath, 'utf8');
-            const transformed = await server.transformIndexHtml(req.url || '/', injectVersionMeta(rawHtml));
+            const bgDataUrl = readMenuBackgroundDataUrl();
+            const withMeta = injectMenuBackgroundStyle(injectVersionMeta(rawHtml), bgDataUrl);
+            const transformed = await server.transformIndexHtml(req.url || '/', withMeta);
             res.statusCode = 200;
             res.setHeader('Content-Type', 'text/html');
             res.end(transformed);
@@ -691,7 +733,8 @@ function singleFileBuildPlugin(): Plugin {
           compressionOptions: { level: 9 },
         });
         const zipBase64 = zipBuf.toString('base64');
-        const html = injectVersionMeta(buildBootHtml(zipBase64));
+        const menuBgDataUrl = readMenuBackgroundDataUrl();
+        const html = injectVersionMeta(buildBootHtml(zipBase64, menuBgDataUrl));
 
         // Verify outer shell is strictly ASCII and free of HTML-sensitive sequences inside executable script tags
         for (let i = 0; i < html.length; i++) {
@@ -709,8 +752,9 @@ function singleFileBuildPlugin(): Plugin {
 
         fs.writeFileSync(path.resolve(rootDir, 'index.html'), html, 'utf8');
         const fmtMb = (n: number) => `${(n / (1024 * 1024)).toFixed(2)} MB`;
+        const fmtKb = (n: number) => `${(n / 1024).toFixed(1)} KB`;
         console.log(
-          `[single-file-zip] app.js=${fmtMb(Buffer.byteLength(appJs, 'utf8'))}, app.css=${fmtMb(Buffer.byteLength(cleanedCss, 'utf8'))}, project=${projectFiles.length} files, zip=${fmtMb(zipBuf.length)}, index.html=${fmtMb(Buffer.byteLength(html, 'utf8'))}`
+          `[single-file-zip] app.js=${fmtMb(Buffer.byteLength(appJs, 'utf8'))}, app.css=${fmtMb(Buffer.byteLength(cleanedCss, 'utf8'))}, menuBg=${fmtKb(Buffer.byteLength(menuBgDataUrl, 'utf8'))}, project=${projectFiles.length} files, zip=${fmtMb(zipBuf.length)}, index.html=${fmtMb(Buffer.byteLength(html, 'utf8'))}`
         );
       },
     },

@@ -21,10 +21,22 @@ const RAW_PROJECT_FILES = import.meta.glob<string>(
 const BINARY_ASSET_URLS = import.meta.glob<string>(
   [
     '/assets/*.{png,jpg,jpeg,webp,ico,svg}',
+    '!/assets/menu-background.jpg',
     '/games/*/*.{png,jpg,jpeg,webp,ico,svg}',
   ],
   { eager: true, import: 'default' }
 );
+
+const MENU_BACKGROUND_PATH = 'assets/menu-background.jpg';
+
+function getEmbeddedMenuBackgroundUrl(): string {
+  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return '';
+  const raw = getComputedStyle(document.documentElement)
+    .getPropertyValue('--cartridge-menu-bg')
+    .trim();
+  const match = /^url\(\s*['"]?(data:image\/[^'"\s)]+)['"]?\s*\)$/i.exec(raw);
+  return match ? match[1] : '';
+}
 
 export interface ScriptTreeFolderNode {
   kind: 'folder';
@@ -183,6 +195,9 @@ export class ProjectZipStore {
       if (clean) {
         this.binaryPaths.add(clean);
       }
+    }
+    if (getEmbeddedMenuBackgroundUrl()) {
+      this.binaryPaths.add(MENU_BACKGROUND_PATH);
     }
   }
 
@@ -350,6 +365,19 @@ export class ProjectZipStore {
         }
       } catch {
         // Ignore unreachable optional binary asset during offline preview
+      }
+    }
+
+    const menuBgUrl = getEmbeddedMenuBackgroundUrl();
+    if (menuBgUrl && !outZip.file(MENU_BACKGROUND_PATH)) {
+      try {
+        const response = await fetch(menuBgUrl);
+        if (response.ok) {
+          const buf = await response.arrayBuffer();
+          outZip.file(MENU_BACKGROUND_PATH, buf);
+        }
+      } catch {
+        // Ignore unreachable embedded backdrop
       }
     }
 

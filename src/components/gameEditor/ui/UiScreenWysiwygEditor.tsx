@@ -916,12 +916,7 @@ export const UiScreenWysiwygEditor: React.FC<UiScreenWysiwygEditorProps> = ({
               transformOrigin: 'top left',
               backgroundImage:
                 screen.category === 'menu' || screen.id === 'choose_hero'
-                  ? (() => {
-                      const bgUrl = getSpriteDataUrl('background');
-                      return bgUrl
-                        ? `radial-gradient(circle at center, rgba(12,9,16,0.45) 0%, rgba(12,9,16,0.78) 100%), url(${bgUrl})`
-                        : 'radial-gradient(circle at center, rgba(12,9,16,0.45) 0%, rgba(12,9,16,0.78) 100%)';
-                    })()
+                  ? 'radial-gradient(circle at center, rgba(12,9,16,0.45) 0%, rgba(12,9,16,0.78) 100%), var(--cartridge-menu-bg)'
                   : screen.category === 'gameplay' ||
                       screen.id === 'shop_drawer' ||
                       screen.id === 'buyback_banner'

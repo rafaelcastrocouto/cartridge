@@ -71,14 +71,104 @@
         document.head.append(link);
       })();
     </script>
+    <style>
+      .cb-tv-bg {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        overflow: hidden;
+        background: #14101a var(--cartridge-menu-bg) center / cover no-repeat;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+      .cb-cover-stage {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: max(100vw, calc(100dvh * 16 / 9));
+        height: max(100dvh, calc(100vw * 9 / 16));
+        pointer-events: none;
+      }
+      .cb-tv-screen {
+        position: absolute;
+        left: 50%;
+        top: 40.3%;
+        width: 37.2%;
+        height: 48.5%;
+        max-width: calc(100vw - 16px);
+        max-height: calc(100dvh - 64px);
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: clamp(10px, 1.8vw, 24px) clamp(12px, 1.8vw, 26px);
+        gap: clamp(8px, 1.8vh, 14px);
+        box-sizing: border-box;
+        border-radius: 18px;
+        overflow: hidden;
+        pointer-events: auto;
+      }
+      .cb-tv-screen::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-radius: 18px;
+        background: repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0) 0px,
+          rgba(255, 255, 255, 0) 2px,
+          rgba(0, 0, 0, 0.16) 3px,
+          rgba(0, 0, 0, 0.16) 4px
+        );
+        opacity: 0.5;
+      }
+      .cb-tv-screen > * {
+        position: relative;
+        z-index: 1;
+      }
+      .cb-title {
+        margin: 0;
+        font-size: clamp(20px, 3.1vw, 40px);
+        font-weight: 900;
+        letter-spacing: 0.1em;
+        color: #ff8282;
+        text-shadow:
+          -1px -1px 0 #ffd859,
+           1px -1px 0 #ffd859,
+          -1px  1px 0 #ffd859,
+           1px  1px 0 #ffd859,
+           0 4px 0 #7a1226;
+      }
+      .cb-noscript-heading {
+        font-size: clamp(12px, 1.4vw, 15px);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #ffd859;
+        text-shadow: 0 2px 0 #3a0612;
+      }
+      .cb-noscript-copy {
+        margin: 0;
+        max-width: 320px;
+        font-size: clamp(11px, 1.15vw, 13px);
+        line-height: 1.5;
+        color: #f5ebd1;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      }
+    </style>
   </head>
   <body>
     <noscript>
-      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#1a1218;color:#f5ebd1;font-family:monospace;text-align:center;box-sizing:border-box;">
-        <div style="max-width:440px;padding:28px 24px;background:#241926;border:3px solid #ffd859;box-shadow:0 6px 0 #6b0e20;">
-          <div style="font-size:24px;font-weight:bold;letter-spacing:0.12em;color:#ff6b7a;text-shadow:0 3px 0 #6b0e20;margin-bottom:14px;">CARTRIDGE</div>
-          <div style="font-size:15px;font-weight:bold;color:#ffd859;margin-bottom:10px;">JavaScript Required</div>
-          <p style="margin:0;font-size:13px;line-height:1.5;color:#f5ebd1;">This browser has JavaScript disabled or unsupported. Please enable JavaScript and reload the page to play and edit games.</p>
+      <div class="cb-tv-bg" role="alert">
+        <div class="cb-cover-stage">
+          <div class="cb-tv-screen">
+            <div class="cb-title">CARTRIDGE</div>
+            <div class="cb-noscript-heading">JavaScript Required</div>
+            <p class="cb-noscript-copy">Enable JavaScript and reload to play and edit games.</p>
+          </div>
         </div>
       </div>
     </noscript>

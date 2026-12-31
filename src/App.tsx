@@ -2601,15 +2601,20 @@ export default function App() {
     phase !== 'PAUSED' &&
     phase !== 'GAME_OVER' &&
     backdropParam !== '';
-  const menuBackdropUrl = showMenuBackdrop
-    ? typeof backdropParam === 'string' && backdropParam.trim().length > 0
-      ? backdropParam.trim() === 'assets/background.jpg' || backdropParam.trim() === 'background'
-        ? getSpriteDataUrl('background')
-        : /^https?:|^data:|^blob:|\//.test(backdropParam.trim())
-          ? backdropParam.trim()
-          : getSpriteDataUrl(backdropParam.trim()) || getSpriteDataUrl('background')
-      : getSpriteDataUrl('background')
-    : '';
+  const trimmedBackdropParam = typeof backdropParam === 'string' ? backdropParam.trim() : '';
+  const isDefaultMenuBackdrop =
+    showMenuBackdrop &&
+    (!trimmedBackdropParam ||
+      trimmedBackdropParam === 'assets/background.jpg' ||
+      trimmedBackdropParam === 'assets/menu-background.jpg' ||
+      trimmedBackdropParam === 'background');
+  const menuBackdropUrl =
+    showMenuBackdrop && !isDefaultMenuBackdrop
+      ? /^https?:|^data:|^blob:|\//.test(trimmedBackdropParam)
+        ? trimmedBackdropParam
+        : getSpriteDataUrl(trimmedBackdropParam)
+      : '';
+  const useEmbeddedMenuBackdrop = showMenuBackdrop && (isDefaultMenuBackdrop || !menuBackdropUrl);
 
   return (
     <div
@@ -2646,9 +2651,13 @@ export default function App() {
       {showMenuBackdrop && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-10 overflow-hidden bg-[#14101a]"
+          className={`pointer-events-none fixed inset-0 z-10 overflow-hidden bg-[#14101a] ${
+            useEmbeddedMenuBackdrop
+              ? 'bg-[image:var(--cartridge-menu-bg)] bg-cover bg-center bg-no-repeat'
+              : ''
+          }`}
         >
-          {menuBackdropUrl && (
+          {!useEmbeddedMenuBackdrop && menuBackdropUrl && (
             <img
               src={menuBackdropUrl}
               alt=""
