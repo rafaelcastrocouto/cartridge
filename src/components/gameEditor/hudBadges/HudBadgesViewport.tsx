@@ -8,6 +8,7 @@ import {
 import { getSpriteDataUrl } from '../../../app/sprites';
 import type { GameHudBadgesConfig, HudBadgeSourceField } from '../../../app/types';
 import type { HeroFilterOption, HudBadgeSelection } from './HudBadgesSidebarPanels';
+import { usePersistedScroll } from '../shared/usePersistedScroll';
 
 export interface HudBadgesViewportProps {
   config: GameHudBadgesConfig;
@@ -63,8 +64,11 @@ export const HudBadgesViewport: React.FC<HudBadgesViewportProps> = ({
   const resolveIcon = (key: string) =>
     key ? customSprites[key] || getSpriteDataUrl(key) : '';
 
+  const viewportScrollRef = usePersistedScroll<HTMLDivElement>('hud-badges::viewport');
+
   return (
     <div
+      ref={viewportScrollRef}
       className="h-full w-full overflow-y-auto bg-[#140e1a] p-4 text-[#f5ebd1]"
       data-gamepad-scope="hud-badges-viewport"
     >

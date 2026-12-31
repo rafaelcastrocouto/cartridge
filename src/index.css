@@ -182,25 +182,25 @@ svg image,
 }
 
 .hud-corner-top-left {
-  top: -8px;
-  left: -8px;
+  top: var(--hud-top-offset, -8px);
+  left: var(--hud-side-offset, -8px);
 }
 
 .hud-corner-top-right {
-  top: -8px;
-  right: -8px;
+  top: var(--hud-top-offset, -8px);
+  right: var(--hud-side-offset, -8px);
 }
 
 .hud-corner-bottom-left {
-  bottom: var(--hud-bottom-offset, -2px);
-  left: var(--hud-bottom-offset, -2px);
+  bottom: calc(var(--hud-bottom-offset, -2px) + var(--hud-bottom-extra-offset, 0px));
+  left: calc(var(--hud-bottom-offset, -2px) + var(--hud-bottom-extra-offset, 0px));
   transform: scale(var(--hud-bottom-scale, 1));
   transform-origin: bottom left;
 }
 
 .hud-corner-bottom-right {
-  bottom: var(--hud-bottom-offset, -2px);
-  right: var(--hud-bottom-offset, -2px);
+  bottom: calc(var(--hud-bottom-offset, -2px) + var(--hud-bottom-extra-offset, 0px));
+  right: calc(var(--hud-bottom-offset, -2px) + var(--hud-bottom-extra-offset, 0px));
   transform: scale(var(--hud-bottom-scale, 1));
   transform-origin: bottom right;
 }
@@ -418,13 +418,11 @@ svg image,
   line-height: 1.08;
   letter-spacing: 0.055em;
   user-select: none;
-}
-
-.start-menu-crt-title-shadow {
-  display: inline-block;
-  color: #6b0e20;
-  -webkit-text-stroke: clamp(3px, 0.36vw, 5px) #4a0816;
+  color: #ffd859;
+  -webkit-text-stroke: clamp(2.5px, 0.28vw, 4.5px) #ffd859;
+  paint-order: stroke fill;
   text-shadow:
+    0 1px 0 #e6a825,
     0 2px 0 #7a1226,
     0 4px 0 #660d1f,
     0 6px 0 #4f0817,
@@ -432,26 +430,17 @@ svg image,
     0 11px 16px rgba(0, 0, 0, 0.45);
 }
 
-.start-menu-crt-title-border {
+.start-menu-crt-title::after {
+  content: attr(data-text);
   position: absolute;
   inset: 0;
-  display: inline-block;
-  color: #ffd859;
-  -webkit-text-stroke: clamp(2.5px, 0.28vw, 4.5px) #ffd859;
-  paint-order: stroke fill;
-  text-shadow:
-    0 1px 0 #e6a825,
-    0 0 8px rgba(255, 214, 92, 0.35);
-}
-
-.start-menu-crt-title-fill {
-  position: absolute;
-  inset: 0;
-  display: inline-block;
+  pointer-events: none;
   background-image: linear-gradient(180deg, #ffdac2 0%, #ff8282 42%, #e03457 76%, #b81f42 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
 }
 
 .start-menu-crt-sparkle {

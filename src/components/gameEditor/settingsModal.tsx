@@ -95,7 +95,7 @@ const EXCLUDED_ROOT_KEYS = new Set<string>([
   'atlasImageDataUrl',
   'customSprites',
   'colorPalette',
-  // Animation, scripts, UI, and actions modes
+  // Animation, scripts, UI, and rules modes
   'frameAnimations',
   'scriptsZip',
   'scripts',
@@ -165,7 +165,7 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
     baseData.pathfinding.enforceLaneBoundary === true
   );
   const [laneBoundaryDistance, setLaneBoundaryDistance] = useState(
-    baseData.pathfinding.laneBoundaryDistance
+    baseData.pathfinding.laneBoundaryDistance ?? 0
   );
   const [heroClearance, setHeroClearance] = useState(baseData.pathfinding.heroClearance);
   const [settings, setSettings] = useState<GameSettings>(() => getGameSettings(baseData));
@@ -188,8 +188,8 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
   const previewWorldW = previewX * previewCell;
   const previewWorldH = previewY * previewCell;
   const previewMinDim = Math.min(previewWorldW, previewWorldH);
-  const maxLaneHalfWidth = Math.max(20, Math.min(800, Math.floor(previewMinDim / 2)));
-  const maxLaneBoundary = Math.max(80, Math.ceil(Math.hypot(previewWorldW, previewWorldH)));
+  const maxLaneHalfWidth = Math.max(20, Math.floor(previewMinDim / 2));
+  const maxLaneBoundary = Math.max(0, Math.ceil(Math.hypot(previewWorldW, previewWorldH)));
   const maxHeroClearance = Math.max(8, Math.min(64, Math.floor(previewCell * 0.5)));
 
   const allCandidateSprites = sprites ?? (SPRITE_COLLECTION.sprites as SpriteSheetEntry[]);
@@ -344,8 +344,8 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
     const worldW = safeX * safeCell;
     const worldH = safeY * safeCell;
     const minWorldDim = Math.min(worldW, worldH);
-    const maxWorldLaneHalf = Math.max(20, Math.min(800, Math.floor(minWorldDim / 2)));
-    const maxWorldLaneBoundary = Math.max(80, Math.ceil(Math.hypot(worldW, worldH)));
+    const maxWorldLaneHalf = Math.max(20, Math.floor(minWorldDim / 2));
+    const maxWorldLaneBoundary = Math.max(0, Math.ceil(Math.hypot(worldW, worldH)));
     const maxWorldHeroClearance = Math.max(8, Math.min(64, Math.floor(safeCell * 0.5)));
 
     const next = cloneGameData(baseData);
@@ -426,8 +426,11 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
     next.pathfinding = {
       cellSize: safeCell,
       laneBoundaryDistance: Math.max(
-        80,
-        Math.min(maxWorldLaneBoundary, Math.round(laneBoundaryDistance) || Math.min(780, maxWorldLaneBoundary))
+        0,
+        Math.min(
+          maxWorldLaneBoundary,
+          Number.isFinite(laneBoundaryDistance) ? Math.round(laneBoundaryDistance) : 0
+        )
       ),
       heroClearance: Math.max(
         8,
@@ -723,7 +726,7 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
                       max: maxLaneHalfWidth,
                     })}
                     {numInput('Lane Boundary Dist', laneBoundaryDistance, setLaneBoundaryDistance, {
-                      min: 80,
+                      min: 0,
                       max: maxLaneBoundary,
                     })}
                     {numInput('Hero Clearance', heroClearance, setHeroClearance, {
@@ -983,7 +986,7 @@ export const GameSettingsModal: React.FC<SettingsModalProps> = ({
                     </span>
                   </div>
                   <p className="text-[8px] text-[#b7ab9a] m-0">
-                    Edit root-level map properties not covered by dedicated modes (tiles, paths, objects, audio, sprites, scripts, UI, actions). Tower, shop range, and hero settings live on their buildings and hero units.
+                    Edit root-level map properties not covered by dedicated modes (tiles, paths, objects, audio, sprites, scripts, UI, rules). Tower, shop range, and hero settings live on their buildings and hero units.
                   </p>
                   {rootError && (
                     <div className="rounded border border-[#b91c1c] bg-[#3f1111]/70 px-2.5 py-1.5 text-[9px] text-[#fecaca]">

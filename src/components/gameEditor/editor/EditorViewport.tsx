@@ -32,6 +32,7 @@ import { FrameTimelineViewport } from '../frame';
 import { HudBadgesViewport, type HeroFilterOption, type HudBadgeSelection } from '../hudBadges';
 import { ThemeViewport, type ThemeSubTab } from '../theme';
 import type { GameThemeConfig, ThemePresetId } from '../../../app/gameTheme';
+import { usePersistedScroll } from '../shared/usePersistedScroll';
 import type { GameHudBadgesConfig, HudBadgeSourceField } from '../../../app/types';
 import {
   MidiInputDeviceInfo,
@@ -755,9 +756,13 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                                 ? `Click or drag to place ${activeBrush.label}`
                                 : `Click map to place ${activeBrush.label}`;
 
+  const toolAsideScrollRef = usePersistedScroll<HTMLElement>(`tools::${editorMode}`);
+
   return (
     <>
       <aside
+        key={`tools::${editorMode}`}
+        ref={toolAsideScrollRef}
         aria-label="Map editor tools"
         className="rpg-panel w-full p-1.5 flex flex-col items-center gap-1.5 min-h-[300px] sm:min-h-[380px] lg:min-h-0 lg:h-full overflow-y-auto overflow-x-hidden"
       >

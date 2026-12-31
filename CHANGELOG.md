@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-31
+
+### Changed
+- Simplified the Start Menu CRT title to a single `<h1>` element using pure CSS borders, dark-red 3D shadow, and gradient fill (`::after`).
+- Synced the Theme Studio CSS editor bi-directionally with the currently selected element's live CSS rules and Styles tab inputs (with global custom CSS in a collapsible section).
+
+### Fixed
+- Restored the full Sunny Lands (`life-sim`) sprite collection losslessly from the original sheet and spliced only the 4 blinking `avatar_*_1` frames (0 diff outside those 4 rectangles).
+- Fixed Sunny Lands building click hit-testing across screen sizes by passing exact unscaled viewport dimensions to `renderScriptScreen`, adding float tolerance in `getLayout`, and picking the closest building center when hitboxes overlap.
+- Fixed editor scroll positions resetting on mode switches by removing unmount/clamp overwrites in `usePersistedScroll`, `CodeMirrorPanel`, and `CssCodeEditor`, keying sidebar and tool rail containers by mode, and persisting scroll positions across Theme, HUD Icons, and Script panels.
+
 ## [0.2.1] - 2026-12-31
 
 ### Changed

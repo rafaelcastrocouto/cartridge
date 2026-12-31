@@ -22,6 +22,7 @@ import {
   type ThemePresetId,
 } from '../../../app/gameTheme';
 import { getSpriteDataUrl } from '../../../app/sprites';
+import { usePersistedScroll } from '../shared/usePersistedScroll';
 
 export interface ThemeViewportProps {
   config: GameThemeConfig;
@@ -48,6 +49,7 @@ export const ThemeViewport: React.FC<ThemeViewportProps> = ({
   const [sampleChecked, setSampleChecked] = useState(true);
   const [sampleSlider, setSampleSlider] = useState(72);
   const [sampleInput, setSampleInput] = useState('Player One');
+  const previewScrollRef = usePersistedScroll<HTMLDivElement>('theme::viewport');
 
   const compiledCss = useMemo(
     () => compileScopedThemeCss(config, 'data-theme-preview-scope'),
@@ -200,6 +202,7 @@ export const ThemeViewport: React.FC<ThemeViewportProps> = ({
 
       {/* Live Preview Stage */}
       <div
+        ref={previewScrollRef}
         className="relative flex-1 overflow-y-auto p-4 md:p-6"
         style={backdropStyle}
       >

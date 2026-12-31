@@ -13,12 +13,15 @@ import {
   THEME_PRESETS,
   resolveThemeToken,
   type GameThemeConfig,
+  type GameThemeDeclarationOverride,
   type GameThemeFontRoleConfig,
   type PixelFontId,
+  type ThemeElementTarget,
   type ThemeFontRole,
   type ThemePresetId,
 } from '../../../app/gameTheme';
 import { CompoundCssEditor, getCompoundPropKind } from './CompoundCssEditor';
+import { restoreElementScroll, setSavedScroll } from '../shared/usePersistedScroll';
 
 export type ThemeSubTab = 'studio' | 'badges';
 export type ThemeInspectorTab = 'styles' | 'css';
@@ -49,15 +52,95 @@ function parseNumericLength(raw: string, fallback: number): number {
   return m ? Number(m[0]) : fallback;
 }
 
+const CSS_PROP_RE = /^(--[a-zA-Z0-9-_]+|[a-zA-Z][a-zA-Z0-9-]*)$/;
+
+function formatElementCssBlock(config: GameThemeConfig, target: ThemeElementTarget): string {
+  const selector = target.selector || ':scope';
+  const overrides = config.elementRules[target.id] ?? {};
+  const seen = new Set<string>();
+  const lines: string[] = [];
+
+  for (const spec of target.suggestedProps) {
+    seen.add(spec.prop);
+    const ov = overrides[spec.prop];
+    if (ov) {
+      lines.push(ov.enabled ? `  ${spec.prop}: ${ov.value};` : `  /* ${spec.prop}: ${ov.value}; */`);
+    } else if (spec.tokenKey) {
+      const baseValue = resolveThemeToken(config, spec.tokenKey);
+      if (baseValue) {
+        lines.push(`  ${spec.prop}: ${baseValue};`);
+      }
+    }
+  }
+
+  for (const [prop, ov] of Object.entries(overrides)) {
+    if (seen.has(prop)) continue;
+    lines.push(ov.enabled ? `  ${prop}: ${ov.value};` : `  /* ${prop}: ${ov.value}; */`);
+  }
+
+  return `${selector} {\n${lines.join('\n')}\n}`;
+}
+
+function parseElementCssDeclarations(
+  rawCss: string
+): Record<string, GameThemeDeclarationOverride> {
+  const openIdx = rawCss.indexOf('{');
+  const closeIdx = rawCss.lastIndexOf('}');
+  const body =
+    openIdx >= 0 && closeIdx > openIdx
+      ? rawCss.slice(openIdx + 1, closeIdx)
+      : rawCss;
+
+  const result: Record<string, GameThemeDeclarationOverride> = {};
+
+  // Walk body extracting commented declarations `/* prop: val; */` as disabled
+  // and live declarations `prop: val;` as enabled.
+  const tokenRe = /\/\*([\s\S]*?)\*\/|([^;]+)/g;
+  let match: RegExpExecArray | null;
+  while ((match = tokenRe.exec(body)) !== null) {
+    const isComment = match[1] !== undefined;
+    const chunk = (isComment ? match[1] : match[2]).trim();
+    if (!chunk) continue;
+
+    if (isComment) {
+      const cleaned = chunk.replace(/;+\s*$/, '').trim();
+      const colonIdx = cleaned.indexOf(':');
+      if (colonIdx <= 0) continue;
+      const prop = cleaned.slice(0, colonIdx).trim().toLowerCase();
+      const value = cleaned.slice(colonIdx + 1).trim();
+      if (CSS_PROP_RE.test(prop) && value) {
+        result[prop] = { value, enabled: false };
+      }
+      continue;
+    }
+
+    const colonIdx = chunk.indexOf(':');
+    if (colonIdx <= 0) continue;
+    const prop = chunk.slice(0, colonIdx).trim().toLowerCase();
+    const value = chunk.slice(colonIdx + 1).trim();
+    if (CSS_PROP_RE.test(prop) && value) {
+      result[prop] = { value, enabled: true };
+    }
+  }
+
+  return result;
+}
+
 const CssCodeEditor: React.FC<{
   value: string;
+  scrollKey: string;
+  height?: string;
   onChange: (next: string) => void;
-}> = ({ value, onChange }) => {
+}> = ({ value, scrollKey, height = '240px', onChange }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const syncingRef = useRef(false);
+  const restoringRef = useRef(false);
+  const cancelRestoreRef = useRef<(() => void) | null>(null);
+  const scrollKeyRef = useRef(scrollKey);
+  scrollKeyRef.current = scrollKey;
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -73,7 +156,7 @@ const CssCodeEditor: React.FC<{
           }
         }),
         EditorView.theme({
-          '&': { fontSize: '11px', height: '240px', backgroundColor: '#140e1a' },
+          '&': { fontSize: '11px', height, backgroundColor: '#140e1a' },
           '.cm-scroller': { overflow: 'auto', fontFamily: 'ui-monospace, monospace' },
           '.cm-content': { padding: '6px 0' },
         }),
@@ -81,7 +164,27 @@ const CssCodeEditor: React.FC<{
     });
     const view = new EditorView({ state, parent: containerRef.current });
     viewRef.current = view;
+
+    const scroller = view.scrollDOM;
+    const handleScroll = () => {
+      if (restoringRef.current || !scroller.isConnected) return;
+      setSavedScroll(`theme-css::${scrollKeyRef.current}`, scroller.scrollTop, scroller.scrollLeft);
+    };
+    scroller.addEventListener('scroll', handleScroll, { passive: true });
+
+    cancelRestoreRef.current?.();
+    cancelRestoreRef.current = restoreElementScroll(
+      scroller,
+      `theme-css::${scrollKeyRef.current}`,
+      (flag) => {
+        restoringRef.current = flag;
+      }
+    );
+
     return () => {
+      cancelRestoreRef.current?.();
+      cancelRestoreRef.current = null;
+      scroller.removeEventListener('scroll', handleScroll);
       view.destroy();
       viewRef.current = null;
     };
@@ -91,13 +194,40 @@ const CssCodeEditor: React.FC<{
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
+    cancelRestoreRef.current?.();
+    cancelRestoreRef.current = restoreElementScroll(
+      view.scrollDOM,
+      `theme-css::${scrollKey}`,
+      (flag) => {
+        restoringRef.current = flag;
+      }
+    );
+    return () => {
+      cancelRestoreRef.current?.();
+      cancelRestoreRef.current = null;
+    };
+  }, [scrollKey]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
     const current = view.state.doc.toString();
     if (current !== value) {
+      const prevTop = view.scrollDOM.scrollTop;
+      const prevLeft = view.scrollDOM.scrollLeft;
+      const prevHead = Math.min(view.state.selection.main.head, value.length);
       syncingRef.current = true;
       view.dispatch({
         changes: { from: 0, to: current.length, insert: value },
+        selection: { anchor: prevHead },
       });
       syncingRef.current = false;
+      requestAnimationFrame(() => {
+        if (viewRef.current) {
+          viewRef.current.scrollDOM.scrollTop = prevTop;
+          viewRef.current.scrollDOM.scrollLeft = prevLeft;
+        }
+      });
     }
   }, [value]);
 
@@ -156,6 +286,10 @@ export interface ThemeInspectorPanelProps {
   onSelectElement: (elementId: string) => void;
   onChangeInspectorTab: (tab: ThemeInspectorTab) => void;
   onSetElementProp: (elementId: string, prop: string, value: string, enabled?: boolean) => void;
+  onReplaceElementRules?: (
+    elementId: string,
+    rules: Record<string, GameThemeDeclarationOverride>
+  ) => void;
   onToggleElementProp: (elementId: string, prop: string) => void;
   onRemoveElementProp: (elementId: string, prop: string) => void;
   onResetElement: (elementId: string) => void;
@@ -169,6 +303,7 @@ export const ThemeInspectorPanel: React.FC<ThemeInspectorPanelProps> = ({
   onSelectElement,
   onChangeInspectorTab,
   onSetElementProp,
+  onReplaceElementRules,
   onToggleElementProp,
   onRemoveElementProp,
   onResetElement,
@@ -176,12 +311,70 @@ export const ThemeInspectorPanel: React.FC<ThemeInspectorPanelProps> = ({
 }) => {
   const [newPropName, setNewPropName] = useState('');
   const [newPropVal, setNewPropVal] = useState('');
+  const [showGlobalCss, setShowGlobalCss] = useState(false);
 
   const target = THEME_ELEMENT_BY_ID[selectedElementId] ?? THEME_ELEMENT_TARGETS[0];
   const elementOverrides = config.elementRules[target.id] ?? {};
   const overrideKeys = Object.keys(elementOverrides);
   const suggestedSet = new Set(target.suggestedProps.map((s) => s.prop));
   const extraCustomKeys = overrideKeys.filter((k) => !suggestedSet.has(k));
+
+  const generatedElementCss = formatElementCssBlock(config, target);
+  const [elementCssDraft, setElementCssDraft] = useState(generatedElementCss);
+  const editingCssLocallyRef = useRef(false);
+  const lastTargetIdRef = useRef(target.id);
+
+  // Sync draft automatically whenever selected element, preset, fonts, or Styles tab values change
+  useEffect(() => {
+    if (lastTargetIdRef.current !== target.id) {
+      lastTargetIdRef.current = target.id;
+      editingCssLocallyRef.current = false;
+      setElementCssDraft(generatedElementCss);
+      return;
+    }
+    if (editingCssLocallyRef.current) {
+      editingCssLocallyRef.current = false;
+      return;
+    }
+    setElementCssDraft(generatedElementCss);
+  }, [target.id, generatedElementCss]);
+
+  const handleElementCssChange = (nextText: string) => {
+    setElementCssDraft(nextText);
+    const parsed = parseElementCssDeclarations(nextText);
+    const baseByProp = new Map<string, string>();
+    for (const spec of target.suggestedProps) {
+      if (spec.tokenKey) {
+        baseByProp.set(spec.prop, resolveThemeToken(config, spec.tokenKey));
+      }
+    }
+
+    const nextRules: Record<string, GameThemeDeclarationOverride> = {};
+    for (const [prop, decl] of Object.entries(parsed)) {
+      const baseVal = baseByProp.get(prop);
+      const hadOverride = Boolean(elementOverrides[prop]);
+      if (!decl.enabled || hadOverride || baseVal === undefined || decl.value !== baseVal) {
+        nextRules[prop] = decl;
+      }
+    }
+
+    editingCssLocallyRef.current = true;
+    if (onReplaceElementRules) {
+      onReplaceElementRules(target.id, nextRules);
+    } else {
+      for (const [prop, decl] of Object.entries(nextRules)) {
+        const cur = elementOverrides[prop];
+        if (!cur || cur.value !== decl.value || cur.enabled !== decl.enabled) {
+          onSetElementProp(target.id, prop, decl.value, decl.enabled);
+        }
+      }
+      for (const oldProp of Object.keys(elementOverrides)) {
+        if (!nextRules[oldProp]) {
+          onRemoveElementProp(target.id, oldProp);
+        }
+      }
+    }
+  };
 
   const handleAddCustomProp = (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,6 +390,7 @@ export const ThemeInspectorPanel: React.FC<ThemeInspectorPanelProps> = ({
     const sel = target.selector || ':scope';
     const snippet = `\n${sel} {\n  \n}\n`;
     onSetCustomCss((config.customCss ? `${config.customCss.trimEnd()}\n` : '') + snippet.trimStart());
+    setShowGlobalCss(true);
   };
 
   return (
@@ -487,18 +681,54 @@ export const ThemeInspectorPanel: React.FC<ThemeInspectorPanelProps> = ({
       ) : (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[9px] text-[#a89882]">
-              Scoped to active game UI only
+            <span className="truncate font-mono text-[9px] text-[#fae39c]">
+              {target.selector || ':scope'}
             </span>
             <button
               type="button"
-              onClick={handleInsertSelectorSnippet}
-              className="rpg-btn px-2 py-0.5 text-[8px] whitespace-nowrap"
+              onClick={() => setElementCssDraft(generatedElementCss)}
+              title="Reformat CSS from current Styles"
+              className="rpg-btn px-1.5 py-0.5 text-[8px] whitespace-nowrap"
             >
-              + {target.selector || 'Root'}
+              Sync
             </button>
           </div>
-          <CssCodeEditor value={config.customCss} onChange={onSetCustomCss} />
+          <CssCodeEditor
+            value={elementCssDraft}
+            scrollKey={`el-${target.id}`}
+            onChange={handleElementCssChange}
+          />
+          <p className="m-0 text-[8px] leading-snug text-[#a89882]">
+            Live-synced with Styles inputs. Edit or comment out declarations above to update the theme immediately.
+          </p>
+
+          <div className="border-t border-[#4d3c2b]/60 pt-2 flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                aria-expanded={showGlobalCss}
+                onClick={() => setShowGlobalCss((v) => !v)}
+                className="text-[9px] text-[#c5b593] hover:text-[#ffe9b3] text-left"
+              >
+                {showGlobalCss ? '▾' : '▸'} Global Custom CSS{config.customCss.trim() ? ' •' : ''}
+              </button>
+              <button
+                type="button"
+                onClick={handleInsertSelectorSnippet}
+                className="rpg-btn px-2 py-0.5 text-[8px] whitespace-nowrap"
+              >
+                + {target.selector || 'Root'}
+              </button>
+            </div>
+            {showGlobalCss && (
+              <CssCodeEditor
+                value={config.customCss}
+                scrollKey="global-custom"
+                height="160px"
+                onChange={onSetCustomCss}
+              />
+            )}
+          </div>
         </div>
       )}
     </div>

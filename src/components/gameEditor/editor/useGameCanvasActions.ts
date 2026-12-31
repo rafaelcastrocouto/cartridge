@@ -512,7 +512,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
     setGameActions(defaults);
     setSelectedRuleId(defaults[0]?.id ?? null);
     setPickTarget(null);
-    setStatusMessage('Restored default MOBA map action rules.');
+    setStatusMessage('Restored default MOBA map rules.');
   };
 
   const handleUndo = () => {
@@ -1613,7 +1613,7 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
       setSelectedRuleId((cur) =>
         cur && gameActions.some((r) => r.id === cur) ? cur : gameActions[0]?.id ?? null
       );
-      setStatusMessage('Action mode selected. Edit triggers, conditions, and actions in the panel.');
+      setStatusMessage('Rules mode selected. Edit triggers, conditions, and actions in the panel.');
       return;
     }
     if (mode === 'sample') {
@@ -3400,10 +3400,10 @@ export function useGameCanvasActions(params: UseMapCanvasActionsParams) {
         applyActionPick(x, y);
       } else if (isTouch && onStartTouchPan) {
         onStartTouchPan(e.clientX, e.clientY, e.pointerId, undefined, () => {
-          setStatusMessage('Action mode: edit rules on the right, or click a Pick button first.');
+          setStatusMessage('Rules mode: edit rules on the right, or click a Pick button first.');
         });
       } else {
-        setStatusMessage('Action mode: edit rules on the right, or click a Pick button first.');
+        setStatusMessage('Rules mode: edit rules on the right, or click a Pick button first.');
       }
       return;
     }

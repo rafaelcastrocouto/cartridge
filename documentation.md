@@ -46,7 +46,7 @@ Map-level rules configurable in JSON or via `MapSettingsModal` (`general` | `gam
 - **Camera & Physics:** `cameraMode` (`moba` | `follow` | `side_scroller`), `allowMouseMove`, `allowWasdMove`, `physicsEnabled`, `gravityEnabled`, `gravityStrength`, `jumpImpulse`, `gameSpeedMultiplier`, `editGame`.
 - **Economy & Rules:** `initialMatchTime`, `initialWaveTimer`, `initialHeroGold`, `passiveGoldAmount`, `passiveGoldInterval`, `recallDuration`, `goldMineCaptureTime`, `goldMineCooldown`, `goldMineBonusGold`, `goldMineBonusXp`.
 
-## 4. Action Mode System (`GameData.actions`)
+## 4. Rules Mode System (`GameData.actions`)
 
 Maps execute declarative event-driven logic via `ActionRule[]`:
 1. Events call `engine.dispatchActionTrigger(triggerType, ctx)` with `ActionTriggerContext` (`{ unit?, killer?, team?, dt?, pathId? }`).

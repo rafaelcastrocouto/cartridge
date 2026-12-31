@@ -207,16 +207,8 @@ export const StartMenu: React.FC<StartMenuProps> = ({
               {useCustomTitleRender ? (
                 <h1 className={titleEl.className}>{titleEl.text}</h1>
               ) : (
-                <h1 className="start-menu-crt-title" aria-label="CARTRIDGE">
-                  <span className="start-menu-crt-title-shadow" aria-hidden="true">
-                    CARTRIDGE
-                  </span>
-                  <span className="start-menu-crt-title-border" aria-hidden="true">
-                    CARTRIDGE
-                  </span>
-                  <span className="start-menu-crt-title-fill" aria-hidden="true">
-                    CARTRIDGE
-                  </span>
+                <h1 className="start-menu-crt-title" data-text="CARTRIDGE">
+                  CARTRIDGE
                 </h1>
               )}
             </div>

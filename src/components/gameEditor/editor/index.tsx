@@ -82,11 +82,13 @@ import {
   PIXEL_FONT_BY_ID,
   THEME_PRESETS,
   type GameThemeConfig,
+  type GameThemeDeclarationOverride,
   type GameThemeFontRoleConfig,
   type ThemeFontRole,
   type ThemePresetId,
 } from '../../../app/gameTheme';
 import type { ThemeInspectorTab, ThemeSubTab } from '../theme';
+import { usePersistedScroll } from '../shared/usePersistedScroll';
 import { cloneControlBindings } from '../../../app/keybindings';
 import {
   cloneGameActionRules,
@@ -2776,6 +2778,23 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       },
     }));
   };
+
+  const handleReplaceThemeElementRules = (
+    elementId: string,
+    rules: Record<string, GameThemeDeclarationOverride>
+  ) => {
+    commitThemeChange((cfg) => {
+      const nextRules = { ...cfg.elementRules };
+      if (Object.keys(rules).length === 0) {
+        delete nextRules[elementId];
+      } else {
+        nextRules[elementId] = rules;
+      }
+      return { ...cfg, elementRules: nextRules };
+    });
+  };
+
+  const editorGridScrollRef = usePersistedScroll<HTMLDivElement>('editor::grid');
 
   const handleToggleThemeElementProp = (elementId: string, prop: string) => {
     commitThemeChange((cfg) => {
@@ -5812,7 +5831,10 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
           onBack={onBack}
         />
 
-        <div className="flex-1 min-h-0 grid grid-cols-[48px_minmax(0,1fr)] lg:grid-cols-[48px_minmax(0,1fr)_312px] gap-2 overflow-y-auto lg:overflow-hidden content-start lg:content-stretch pr-0.5 lg:pr-0">
+        <div
+          ref={editorGridScrollRef}
+          className="flex-1 min-h-0 grid grid-cols-[48px_minmax(0,1fr)] lg:grid-cols-[48px_minmax(0,1fr)_312px] gap-2 overflow-y-auto lg:overflow-hidden content-start lg:content-stretch pr-0.5 lg:pr-0"
+        >
           <EditorViewport
             editGame={editGame}
             toolItems={toolItems}
@@ -6654,6 +6676,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             onToggleThemeSyncRoles={handleToggleThemeSyncRoles}
             onUpdateThemeFontRole={handleUpdateThemeFontRole}
             onSetThemeElementProp={handleSetThemeElementProp}
+            onReplaceThemeElementRules={handleReplaceThemeElementRules}
             onToggleThemeElementProp={handleToggleThemeElementProp}
             onRemoveThemeElementProp={handleRemoveThemeElementProp}
             onResetThemeElement={handleResetThemeElement}
@@ -6821,7 +6844,7 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
                       activeFrameAnimation?.name?.toUpperCase() ?? 'NONE'
                     } · ${(activeFrameAnimation?.duration ?? 0).toFixed(2)}S`
                 : editorMode === 'actions'
-                  ? `ACTIONS · RULES: ${gameActions.length} (${
+                  ? `RULES · COUNT: ${gameActions.length} (${
                       gameActions.filter((r) => r.enabled).length
                     } ACTIVE)`
                   : editorMode === 'sample'

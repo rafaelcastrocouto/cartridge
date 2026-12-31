@@ -1,6 +1,7 @@
 import React from 'react';
 import { Code2, RotateCcw, X } from 'lucide-react';
 import { SCRIPTS_FOLDER_PREFIX, ProjectZipStore } from './projectZipStore';
+import { usePersistedScroll } from '../shared/usePersistedScroll';
 
 interface ScriptOpenTabsPanelProps {
   store: ProjectZipStore;
@@ -31,6 +32,8 @@ export const ScriptOpenTabsPanel: React.FC<ScriptOpenTabsPanelProps> = ({
     ? store.getEditablePaths().length
     : store.getEditablePaths().filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX)).length;
   const totalAssets = store.getBinaryAssetPaths().length;
+  const openTabsScrollRef = usePersistedScroll<HTMLDivElement>('script::open-tabs');
+  const modifiedScrollRef = usePersistedScroll<HTMLDivElement>('script::modified');
 
   return (
     <div className="flex flex-col gap-3">
@@ -39,7 +42,10 @@ export const ScriptOpenTabsPanel: React.FC<ScriptOpenTabsPanelProps> = ({
           <span className="text-[10px] text-[#ffe9b3] tracking-wider">OPEN TABS</span>
           <span className="font-rpg-num text-[8px] text-[#c7baaa]">{openTabs.length} open</span>
         </div>
-        <div className="rpg-well p-1.5 flex flex-col gap-1 max-h-40 overflow-y-auto">
+        <div
+          ref={openTabsScrollRef}
+          className="rpg-well p-1.5 flex flex-col gap-1 max-h-40 overflow-y-auto"
+        >
           {openTabs.length === 0 ? (
             <div className="p-2 text-[9px] text-[#c7baaa] text-center">No tabs open.</div>
           ) : (
@@ -85,7 +91,10 @@ export const ScriptOpenTabsPanel: React.FC<ScriptOpenTabsPanelProps> = ({
           <span className="text-[10px] text-[#ffe9b3] tracking-wider">MODIFIED FILES</span>
           <span className="font-rpg-num text-[8px] text-[#fbbf24]">{modifiedPaths.length}</span>
         </div>
-        <div className="rpg-well p-1.5 flex flex-col gap-1 max-h-36 overflow-y-auto">
+        <div
+          ref={modifiedScrollRef}
+          className="rpg-well p-1.5 flex flex-col gap-1 max-h-36 overflow-y-auto"
+        >
           {modifiedPaths.length === 0 ? (
             <div className="p-1.5 text-[8px] text-[#9b8b78] leading-relaxed">
               {editGame

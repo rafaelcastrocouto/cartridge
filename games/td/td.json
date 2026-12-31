@@ -397,7 +397,7 @@
   ],
   "pathfinding": {
     "cellSize": 40,
-    "laneBoundaryDistance": 2400,
+    "laneBoundaryDistance": 1866,
     "heroClearance": 16,
     "enforceLaneBoundary": false
   },

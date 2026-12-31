@@ -1649,8 +1649,15 @@ export default function App() {
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = document.documentElement.clientWidth || window.innerWidth;
-      const h = window.visualViewport?.height ?? window.innerHeight;
+      const containerRect = canvas.parentElement?.getBoundingClientRect();
+      const w = Math.max(
+        1,
+        Math.round(containerRect?.width || document.documentElement.clientWidth || window.innerWidth)
+      );
+      const h = Math.max(
+        1,
+        Math.round(containerRect?.height || window.visualViewport?.height || window.innerHeight)
+      );
       viewSizeRef.current = { w, h };
       document.documentElement.style.setProperty(
         '--hud-scale',
@@ -1660,8 +1667,8 @@ export default function App() {
         '--ui-scale',
         String(Math.max(1, Math.min(1.2, w / 1000, h / 700)))
       );
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2048,9 +2055,9 @@ export default function App() {
         );
       } else if (scriptCapturedPointerRef.current) {
         const rect = canvasRef.current?.getBoundingClientRect();
-        const sx = rect ? e.clientX - rect.left : e.clientX;
-        const sy = rect ? e.clientY - rect.top : e.clientY;
         const { w, h } = viewSizeRef.current;
+        const sx = rect ? (e.clientX - rect.left) * (w / Math.max(1, rect.width)) : e.clientX;
+        const sy = rect ? (e.clientY - rect.top) * (h / Math.max(1, rect.height)) : e.clientY;
         const target = screenToWorld(sx, sy, engine.camX, engine.camY, w, h);
         engine.handleScriptPointerMove(
           target.x,
@@ -2076,9 +2083,9 @@ export default function App() {
       const engine = engineRef.current;
       if (engine && engine.phase === 'PLAYING' && (scriptCapturedPointerRef.current || !engine.getPlayer())) {
         const rect = canvasRef.current?.getBoundingClientRect();
-        const sx = rect ? e.clientX - rect.left : e.clientX;
-        const sy = rect ? e.clientY - rect.top : e.clientY;
         const { w, h } = viewSizeRef.current;
+        const sx = rect ? (e.clientX - rect.left) * (w / Math.max(1, rect.width)) : e.clientX;
+        const sy = rect ? (e.clientY - rect.top) * (h / Math.max(1, rect.height)) : e.clientY;
         const target = screenToWorld(sx, sy, engine.camX, engine.camY, w, h);
         engine.handleScriptPointerUp(
           target.x,
@@ -2146,8 +2153,9 @@ export default function App() {
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (performance.now() - lastTouchTimeRef.current < 700) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const sx = e.clientX - rect.left;
-    const sy = e.clientY - rect.top;
+    const { w, h } = viewSizeRef.current;
+    const sx = (e.clientX - rect.left) * (w / Math.max(1, rect.width));
+    const sy = (e.clientY - rect.top) * (h / Math.max(1, rect.height));
     mousePosRef.current = { x: sx, y: sy };
     if (
       mouseHoldRef.current.button !== null &&
@@ -2161,7 +2169,6 @@ export default function App() {
     engine.pointerScreenY = sy;
     engine.pointerActive = true;
     if (engine.phase !== 'PLAYING' || optionsOpen) return;
-    const { w, h } = viewSizeRef.current;
     const ptrWorld = screenToWorld(sx, sy, engine.camX, engine.camY, w, h);
     engine.handleScriptPointerMove(
       ptrWorld.x,
@@ -2179,8 +2186,8 @@ export default function App() {
       return;
     }
     const mapScale = getGameScale(w, h);
-    const normX = ((e.clientX / Math.max(1, w)) - 0.5) * 2;
-    const normY = ((e.clientY / Math.max(1, h)) - 0.5) * 2;
+    const normX = ((sx / Math.max(1, w)) - 0.5) * 2;
+    const normY = ((sy / Math.max(1, h)) - 0.5) * 2;
     const scale = engine.cameraPanAmount;
     engine.camLookOffsetX = (normX * Math.min(w * 0.4, Math.min(130, w * 0.16) * scale)) / mapScale;
     engine.camLookOffsetY = (normY * Math.min(h * 0.38, Math.min(90, h * 0.16) * scale)) / mapScale;
@@ -2207,9 +2214,9 @@ export default function App() {
       return;
     }
     const rect = e.currentTarget.getBoundingClientRect();
-    const sx = e.clientX - rect.left;
-    const sy = e.clientY - rect.top;
     const { w, h } = viewSizeRef.current;
+    const sx = (e.clientX - rect.left) * (w / Math.max(1, rect.width));
+    const sy = (e.clientY - rect.top) * (h / Math.max(1, rect.height));
     const target = screenToWorld(sx, sy, engine.camX, engine.camY, w, h);
 
     if (e.button === 2 || e.button === 0) {
@@ -2301,10 +2308,10 @@ export default function App() {
     if (!engine.getPlayer() && e.touches.length >= 2) {
       const t1 = e.touches[0];
       const t2 = e.touches[1];
-      const x1 = t1.clientX - rect.left;
-      const y1 = t1.clientY - rect.top;
-      const x2 = t2.clientX - rect.left;
-      const y2 = t2.clientY - rect.top;
+      const x1 = (t1.clientX - rect.left) * (w / Math.max(1, rect.width));
+      const y1 = (t1.clientY - rect.top) * (h / Math.max(1, rect.height));
+      const x2 = (t2.clientX - rect.left) * (w / Math.max(1, rect.width));
+      const y2 = (t2.clientY - rect.top) * (h / Math.max(1, rect.height));
       const w1 = screenToWorld(x1, y1, engine.camX, engine.camY, w, h);
       const w2 = screenToWorld(x2, y2, engine.camX, engine.camY, w, h);
 
@@ -2354,8 +2361,8 @@ export default function App() {
     if (twoFingerSelectRef.current.waitAllUp) return;
     if (e.changedTouches.length === 0 || touchPanRef.current.id !== null) return;
     const touch = e.changedTouches[0];
-    const tx = touch.clientX - rect.left;
-    const ty = touch.clientY - rect.top;
+    const tx = (touch.clientX - rect.left) * (w / Math.max(1, rect.width));
+    const ty = (touch.clientY - rect.top) * (h / Math.max(1, rect.height));
     mousePosRef.current = { x: tx, y: ty };
     const target = screenToWorld(tx, ty, engine.camX, engine.camY, w, h);
     const capturedByScript = engine.handleScriptPointerDown(
@@ -2397,12 +2404,12 @@ export default function App() {
       const t1 = touches.find((t) => t.identifier === two.id1);
       const t2 = touches.find((t) => t.identifier === two.id2);
       if (t1) {
-        two.lastX1 = t1.clientX - rect.left;
-        two.lastY1 = t1.clientY - rect.top;
+        two.lastX1 = (t1.clientX - rect.left) * (w / Math.max(1, rect.width));
+        two.lastY1 = (t1.clientY - rect.top) * (h / Math.max(1, rect.height));
       }
       if (t2) {
-        two.lastX2 = t2.clientX - rect.left;
-        two.lastY2 = t2.clientY - rect.top;
+        two.lastX2 = (t2.clientX - rect.left) * (w / Math.max(1, rect.width));
+        two.lastY2 = (t2.clientY - rect.top) * (h / Math.max(1, rect.height));
       }
       const w1 = screenToWorld(two.lastX1, two.lastY1, engine.camX, engine.camY, w, h);
       const w2 = screenToWorld(two.lastX2, two.lastY2, engine.camX, engine.camY, w, h);
@@ -2428,8 +2435,8 @@ export default function App() {
     const touch = Array.from(e.changedTouches).find((t) => t.identifier === pan.id);
     if (!touch) return;
 
-    const tx = touch.clientX - rect.left;
-    const ty = touch.clientY - rect.top;
+    const tx = (touch.clientX - rect.left) * (w / Math.max(1, rect.width));
+    const ty = (touch.clientY - rect.top) * (h / Math.max(1, rect.height));
     const dx = tx - pan.lastX;
     const dy = ty - pan.lastY;
     pan.lastX = tx;
@@ -2496,12 +2503,12 @@ export default function App() {
       const t1 = ended.find((t) => t.identifier === two.id1);
       const t2 = ended.find((t) => t.identifier === two.id2);
       if (t1) {
-        two.lastX1 = t1.clientX - rect.left;
-        two.lastY1 = t1.clientY - rect.top;
+        two.lastX1 = (t1.clientX - rect.left) * (w / Math.max(1, rect.width));
+        two.lastY1 = (t1.clientY - rect.top) * (h / Math.max(1, rect.height));
       }
       if (t2) {
-        two.lastX2 = t2.clientX - rect.left;
-        two.lastY2 = t2.clientY - rect.top;
+        two.lastX2 = (t2.clientX - rect.left) * (w / Math.max(1, rect.width));
+        two.lastY2 = (t2.clientY - rect.top) * (h / Math.max(1, rect.height));
       }
       if (t1 || t2 || e.touches.length < 2) {
         const w1 = screenToWorld(two.lastX1, two.lastY1, engine.camX, engine.camY, w, h);
@@ -2551,8 +2558,8 @@ export default function App() {
     const touch = Array.from(e.changedTouches).find((t) => t.identifier === pan.id);
     if (!touch) return;
 
-    const tx = touch.clientX - rect.left;
-    const ty = touch.clientY - rect.top;
+    const tx = (touch.clientX - rect.left) * (w / Math.max(1, rect.width));
+    const ty = (touch.clientY - rect.top) * (h / Math.max(1, rect.height));
     const wasTap = !pan.moved;
     const wasCaptured = scriptCapturedPointerRef.current;
     pan.id = null;
@@ -2619,11 +2626,12 @@ export default function App() {
           const engine = engineRef.current;
           if (!engine || engine.phase !== 'PLAYING' || optionsOpen) return;
           const rect = e.currentTarget.getBoundingClientRect();
+          const { w, h } = viewSizeRef.current;
           engine.handleScriptWheel?.(
             e.deltaX,
             e.deltaY,
-            e.clientX - rect.left,
-            e.clientY - rect.top,
+            (e.clientX - rect.left) * (w / Math.max(1, rect.width)),
+            (e.clientY - rect.top) * (h / Math.max(1, rect.height)),
             e.shiftKey
           );
         }}
@@ -2632,7 +2640,7 @@ export default function App() {
         onTouchEnd={handleCanvasTouchEnd}
         onTouchCancel={handleCanvasTouchEnd}
         onContextMenu={(e) => e.preventDefault()}
-        className="block w-screen h-screen cursor-crosshair touch-none"
+        className="block w-full h-full cursor-crosshair touch-none"
       />
 
       {showMenuBackdrop && (

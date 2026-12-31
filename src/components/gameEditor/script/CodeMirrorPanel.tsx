@@ -11,6 +11,11 @@ import { json } from '@codemirror/lang-json';
 import { markdown } from '@codemirror/lang-markdown';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { getFileExtension } from './projectZipStore';
+import { restoreElementScroll, setSavedScroll } from '../shared/usePersistedScroll';
+
+const moduleStateCache = new Map<string, EditorState>();
+let lastGlobalResetNonce: number | null = null;
+const scriptScrollKey = (path: string) => `script::${path}`;
 
 export interface CodeMirrorHandle {
   undo: () => boolean;
@@ -126,14 +131,27 @@ export const CodeMirrorPanel = forwardRef<CodeMirrorHandle, CodeMirrorPanelProps
   ) => {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const viewRef = useRef<EditorView | null>(null);
-    const stateCacheRef = useRef<Map<string, EditorState>>(new Map());
     const activePathRef = useRef<string>(filePath);
     const lastContentRef = useRef<string>(content);
+    const restoringScrollRef = useRef(false);
+    const cancelRestoreRef = useRef<(() => void) | null>(null);
 
     const languageCompartment = useRef(new Compartment());
     const syntaxCompartment = useRef(new Compartment());
     const themeCompartment = useRef(new Compartment());
     const wrapCompartment = useRef(new Compartment());
+
+    const restoreScrollForPath = (view: EditorView, path: string) => {
+      cancelRestoreRef.current?.();
+      view.requestMeasure();
+      cancelRestoreRef.current = restoreElementScroll(
+        view.scrollDOM,
+        scriptScrollKey(path),
+        (flag) => {
+          restoringScrollRef.current = flag;
+        }
+      );
+    };
 
     const callbacksRef = useRef({
       onContentChange,
@@ -205,13 +223,21 @@ export const CodeMirrorPanel = forwardRef<CodeMirrorHandle, CodeMirrorPanelProps
       },
     }));
 
-    // Mount initial CodeMirror EditorView
+    // Mount initial CodeMirror EditorView, restoring cached state & scroll position
     useEffect(() => {
       const host = containerRef.current;
       if (!host) return;
 
-      const initialState = buildEditorState(filePath, content);
-      stateCacheRef.current.set(filePath, initialState);
+      if (lastGlobalResetNonce === null) {
+        lastGlobalResetNonce = cacheResetNonce;
+      }
+
+      const cached = moduleStateCache.get(filePath);
+      const initialState =
+        cached && cached.doc.toString() === content
+          ? cached
+          : buildEditorState(filePath, content);
+      moduleStateCache.set(filePath, initialState);
       activePathRef.current = filePath;
       lastContentRef.current = content;
 
@@ -220,26 +246,56 @@ export const CodeMirrorPanel = forwardRef<CodeMirrorHandle, CodeMirrorPanelProps
         parent: host,
       });
       viewRef.current = view;
-      emitMetrics(initialState);
+
+      const scroller = view.scrollDOM;
+      const handleScroll = () => {
+        if (restoringScrollRef.current || !scroller.isConnected) return;
+        setSavedScroll(
+          scriptScrollKey(activePathRef.current),
+          scroller.scrollTop,
+          scroller.scrollLeft
+        );
+      };
+      scroller.addEventListener('scroll', handleScroll, { passive: true });
+
+      const uiTheme = getDocumentUiTheme();
+      view.dispatch({
+        effects: [
+          languageCompartment.current.reconfigure(getLanguageExtension(filePath)),
+          syntaxCompartment.current.reconfigure(createSyntaxExtension(uiTheme)),
+          themeCompartment.current.reconfigure(createZoomTheme(zoom, uiTheme)),
+          wrapCompartment.current.reconfigure(wordWrap ? EditorView.lineWrapping : []),
+        ],
+      });
+
+      emitMetrics(view.state);
+      restoreScrollForPath(view, filePath);
 
       return () => {
+        cancelRestoreRef.current?.();
+        cancelRestoreRef.current = null;
+        scroller.removeEventListener('scroll', handleScroll);
+        moduleStateCache.set(activePathRef.current, view.state);
         view.destroy();
         viewRef.current = null;
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Clear cached editor states when project zip reloads or resets globally
+    // Clear cached editor states only when project zip actually reloads or resets globally
     useEffect(() => {
-      stateCacheRef.current.clear();
+      if (lastGlobalResetNonce === cacheResetNonce) return;
+      lastGlobalResetNonce = cacheResetNonce;
+      moduleStateCache.clear();
       const view = viewRef.current;
       if (!view) return;
       const fresh = buildEditorState(filePath, content);
-      stateCacheRef.current.set(filePath, fresh);
+      moduleStateCache.set(filePath, fresh);
       activePathRef.current = filePath;
       lastContentRef.current = content;
       view.setState(fresh);
       emitMetrics(fresh);
+      restoreScrollForPath(view, filePath);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [cacheResetNonce]);
 
@@ -250,14 +306,21 @@ export const CodeMirrorPanel = forwardRef<CodeMirrorHandle, CodeMirrorPanelProps
 
       const prevPath = activePathRef.current;
       if (prevPath !== filePath) {
-        stateCacheRef.current.set(prevPath, view.state);
+        moduleStateCache.set(prevPath, view.state);
+        if (!restoringScrollRef.current && view.scrollDOM.isConnected) {
+          setSavedScroll(
+            scriptScrollKey(prevPath),
+            view.scrollDOM.scrollTop,
+            view.scrollDOM.scrollLeft
+          );
+        }
         activePathRef.current = filePath;
-        const cached = stateCacheRef.current.get(filePath);
+        const cached = moduleStateCache.get(filePath);
         const nextState =
           cached && cached.doc.toString() === content
             ? cached
             : buildEditorState(filePath, content);
-        stateCacheRef.current.set(filePath, nextState);
+        moduleStateCache.set(filePath, nextState);
         lastContentRef.current = content;
         view.setState(nextState);
         const uiTheme = getDocumentUiTheme();
@@ -270,23 +333,37 @@ export const CodeMirrorPanel = forwardRef<CodeMirrorHandle, CodeMirrorPanelProps
           ],
         });
         emitMetrics(view.state);
+        restoreScrollForPath(view, filePath);
         return;
       }
 
       // Same path: check if external update happened (e.g., Revert File or Sync Map)
       const liveText = view.state.doc.toString();
       if (content !== liveText && content !== lastContentRef.current) {
+        const prevTop = view.scrollDOM.scrollTop;
+        const prevLeft = view.scrollDOM.scrollLeft;
         const fresh = buildEditorState(filePath, content);
-        stateCacheRef.current.set(filePath, fresh);
+        moduleStateCache.set(filePath, fresh);
         lastContentRef.current = content;
         view.setState(fresh);
         emitMetrics(fresh);
+        requestAnimationFrame(() => {
+          if (viewRef.current === view && activePathRef.current === filePath) {
+            view.scrollDOM.scrollTop = prevTop;
+            view.scrollDOM.scrollLeft = prevLeft;
+          }
+        });
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [filePath, content]);
 
     // Reconfigure theme zoom & line wrapping dynamically without resetting undo history
+    const zoomWrapInitRef = useRef(false);
     useEffect(() => {
+      if (!zoomWrapInitRef.current) {
+        zoomWrapInitRef.current = true;
+        return;
+      }
       const view = viewRef.current;
       if (!view) return;
       const uiTheme = getDocumentUiTheme();

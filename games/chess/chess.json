@@ -48,7 +48,7 @@
       "x": 384,
       "y": 320
     },
-    "halfWidth": 400
+    "halfWidth": 320
   },
   "buildings": {
     "fountains": {
@@ -163,7 +163,7 @@
   "paths": [],
   "pathfinding": {
     "cellSize": 64,
-    "laneBoundaryDistance": 1200,
+    "laneBoundaryDistance": 1000,
     "heroClearance": 16,
     "enforceLaneBoundary": false
   },

@@ -83,6 +83,8 @@ export function renderGame(
   viewW: number,
   viewH: number
 ) {
+  const rawViewW = viewW;
+  const rawViewH = viewH;
   const mapScale = getGameScale(viewW, viewH);
   const fogEnabled = engine.isFogEnabled();
   const playerTeam = engine.getPlayer()?.team ?? 'blue';
@@ -1326,5 +1328,5 @@ export function renderGame(
     }
   }
   ctx.restore();
-  engine.renderScriptScreen(ctx, viewW * mapScale, viewH * mapScale);
+  engine.renderScriptScreen(ctx, rawViewW, rawViewH);
 }

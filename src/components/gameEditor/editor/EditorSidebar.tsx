@@ -51,10 +51,12 @@ import {
 } from '../theme';
 import type {
   GameThemeConfig,
+  GameThemeDeclarationOverride,
   GameThemeFontRoleConfig,
   ThemeFontRole,
   ThemePresetId,
 } from '../../../app/gameTheme';
+import { usePersistedScroll } from '../shared/usePersistedScroll';
 import { ActionRule } from '../../../app/gameActions';
 import type { ParticleEmitterConfig } from '../../../app/particles';
 import {
@@ -510,6 +512,10 @@ interface EditorSidebarProps {
   onToggleThemeSyncRoles: () => void;
   onUpdateThemeFontRole: (role: ThemeFontRole, patch: Partial<GameThemeFontRoleConfig>) => void;
   onSetThemeElementProp: (elementId: string, prop: string, value: string, enabled?: boolean) => void;
+  onReplaceThemeElementRules?: (
+    elementId: string,
+    rules: Record<string, GameThemeDeclarationOverride>
+  ) => void;
   onToggleThemeElementProp: (elementId: string, prop: string) => void;
   onRemoveThemeElementProp: (elementId: string, prop: string) => void;
   onResetThemeElement: (elementId: string) => void;
@@ -852,6 +858,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   onToggleThemeSyncRoles,
   onUpdateThemeFontRole,
   onSetThemeElementProp,
+  onReplaceThemeElementRules,
   onToggleThemeElementProp,
   onRemoveThemeElementProp,
   onResetThemeElement,
@@ -894,9 +901,17 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
     ? scriptStore.getModifiedPaths().length
     : scriptStore.getModifiedPaths().filter((p) => p.startsWith(SCRIPTS_FOLDER_PREFIX)).length;
 
+  const sidebarScrollRef = usePersistedScroll<HTMLElement>(
+    editorMode === 'theme' ? `sidebar::theme::${themeSubTab}` : `sidebar::${editorMode}`
+  );
+
   if (editorMode === 'theme') {
     return (
-      <aside className="col-span-2 lg:col-span-1 flex flex-col gap-3 min-h-[540px] lg:min-h-0 lg:h-full overflow-y-auto overflow-x-hidden pr-0.5">
+      <aside
+        key={`sidebar::theme::${themeSubTab}`}
+        ref={sidebarScrollRef}
+        className="col-span-2 lg:col-span-1 flex flex-col gap-3 min-h-[540px] lg:min-h-0 lg:h-full overflow-y-auto overflow-x-hidden pr-0.5"
+      >
         {/* Box 1: Mode switcher */}
         <section className="rpg-panel p-2 flex flex-col gap-1.5 shrink-0">
           <ThemeSubTabBar
@@ -923,6 +938,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                 onSelectElement={onSelectThemeElement}
                 onChangeInspectorTab={onChangeThemeInspectorTab}
                 onSetElementProp={onSetThemeElementProp}
+                onReplaceElementRules={onReplaceThemeElementRules}
                 onToggleElementProp={onToggleThemeElementProp}
                 onRemoveElementProp={onRemoveThemeElementProp}
                 onResetElement={onResetThemeElement}
@@ -1038,7 +1054,11 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   }
 
   return (
-  <aside className="rpg-panel p-2.5 col-span-2 lg:col-span-1 flex flex-col sm:grid sm:grid-cols-2 lg:flex lg:flex-col gap-3 min-h-[540px] lg:min-h-0 lg:h-full overflow-y-auto overflow-x-hidden">
+  <aside
+    key={`sidebar::${editorMode}`}
+    ref={sidebarScrollRef}
+    className="rpg-panel p-2.5 col-span-2 lg:col-span-1 flex flex-col sm:grid sm:grid-cols-2 lg:flex lg:flex-col gap-3 min-h-[540px] lg:min-h-0 lg:h-full overflow-y-auto overflow-x-hidden"
+  >
     <div className="flex flex-col gap-3">
       <section className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">

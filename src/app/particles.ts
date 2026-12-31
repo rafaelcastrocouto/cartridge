@@ -685,7 +685,7 @@ export function advanceParticlePool(particles: Particle[], dt: number, wobble = 
   }
 }
 
-// Lightweight global UI emitter override + burst event bus shared by Action Mode and UI overlays.
+// Lightweight global UI emitter override + burst event bus shared by Rules Mode and UI overlays.
 const uiEmitterOverrides = new Map<string, boolean>();
 const uiOverrideListeners = new Set<() => void>();
 const uiBurstListeners = new Set<(targetKey: string, count?: number) => void>();

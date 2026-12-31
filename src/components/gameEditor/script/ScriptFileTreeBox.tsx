@@ -18,6 +18,7 @@ import {
   ProjectZipStore,
   ScriptTreeNode,
 } from './projectZipStore';
+import { usePersistedScroll } from '../shared/usePersistedScroll';
 
 interface ScriptFileTreeBoxProps {
   store: ProjectZipStore;
@@ -58,6 +59,7 @@ export const ScriptFileTreeBox: React.FC<ScriptFileTreeBoxProps> = ({
   const [showAssets, setShowAssets] = useState(false);
   const [newFileDraft, setNewFileDraft] = useState('game-scripts/custom_rules.js');
   const [newFileError, setNewFileError] = useState('');
+  const treeScrollRef = usePersistedScroll<HTMLDivElement>('script::file-tree');
 
   const allEditablePaths = editGame
     ? store.getEditablePaths()
@@ -259,7 +261,10 @@ export const ScriptFileTreeBox: React.FC<ScriptFileTreeBoxProps> = ({
         )}
       </div>
 
-      <div className="rpg-well p-1.5 flex flex-col gap-0.5 max-h-60 overflow-y-auto">
+      <div
+        ref={treeScrollRef}
+        className="rpg-well p-1.5 flex flex-col gap-0.5 max-h-60 overflow-y-auto"
+      >
         {treeNodes.length === 0 ? (
           <div className="p-2 text-[9px] text-[#c7baaa] text-center">
             {editGame || trimmedQuery
