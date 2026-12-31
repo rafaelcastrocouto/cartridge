@@ -154,7 +154,13 @@ export class ProjectZipStore {
     this.baselineTexts = new Map();
     this.binaryPaths = new Set();
 
-    for (const [globPath, content] of Object.entries(RAW_PROJECT_FILES)) {
+    const runtimeProjectFiles =
+      typeof window !== 'undefined' && window.__CARTRIDGE_BOOT__?.projectFiles
+        ? window.__CARTRIDGE_BOOT__.projectFiles
+        : null;
+    const sourceProjectFiles = runtimeProjectFiles ?? RAW_PROJECT_FILES;
+
+    for (const [globPath, content] of Object.entries(sourceProjectFiles)) {
       const clean = normalizeProjectPath(globPath);
       if (!clean || typeof content !== 'string') continue;
       this.zip.file(clean, content);

@@ -8,3 +8,6 @@ import './index.css';
 
 registerLocalPixelFonts();
 createRoot(document.getElementById('root')!).render(<App />);
+requestAnimationFrame(() => {
+  window.__CARTRIDGE_BOOT__?.markReady?.();
+});

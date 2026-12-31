@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import crypto from 'crypto';
 import fs from 'fs';
+import JSZip from 'jszip';
 import path from 'path';
 import {defineConfig, normalizePath, type Plugin} from 'vite';
 
@@ -17,6 +18,555 @@ function injectVersionMeta(html: string): string {
     return html.replace(/<meta\s+name=["']app-version["'][^>]*>/i, metaTag);
   }
   return html.replace('</head>', () => `    ${metaTag}\n  </head>`);
+}
+
+function wrapBase64(b64: string, width = 76): string {
+  const lines: string[] = [];
+  for (let i = 0; i < b64.length; i += width) {
+    lines.push(b64.slice(i, i + width));
+  }
+  return lines.join('\n');
+}
+
+function collectProjectTextFiles(): Array<{ zipPath: string; content: string }> {
+  const files: Array<{ zipPath: string; content: string }> = [];
+  const seen = new Set<string>();
+
+  const addFile = (absPath: string) => {
+    if (!fs.existsSync(absPath)) return;
+    const stat = fs.statSync(absPath);
+    if (!stat.isFile()) return;
+    const rel = normalizePath(path.relative(rootDir, absPath));
+    if (!rel || seen.has(rel)) return;
+    seen.add(rel);
+    files.push({ zipPath: `project/${rel}`, content: fs.readFileSync(absPath, 'utf8') });
+  };
+
+  const srcExts = new Set(['.ts', '.tsx', '.css', '.html', '.md', '.json']);
+  const walkDir = (dir: string, allowedExts: Set<string>) => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist' || entry.name === 'build') {
+          continue;
+        }
+        walkDir(full, allowedExts);
+      } else if (allowedExts.has(path.extname(entry.name))) {
+        addFile(full);
+      }
+    }
+  };
+
+  walkDir(path.resolve(rootDir, 'src'), srcExts);
+  addFile(path.resolve(rootDir, 'assets/sprite-collection.json'));
+  addFile(path.resolve(rootDir, 'assets/particle-sprites.json'));
+
+  const gamesDir = path.resolve(rootDir, 'games');
+  if (fs.existsSync(gamesDir)) {
+    for (const entry of fs.readdirSync(gamesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const subDir = path.join(gamesDir, entry.name);
+      for (const f of fs.readdirSync(subDir, { withFileTypes: true })) {
+        if (f.isFile() && f.name.endsWith('-sprite-collection.json')) {
+          addFile(path.join(subDir, f.name));
+        }
+      }
+    }
+  }
+
+  for (const rootFile of [
+    'package.json',
+    'tsconfig.json',
+    'vite.config.ts',
+    'metadata.json',
+    'AGENTS.md',
+    'README.md',
+    'LICENSE',
+  ]) {
+    addFile(path.resolve(rootDir, rootFile));
+  }
+
+  return files;
+}
+
+function buildBootHtml(zipBase64: string): string {
+  const wrappedDataUrl = `data:application/zip;base64,\n${wrapBase64(zipBase64)}`;
+  const bootScript = `(() => {
+  const bootEl = document.getElementById('cartridge-boot');
+  const barEl = document.getElementById('cb-bar-fill');
+  const trackEl = document.getElementById('cb-bar-track');
+  const statusEl = document.getElementById('cb-status');
+  const errEl = document.getElementById('cb-error');
+  const errMsgEl = document.getElementById('cb-error-msg');
+  const retryEl = document.getElementById('cb-retry');
+  let finished = false;
+  let lastPct = 0;
+
+  const setProgress = (pct, label) => {
+    const clamped = Math.max(lastPct, Math.min(100, Math.round(pct)));
+    lastPct = clamped;
+    if (barEl) barEl.style.width = clamped + '%';
+    if (trackEl) trackEl.setAttribute('aria-valuenow', String(clamped));
+    if (statusEl && label) statusEl.textContent = label;
+  };
+
+  const showError = (msg) => {
+    if (errEl) errEl.hidden = false;
+    if (errMsgEl) errMsgEl.textContent = msg;
+    if (statusEl) statusEl.textContent = 'Boot failed';
+    if (barEl) barEl.style.background = '#e03457';
+  };
+
+  if (retryEl) {
+    retryEl.addEventListener('click', () => window.location.reload());
+  }
+
+  const markReady = () => {
+    if (finished) return;
+    finished = true;
+    setProgress(100, 'Ready');
+    if (bootEl) {
+      bootEl.classList.add('cb-done');
+      window.setTimeout(() => {
+        if (bootEl.parentNode) bootEl.parentNode.removeChild(bootEl);
+      }, 260);
+    }
+  };
+
+  const bootState = { projectFiles: Object.create(null), markReady };
+  window.__CARTRIDGE_BOOT__ = bootState;
+
+  const nextFrame = () =>
+    new Promise((resolve) => {
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resolve);
+      else window.setTimeout(resolve, 0);
+    });
+
+  const decodeBase64Chunked = async (rawText) => {
+    const comma = rawText.indexOf(',');
+    const body = (comma >= 0 ? rawText.slice(comma + 1) : rawText).replace(/\\s+/g, '');
+    const len = body.length;
+    if (!len || len % 4 !== 0) throw new Error('Embedded archive payload is incomplete or corrupted.');
+    let pad = 0;
+    if (body.charCodeAt(len - 1) === 61) pad++;
+    if (body.charCodeAt(len - 2) === 61) pad++;
+    const out = new Uint8Array((len * 3) / 4 - pad);
+    const chunkChars = 262144;
+    let outOffset = 0;
+    for (let i = 0; i < len; i += chunkChars) {
+      const slice = body.slice(i, Math.min(len, i + chunkChars));
+      const bin = atob(slice);
+      for (let j = 0; j < bin.length; j++) {
+        out[outOffset++] = bin.charCodeAt(j);
+      }
+      setProgress(2 + ((i + slice.length) / len) * 38, 'Reading cartridge...');
+      await nextFrame();
+    }
+    return out;
+  };
+
+  const findEocd = (bytes, view) => {
+    const min = Math.max(0, bytes.length - 65557);
+    for (let i = bytes.length - 22; i >= min; i--) {
+      if (view.getUint32(i, true) === 0x06054b50) return i;
+    }
+    return -1;
+  };
+
+  const inflateRaw = async (compBytes) => {
+    const stream = new Blob([compBytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const reader = stream.getReader();
+    const chunks = [];
+    let total = 0;
+    while (true) {
+      const res = await reader.read();
+      if (res.done) break;
+      chunks.push(res.value);
+      total += res.value.byteLength;
+    }
+    const merged = new Uint8Array(total);
+    let offset = 0;
+    for (let i = 0; i < chunks.length; i++) {
+      merged.set(chunks[i], offset);
+      offset += chunks[i].byteLength;
+    }
+    return merged;
+  };
+
+  const run = async () => {
+    if (typeof DecompressionStream !== 'function' || typeof Blob !== 'function' || typeof URL !== 'function') {
+      throw new Error('This browser lacks DecompressionStream support. Please use a modern Chrome, Firefox, Safari, or Edge browser.');
+    }
+    const payloadEl = document.getElementById('cartridge-payload');
+    if (!payloadEl) throw new Error('Missing embedded cartridge archive.');
+    const rawPayload = payloadEl.textContent || '';
+    setProgress(2, 'Reading cartridge...');
+    const zipBytes = await decodeBase64Chunked(rawPayload);
+    payloadEl.textContent = '';
+
+    const view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
+    const eocd = findEocd(zipBytes, view);
+    if (eocd < 0) throw new Error('Invalid archive header.');
+    const totalEntries = view.getUint16(eocd + 10, true);
+    let cdOffset = view.getUint32(eocd + 16, true);
+    const td = new TextDecoder('utf-8');
+
+    const entries = [];
+    for (let i = 0; i < totalEntries; i++) {
+      if (view.getUint32(cdOffset, true) !== 0x02014b50) {
+        throw new Error('Corrupt archive directory entry.');
+      }
+      const method = view.getUint16(cdOffset + 10, true);
+      const compSize = view.getUint32(cdOffset + 20, true);
+      const nameLen = view.getUint16(cdOffset + 28, true);
+      const extraLen = view.getUint16(cdOffset + 30, true);
+      const commentLen = view.getUint16(cdOffset + 32, true);
+      const localOffset = view.getUint32(cdOffset + 42, true);
+      const name = td.decode(zipBytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+      entries.push({ name, method, compSize, localOffset });
+      cdOffset += 46 + nameLen + extraLen + commentLen;
+    }
+
+    setProgress(44, 'Unpacking assets...');
+    let appCssBytes = null;
+    let appJsBytes = null;
+
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      if (!entry.name.endsWith('/')) {
+        if (view.getUint32(entry.localOffset, true) !== 0x04034b50) {
+          throw new Error('Corrupt local file header: ' + entry.name);
+        }
+        const lNameLen = view.getUint16(entry.localOffset + 26, true);
+        const lExtraLen = view.getUint16(entry.localOffset + 28, true);
+        const dataStart = entry.localOffset + 30 + lNameLen + lExtraLen;
+        const compSlice = zipBytes.subarray(dataStart, dataStart + entry.compSize);
+        let dataBytes;
+        if (entry.method === 0) {
+          dataBytes = compSlice;
+        } else if (entry.method === 8) {
+          dataBytes = await inflateRaw(compSlice);
+        } else {
+          throw new Error('Unsupported compression method: ' + entry.method);
+        }
+
+        if (entry.name === 'app.css') {
+          appCssBytes = dataBytes;
+        } else if (entry.name === 'app.js') {
+          appJsBytes = dataBytes;
+        } else if (entry.name.startsWith('project/')) {
+          bootState.projectFiles[entry.name.slice(8)] = td.decode(dataBytes);
+        }
+      }
+
+      if (i === entries.length - 1 || i % 12 === 0) {
+        const pct = 44 + ((i + 1) / Math.max(1, entries.length)) * 46;
+        setProgress(pct, entry.name === 'app.js' ? 'Unpacking engine...' : 'Unpacking assets...');
+        await nextFrame();
+      }
+    }
+
+    if (!appJsBytes) throw new Error('Archive is missing app.js.');
+
+    setProgress(92, 'Starting engine...');
+    if (appCssBytes) {
+      const cssUrl = URL.createObjectURL(new Blob([appCssBytes], { type: 'text/css;charset=utf-8' }));
+      await new Promise((resolve) => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = cssUrl;
+        link.onload = resolve;
+        link.onerror = resolve;
+        document.head.appendChild(link);
+      });
+    }
+
+    setProgress(96, 'Launching...');
+    const jsUrl = URL.createObjectURL(new Blob([appJsBytes], { type: 'text/javascript;charset=utf-8' }));
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = jsUrl;
+      script.onload = () => {
+        URL.revokeObjectURL(jsUrl);
+        resolve();
+      };
+      script.onerror = () => {
+        URL.revokeObjectURL(jsUrl);
+        reject(new Error('Failed to start unpacked application script.'));
+      };
+      document.body.appendChild(script);
+    });
+
+    const rootEl = document.getElementById('root');
+    if (rootEl && rootEl.childNodes.length > 0) {
+      markReady();
+    } else if (rootEl && typeof MutationObserver === 'function') {
+      const mo = new MutationObserver(() => {
+        if (rootEl.childNodes.length > 0) {
+          mo.disconnect();
+          markReady();
+        }
+      });
+      mo.observe(rootEl, { childList: true });
+      window.setTimeout(markReady, 4000);
+    } else {
+      window.setTimeout(markReady, 300);
+    }
+  };
+
+  run().catch((err) => {
+    showError(err && err.message ? err.message : String(err));
+  });
+})();`;
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>CARTRIDGE</title>
+    <meta name="app-version" content="${appVersion}" />
+    <link rel="icon" type="image/x-icon" sizes="16x16 32x32" href="./assets/favicon.ico" />
+    <link rel="shortcut icon" type="image/x-icon" href="./assets/favicon.ico" />
+    <meta name="generated-file" content="Generated automatically from src/vite_template.html. Edit source files and run npm run build; do not edit this file directly." />
+    <meta name="description" content="90s pixel-art 2D browser game engine and editor." />
+    <meta property="og:title" content="CARTRIDGE" />
+    <meta property="og:description" content="90s pixel-art 2D browser game engine and editor." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#1a1218" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script>
+      (() => {
+        try {
+          const raw = localStorage.getItem('cartridge_options_v4') || localStorage.getItem('2dmoba_options_v4');
+          const parsed = raw ? JSON.parse(raw) : null;
+          const mode = parsed && (parsed.uiTheme === 'light' || parsed.uiTheme === 'dark' || parsed.uiTheme === 'system')
+            ? parsed.uiTheme
+            : 'system';
+          const resolved = mode === 'system'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+          const root = document.documentElement;
+          root.dataset.uiTheme = resolved;
+          root.dataset.uiThemeMode = mode;
+          if (resolved === 'dark') root.classList.add('dark');
+          root.style.colorScheme = resolved;
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1a1218' : '#e9dcc3');
+        } catch {
+          document.documentElement.dataset.uiTheme = 'dark';
+        }
+      })();
+    </script>
+    <script>
+      (() => {
+        try {
+          const scope = new URL('./', window.location.href).href;
+          const faviconUrl = new URL('./assets/favicon.ico', scope).href;
+          const icon = 'data:image/svg+xml,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#1a1218"/><path fill="#d29d3f" d="M12 12h40v40H12z"/><path fill="#211723" d="M20 20h24v24H20z"/></svg>'
+          );
+          const manifest = {
+            id: scope,
+            name: 'CARTRIDGE',
+            short_name: 'CARTRIDGE',
+            start_url: window.location.href.split('#')[0],
+            scope,
+            display: 'standalone',
+            background_color: '#1a1218',
+            theme_color: '#1a1218',
+            orientation: 'any',
+            icons: [
+              { src: faviconUrl, sizes: '16x16 32x32', type: 'image/x-icon' },
+              { src: icon, sizes: 'any', type: 'image/svg+xml' },
+            ],
+          };
+          const link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = URL.createObjectURL(
+            new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' })
+          );
+          document.head.append(link);
+        } catch {}
+      })();
+    </script>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: #1a1218;
+        color: #f5ebd1;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+      html[data-ui-theme="light"], html[data-ui-theme="light"] body {
+        background: #e9dcc3;
+        color: #2b1d12;
+      }
+      #cartridge-boot {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        box-sizing: border-box;
+        background:
+          repeating-linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0) 0px,
+            rgba(255, 255, 255, 0) 2px,
+            rgba(0, 0, 0, 0.16) 3px,
+            rgba(0, 0, 0, 0.16) 4px
+          ),
+          radial-gradient(circle at 50% 42%, #2b1c30 0%, #1a1218 68%, #110b10 100%);
+        transition: opacity 220ms ease-out;
+      }
+      html[data-ui-theme="light"] #cartridge-boot {
+        background:
+          repeating-linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 0) 0px,
+            rgba(0, 0, 0, 0) 2px,
+            rgba(92, 64, 38, 0.05) 3px,
+            rgba(92, 64, 38, 0.05) 4px
+          ),
+          radial-gradient(circle at 50% 42%, #f4ebd8 0%, #e9dcc3 70%, #d8c6a3 100%);
+      }
+      #cartridge-boot.cb-done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .cb-card {
+        width: min(360px, 100%);
+        text-align: center;
+        padding: 24px 22px 20px;
+        box-sizing: border-box;
+        background: rgba(26, 18, 28, 0.88);
+        border: 3px solid #ffd859;
+        box-shadow: 0 6px 0 #6b0e20, 0 18px 40px rgba(0, 0, 0, 0.45);
+      }
+      html[data-ui-theme="light"] .cb-card {
+        background: rgba(252, 245, 229, 0.94);
+        border-color: #b47824;
+        box-shadow: 0 6px 0 #7a1226, 0 18px 36px rgba(64, 40, 18, 0.22);
+      }
+      .cb-title {
+        margin: 0 0 18px;
+        font-size: clamp(22px, 5.5vw, 30px);
+        font-weight: 900;
+        letter-spacing: 0.14em;
+        color: #ff6b7a;
+        text-shadow:
+          -1px -1px 0 #ffd859,
+           1px -1px 0 #ffd859,
+          -1px  1px 0 #ffd859,
+           1px  1px 0 #ffd859,
+           0 3px 0 #6b0e20,
+           0 5px 0 #3a0612;
+      }
+      .cb-track {
+        height: 18px;
+        padding: 2px;
+        box-sizing: border-box;
+        background: #120b15;
+        border: 2px solid #ffd859;
+        box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.6);
+      }
+      html[data-ui-theme="light"] .cb-track {
+        background: #ead9b8;
+        border-color: #8f5c1a;
+      }
+      .cb-fill {
+        width: 0%;
+        height: 100%;
+        background: repeating-linear-gradient(
+          90deg,
+          #ffd859 0px,
+          #ffd859 10px,
+          #ffaa3b 10px,
+          #ffaa3b 12px
+        );
+        transition: width 120ms steps(8, end);
+      }
+      .cb-status {
+        margin: 12px 0 0;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #ffe9b3;
+      }
+      html[data-ui-theme="light"] .cb-status {
+        color: #4f3618;
+      }
+      .cb-error {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px dashed #ffd859;
+        font-size: 12px;
+        line-height: 1.5;
+        color: #ffb4c0;
+      }
+      html[data-ui-theme="light"] .cb-error {
+        color: #8a162b;
+      }
+      .cb-retry {
+        margin-top: 10px;
+        padding: 8px 16px;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: bold;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #1a1218;
+        background: #ffd859;
+        border: 2px solid #3a0612;
+        box-shadow: 0 3px 0 #6b0e20;
+        cursor: pointer;
+      }
+      .cb-retry:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #6b0e20;
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#1a1218;color:#f5ebd1;font-family:monospace;text-align:center;box-sizing:border-box;">
+        <div style="max-width:440px;padding:28px 24px;background:#241926;border:3px solid #ffd859;box-shadow:0 6px 0 #6b0e20;">
+          <div style="font-size:24px;font-weight:bold;letter-spacing:0.12em;color:#ff6b7a;text-shadow:0 3px 0 #6b0e20;margin-bottom:14px;">CARTRIDGE</div>
+          <div style="font-size:15px;font-weight:bold;color:#ffd859;margin-bottom:10px;">JavaScript Required</div>
+          <p style="margin:0;font-size:13px;line-height:1.5;color:#f5ebd1;">This browser has JavaScript disabled or unsupported. Please enable JavaScript and reload the page to play and edit games.</p>
+        </div>
+      </div>
+    </noscript>
+    <div id="cartridge-boot" role="status" aria-live="polite">
+      <div class="cb-card">
+        <h1 class="cb-title">CARTRIDGE</h1>
+        <div id="cb-bar-track" class="cb-track" role="progressbar" aria-label="Loading CARTRIDGE" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="cb-bar-fill" class="cb-fill"></div>
+        </div>
+        <p id="cb-status" class="cb-status">Initializing...</p>
+        <div id="cb-error" class="cb-error" hidden>
+          <div id="cb-error-msg"></div>
+          <button id="cb-retry" type="button" class="cb-retry">Reload</button>
+        </div>
+      </div>
+    </div>
+    <div id="root"></div>
+    <script type="text/plain" id="cartridge-payload">${wrappedDataUrl}</script>
+    <script>
+${bootScript}
+    </script>
+  </body>
+</html>
+`;
 }
 
 function singleFileDevPlugin(): Plugin {
@@ -60,68 +610,108 @@ function singleFileDevPlugin(): Plugin {
   };
 }
 
+/**
+ * In production builds, strips the eager `?raw` project source glob from
+ * `projectZipStore.ts` so source files are not duplicated inside `app.js`.
+ * Those exact UTF-8 source files are packed directly into the embedded ZIP
+ * under `project/*` by `singleFileBuildPlugin` and exposed at boot through
+ * `window.__CARTRIDGE_BOOT__.projectFiles`.
+ */
+function externalizeProjectSourcesPlugin(): Plugin {
+  const targetSuffix = '/src/components/gameEditor/script/projectZipStore.ts';
+  return {
+    name: 'externalize-project-sources',
+    apply: 'build',
+    enforce: 'pre',
+    transform(code, id) {
+      const cleanId = normalizePath(id.split('?')[0]);
+      if (!cleanId.endsWith(targetSuffix)) return null;
+      const globRe = /const RAW_PROJECT_FILES\s*=\s*import\.meta\.glob<string>\(\s*\[[\s\S]*?\],\s*\{[\s\S]*?\}\s*\);/;
+      if (!globRe.test(code)) {
+        this.error('externalize-project-sources: could not locate RAW_PROJECT_FILES glob in projectZipStore.ts');
+      }
+      return {
+        code: code.replace(globRe, 'const RAW_PROJECT_FILES: Record<string, string> = {};'),
+        map: null,
+      };
+    },
+  };
+}
+
 function singleFileBuildPlugin(): Plugin {
   return {
     name: 'single-file-build-html',
     apply: 'build',
     generateBundle: {
       order: 'post',
-      handler(_options, bundle) {
+      async handler(_options, bundle) {
         const cssContents: string[] = [];
         const jsContents: string[] = [];
-        let html = '';
 
         for (const file of Object.values(bundle)) {
           if (file.type === 'chunk') {
             jsContents.push(file.code);
           } else if (file.fileName.endsWith('.css')) {
             cssContents.push(String(file.source));
-          } else if (file.fileName.endsWith('.html')) {
-            html = String(file.source);
           }
         }
 
-        if (!html || jsContents.length === 0) {
-          this.error('single-file build: missing HTML or JS');
+        if (jsContents.length === 0) {
+          this.error('single-file build: missing JS bundle');
         }
 
-        // Remove external bundled module script, modulepreload, and local stylesheet link tags
-        html = html.replace(/<script\b[^>]*type=["']module["'][^>]*>\s*<\/script>\s*/gi, '');
-        html = html.replace(
-          /<link\b[^>]*rel=["'](?:stylesheet|modulepreload)["'][^>]*href=["']\.?\/assets\/[^"']*["'][^>]*>\s*/gi,
-          ''
-        );
-        html = html.replace(
-          /<link\b[^>]*href=["']\.?\/assets\/[^"']*["'][^>]*rel=["'](?:stylesheet|modulepreload)["'][^>]*>\s*/gi,
-          ''
-        );
+        const cleanedCss = cssContents
+          .join('\n')
+          .replace(
+            /(img,svg,video,canvas,audio,iframe,embed,object\{)([^}]*?)vertical-align:middle;([^}]*display:block)/g,
+            '$1$2$3'
+          )
+          .replace(
+            /(img,svg,video,canvas,audio,iframe,embed,object\{)([^}]*?display:block;)vertical-align:middle([;}])/g,
+            '$1$2$3'
+          )
+          .replace(/\{[^}]*-webkit-line-clamp:[^}]*\}/g, (block) => {
+            if (/(?:^|[;{])line-clamp:/.test(block)) return block;
+            return block.replace(/-webkit-line-clamp:([^;}]+)/, '$&;line-clamp:$1');
+          });
 
-        // Inline CSS into <head>
-        if (cssContents.length > 0) {
-          const cleanedCss = cssContents
-            .join('\n')
-            .replace(
-              /(img,svg,video,canvas,audio,iframe,embed,object\{)([^}]*?)vertical-align:middle;([^}]*display:block)/g,
-              '$1$2$3'
-            )
-            .replace(
-              /(img,svg,video,canvas,audio,iframe,embed,object\{)([^}]*?display:block;)vertical-align:middle([;}])/g,
-              '$1$2$3'
-            )
-            .replace(/\{[^}]*-webkit-line-clamp:[^}]*\}/g, (block) => {
-              if (/(?:^|[;{])line-clamp:/.test(block)) return block;
-              return block.replace(/-webkit-line-clamp:([^;}]+)/, '$&;line-clamp:$1');
-            });
-          const safeCss = cleanedCss.replace(/<\/(style)/gi, '<\\/$1');
-          html = html.replace('</head>', () => `  <style>\n${safeCss}\n  </style>\n  </head>`);
+        const appJs = jsContents.join('\n');
+        const zip = new JSZip();
+        zip.file('app.css', cleanedCss);
+        zip.file('app.js', appJs);
+
+        const projectFiles = collectProjectTextFiles();
+        for (const pf of projectFiles) {
+          zip.file(pf.zipPath, pf.content);
         }
 
-        // Inline classic IIFE JS bundle right before </body> so #root exists
-        const safeJs = jsContents.join('\n').replace(/<\/(script)/gi, '<\\/$1');
-        html = html.replace('</body>', () => `  <script>\n${safeJs}\n  </script>\n  </body>`);
+        const zipBuf = await zip.generateAsync({
+          type: 'nodebuffer',
+          compression: 'DEFLATE',
+          compressionOptions: { level: 9 },
+        });
+        const zipBase64 = zipBuf.toString('base64');
+        const html = injectVersionMeta(buildBootHtml(zipBase64));
 
-        html = injectVersionMeta(html);
+        // Verify outer shell is strictly ASCII and free of HTML-sensitive sequences inside executable script tags
+        for (let i = 0; i < html.length; i++) {
+          if (html.charCodeAt(i) > 127) {
+            this.error(`single-file build: non-ASCII character at index ${i} in generated index.html`);
+          }
+        }
+        const execScripts = html.match(/<script(?:\s+[^>]*)?>[\s\S]*?<\/script>/gi) ?? [];
+        for (const block of execScripts) {
+          if (/type=["']text\/plain["']/i.test(block.slice(0, 60))) continue;
+          if (/<!--|<\/style/i.test(block)) {
+            this.error('single-file build: unsafe HTML sequence found inside executable <script> tag');
+          }
+        }
+
         fs.writeFileSync(path.resolve(rootDir, 'index.html'), html, 'utf8');
+        const fmtMb = (n: number) => `${(n / (1024 * 1024)).toFixed(2)} MB`;
+        console.log(
+          `[single-file-zip] app.js=${fmtMb(Buffer.byteLength(appJs, 'utf8'))}, app.css=${fmtMb(Buffer.byteLength(cleanedCss, 'utf8'))}, project=${projectFiles.length} files, zip=${fmtMb(zipBuf.length)}, index.html=${fmtMb(Buffer.byteLength(html, 'utf8'))}`
+        );
       },
     },
   };
@@ -205,11 +795,16 @@ function dedupeBuiltInAtlasesPlugin(): Plugin {
 }
 
 export default defineConfig(({command}) => {
+  if (command === 'build') {
+    process.env.NODE_ENV = 'production';
+  }
   return {
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
+      ...(command === 'build' ? { 'process.env.NODE_ENV': JSON.stringify('production') } : {}),
     },
     plugins: [
+      externalizeProjectSourcesPlugin(),
       dedupeBuiltInAtlasesPlugin(),
       react(),
       tailwindcss(),
@@ -220,6 +815,7 @@ export default defineConfig(({command}) => {
       command === 'build'
         ? {
             write: false,
+            minify: true,
             chunkSizeWarningLimit: 2048,
             assetsInlineLimit: 100_000_000,
             cssCodeSplit: false,
