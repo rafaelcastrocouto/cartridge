@@ -419,15 +419,10 @@ svg image,
   letter-spacing: 0.055em;
   user-select: none;
   color: #ffd859;
+  transform: scaleY(1.2);
+  text-stroke: clamp(2.5px, 0.28vw, 4.5px) #ffd859;
   -webkit-text-stroke: clamp(2.5px, 0.28vw, 4.5px) #ffd859;
-  paint-order: stroke fill;
-  text-shadow:
-    0 1px 0 #e6a825,
-    0 2px 0 #7a1226,
-    0 4px 0 #660d1f,
-    0 6px 0 #4f0817,
-    0 8px 0 #26040d,
-    0 11px 16px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 6px 0 #7a1226;
 }
 
 .start-menu-crt-title::after {
