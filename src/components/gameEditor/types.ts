@@ -32,6 +32,8 @@ import {
   syncClosedRegionFlags,
 } from '../../app/constants';
 import { cloneFrameAnimationLibrary } from '../../app/frameAnimations';
+import { cloneCharacterCreatorConfig, type CharacterCreatorConfig } from '../../app/characterCreator';
+import { cloneStoryLibrary, type StoryLibrary } from '../../app/storyScenes';
 import { cloneGameHudBadgesConfig } from '../../app/hudBadges';
 import { cloneGameThemeConfig, type GameThemeConfig } from '../../app/gameTheme';
 import { cloneGameActionRules, ActionRule } from '../../app/gameActions';
@@ -61,9 +63,11 @@ export type EditorMode =
   | 'image'
   | 'atlas'
   | 'frame'
+  | 'char'
   | 'tiles'
   | 'paths'
   | 'objects'
+  | 'story'
   | 'actions'
   | 'sample'
   | 'midi'
@@ -782,6 +786,8 @@ export function serializeEditedGameData(params: {
   audioSamples?: AudioSample[];
   soundtrack?: GameSoundtrack;
   frameAnimations?: FrameAnimationLibrary;
+  characterCreator?: CharacterCreatorConfig;
+  storyScenes?: StoryLibrary;
   hudBadges?: GameHudBadgesConfig;
   theme?: GameThemeConfig;
   scripts?: Record<string, string>;
@@ -804,6 +810,8 @@ export function serializeEditedGameData(params: {
     audioSamples,
     soundtrack,
     frameAnimations,
+    characterCreator,
+    storyScenes,
     hudBadges,
     theme,
     scripts,
@@ -849,6 +857,24 @@ export function serializeEditedGameData(params: {
         : undefined;
   } else if (baseData.frameAnimations?.animations?.length) {
     out.frameAnimations = cloneFrameAnimationLibrary(baseData.frameAnimations);
+  }
+  if (characterCreator !== undefined) {
+    out.characterCreator =
+      characterCreator.rigs.length > 0
+        ? cloneCharacterCreatorConfig(characterCreator)
+        : undefined;
+  } else if (baseData.characterCreator?.rigs?.length) {
+    out.characterCreator = cloneCharacterCreatorConfig(baseData.characterCreator);
+  }
+  if (storyScenes !== undefined) {
+    out.storyScenes =
+      storyScenes.scenes.length > 0 ||
+      storyScenes.speakers.length > 0 ||
+      storyScenes.flags.length > 0
+        ? cloneStoryLibrary(storyScenes)
+        : undefined;
+  } else if (baseData.storyScenes) {
+    out.storyScenes = cloneStoryLibrary(baseData.storyScenes);
   }
   if (hudBadges !== undefined) {
     out.hudBadges =

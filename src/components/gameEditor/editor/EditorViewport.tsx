@@ -29,6 +29,13 @@ import { UiDomElementDef, UiFlowGraph, UiScreenNodeDef } from '../../../app/uiFl
 import { ActionsSvgLayer } from '../actions';
 import { AtlasViewport } from '../atlas';
 import { FrameTimelineViewport } from '../frame';
+import { CharViewport } from '../char';
+import { StoryViewport } from '../story';
+import type {
+  CharacterCreatorConfig,
+  SavedCharacterAppearance,
+} from '../../../app/characterCreator';
+import type { StoryLibrary, StorySceneDef } from '../../../app/storyScenes';
 import { HudBadgesViewport, type HeroFilterOption, type HudBadgeSelection } from '../hudBadges';
 import { ThemeViewport, type ThemeSubTab } from '../theme';
 import type { GameThemeConfig, ThemePresetId } from '../../../app/gameTheme';
@@ -386,6 +393,25 @@ interface EditorViewportProps {
   onDeleteFrameKeyframe: (trackId: string, keyframeId: string) => void;
   onCommitFrameStageOffset: (offsetX: number, offsetY: number, commitUndo?: boolean) => void;
   onPushFrameUndoSnapshot: () => void;
+  characterCreatorConfig: CharacterCreatorConfig;
+  selectedCharRigId: string;
+  selectedCharSlotId?: string;
+  charPreviewAppearance: SavedCharacterAppearance;
+  onSelectCharSlot?: (slotId: string) => void;
+  onUpdateCharacterCreator?: (
+    updater: (draft: CharacterCreatorConfig) => CharacterCreatorConfig
+  ) => void;
+  onUpdateCharPreview: (next: SavedCharacterAppearance) => void;
+  onRandomizeCharPreview: () => void;
+  onZoomIn?: () => void;
+  onZoomOut?: () => void;
+  onZoomReset?: () => void;
+  storyLibrary: StoryLibrary;
+  selectedStorySceneId: string;
+  selectedStoryBeatId: string;
+  onSelectStoryScene?: (sceneId: string) => void;
+  onSelectStoryBeat: (beatId: string) => void;
+  onUpdateStoryScene: (sceneId: string, updater: (scene: StorySceneDef) => StorySceneDef) => void;
 }
 
 export const EditorViewport: React.FC<EditorViewportProps> = ({
@@ -667,6 +693,23 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
   onDeleteFrameKeyframe,
   onCommitFrameStageOffset,
   onPushFrameUndoSnapshot,
+  characterCreatorConfig,
+  selectedCharRigId,
+  selectedCharSlotId,
+  charPreviewAppearance,
+  onSelectCharSlot,
+  onUpdateCharacterCreator,
+  onUpdateCharPreview,
+  onRandomizeCharPreview,
+  onZoomIn,
+  onZoomOut,
+  onZoomReset,
+  storyLibrary,
+  selectedStorySceneId,
+  selectedStoryBeatId,
+  onSelectStoryScene,
+  onSelectStoryBeat,
+  onUpdateStoryScene,
 }) => {
   const helperText =
     editorMode === 'script'
@@ -722,6 +765,10 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
             : activeTool === 'eraser'
               ? 'Eraser tool: click any diamond keyframe to delete it'
               : 'Scrub timeline ruler, drag keyframes with snap, drag sprite on stage, or shape Godot easing curves'
+        : editorMode === 'char'
+          ? 'Assemble layered sprite parts, tune outline-safe palettes, test expressions & blink, and preview the player Character Creator'
+        : editorMode === 'story'
+          ? 'Author branching scenes with dialog, camera cues, choices, triggers, motion, and waits; click Play to preview live'
         : editorMode === 'actions'
           ? pickTarget
             ? pickTarget.kind === 'pathPoint'
@@ -795,6 +842,8 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
           editorMode !== 'midi' &&
           editorMode !== 'theme' &&
           editorMode !== 'frame' &&
+          editorMode !== 'char' &&
+          editorMode !== 'story' &&
           !(editorMode === 'ui' && Boolean(editingUiScreenId)) && (
           <>
             <div className="w-6 border-t border-[#4d3c2b] my-0.5" />
@@ -1229,6 +1278,43 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                   onAddPassive={onAddHudPassiveRule}
                 />
               )}
+            </div>
+          ) : editorMode === 'char' ? (
+            <div className="absolute inset-0 flex flex-col overflow-hidden">
+              <CharViewport
+                config={characterCreatorConfig}
+                selectedRigId={selectedCharRigId}
+                selectedSlotId={selectedCharSlotId}
+                previewAppearance={charPreviewAppearance}
+                spriteRevision={spriteRevision}
+                zoom={zoom}
+                showGrid={showGrid}
+                onToggleGrid={onToggleGrid}
+                onZoomIn={onZoomIn}
+                onZoomOut={onZoomOut}
+                onZoomReset={onZoomReset}
+                onSelectSlot={onSelectCharSlot}
+                onUpdateConfig={onUpdateCharacterCreator}
+                onUpdatePreview={onUpdateCharPreview}
+                onRandomizePreview={onRandomizeCharPreview}
+              />
+            </div>
+          ) : editorMode === 'story' ? (
+            <div className="absolute inset-0 flex flex-col overflow-hidden">
+              <StoryViewport
+                library={storyLibrary}
+                characterConfig={characterCreatorConfig}
+                selectedSceneId={selectedStorySceneId}
+                selectedBeatId={selectedStoryBeatId}
+                spriteRevision={spriteRevision}
+                zoom={zoom}
+                onZoomIn={onZoomIn}
+                onZoomOut={onZoomOut}
+                onZoomReset={onZoomReset}
+                onSelectScene={onSelectStoryScene}
+                onSelectBeat={onSelectStoryBeat}
+                onUpdateScene={onUpdateStoryScene}
+              />
             </div>
           ) : editorMode === 'frame' ? (
             <div className="absolute inset-0 flex flex-col overflow-hidden">

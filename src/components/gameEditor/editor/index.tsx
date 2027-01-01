@@ -66,6 +66,20 @@ import {
   sortTrackKeyframes,
 } from '../../../app/frameAnimations';
 import {
+  cloneCharacterCreatorConfig,
+  createDefaultAppearance,
+  createDefaultCharacterCreatorConfig,
+  randomizeAppearance,
+  type CharacterCreatorConfig,
+  type SavedCharacterAppearance,
+} from '../../../app/characterCreator';
+import {
+  cloneStoryLibrary,
+  createDefaultStoryLibrary,
+  type StoryLibrary,
+  type StorySceneDef,
+} from '../../../app/storyScenes';
+import {
   cloneGameHudBadgesConfig,
   createEmptyHudBadgesConfig,
 } from '../../../app/hudBadges';
@@ -264,9 +278,11 @@ const VALID_EDITOR_MODES = new Set<EditorMode>([
   'image',
   'atlas',
   'frame',
+  'char',
   'tiles',
   'paths',
   'objects',
+  'story',
   'actions',
   'sample',
   'midi',
@@ -468,6 +484,58 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       lib.animations.find((a) => a.id === lib.activeAnimationId) ?? lib.animations[0];
     return anim?.tracks[0]?.keyframes[0]?.id ?? null;
   });
+  const [characterCreator, setCharacterCreator] = useState<CharacterCreatorConfig>(
+    () =>
+      initialMap?.characterCreator
+        ? cloneCharacterCreatorConfig(initialMap.characterCreator)
+        : createDefaultCharacterCreatorConfig()
+  );
+  const characterCreatorRef = useRef(characterCreator);
+  characterCreatorRef.current = characterCreator;
+  const [charUndoStack, setCharUndoStack] = useState<CharacterCreatorConfig[]>([]);
+  const [charRedoStack, setCharRedoStack] = useState<CharacterCreatorConfig[]>([]);
+  const [selectedCharRigId, setSelectedCharRigId] = useState<string>(() => {
+    const cfg = initialMap?.characterCreator
+      ? cloneCharacterCreatorConfig(initialMap.characterCreator)
+      : createDefaultCharacterCreatorConfig();
+    return cfg.defaultRigId || cfg.rigs[0]?.id || '';
+  });
+  const [selectedCharSlotId, setSelectedCharSlotId] = useState<string>(() => {
+    const cfg = initialMap?.characterCreator
+      ? cloneCharacterCreatorConfig(initialMap.characterCreator)
+      : createDefaultCharacterCreatorConfig();
+    const rig = cfg.rigs.find((r) => r.id === cfg.defaultRigId) ?? cfg.rigs[0];
+    return rig?.slots[0]?.id ?? '';
+  });
+  const [charPreviewAppearance, setCharPreviewAppearance] = useState<SavedCharacterAppearance>(
+    () => {
+      const cfg = initialMap?.characterCreator
+        ? cloneCharacterCreatorConfig(initialMap.characterCreator)
+        : createDefaultCharacterCreatorConfig();
+      return createDefaultAppearance(cfg, cfg.defaultRigId);
+    }
+  );
+  const [storyLibrary, setStoryLibrary] = useState<StoryLibrary>(() =>
+    initialMap?.storyScenes
+      ? cloneStoryLibrary(initialMap.storyScenes)
+      : createDefaultStoryLibrary()
+  );
+  const storyLibraryRef = useRef(storyLibrary);
+  storyLibraryRef.current = storyLibrary;
+  const [storyUndoStack, setStoryUndoStack] = useState<StoryLibrary[]>([]);
+  const [storyRedoStack, setStoryRedoStack] = useState<StoryLibrary[]>([]);
+  const [selectedStorySceneId, setSelectedStorySceneId] = useState<string>(() => {
+    const lib = initialMap?.storyScenes
+      ? cloneStoryLibrary(initialMap.storyScenes)
+      : createDefaultStoryLibrary();
+    return lib.scenes[0]?.id ?? '';
+  });
+  const [selectedStoryBeatId, setSelectedStoryBeatId] = useState<string>(() => {
+    const lib = initialMap?.storyScenes
+      ? cloneStoryLibrary(initialMap.storyScenes)
+      : createDefaultStoryLibrary();
+    return lib.scenes[0]?.beats[0]?.id ?? '';
+  });
   const [isFramePlaying, setIsFramePlaying] = useState(false);
   const [framePlayDirection, setFramePlayDirection] = useState<1 | -1>(1);
   const [framePlayheadSec, setFramePlayheadSec] = useState(0);
@@ -615,9 +683,11 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     image: 2,
     atlas: 2,
     frame: 2,
+    char: 2,
     tiles: 2,
     paths: 2,
     objects: 2,
+    story: 2,
     actions: 2,
     sample: 2,
     midi: 2,
@@ -800,9 +870,11 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     image: { left: 0, top: 0 },
     atlas: { left: 0, top: 0 },
     frame: { left: 0, top: 0 },
+    char: { left: 0, top: 0 },
     tiles: { left: 0, top: 0 },
     paths: { left: 0, top: 0 },
     objects: { left: 0, top: 0 },
+    story: { left: 0, top: 0 },
     actions: { left: 0, top: 0 },
     sample: { left: 0, top: 0 },
     midi: { left: 0, top: 0 },
@@ -947,8 +1019,9 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     const onWheel = (event: WheelEvent) => {
       if (editorModeRef.current === 'script') return;
       if (
-        editorModeRef.current === 'ui' &&
-        editingUiScreenIdRef.current &&
+        (editorModeRef.current === 'char' ||
+          editorModeRef.current === 'story' ||
+          (editorModeRef.current === 'ui' && editingUiScreenIdRef.current)) &&
         !event.ctrlKey &&
         !event.metaKey
       ) {
@@ -1541,6 +1614,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     audioSamples,
     soundtrack,
     frameAnimations,
+    characterCreator,
+    storyScenes: storyLibrary,
     hudBadges,
     themeConfig,
     gameScripts,
@@ -1600,6 +1675,17 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     setSelectedFrameAnimationId,
     setSelectedFrameTrackId,
     setSelectedFrameKeyframeId,
+    setCharacterCreator,
+    setCharUndoStack,
+    setCharRedoStack,
+    setSelectedCharRigId,
+    setSelectedCharSlotId,
+    setCharPreviewAppearance,
+    setStoryLibrary,
+    setStoryUndoStack,
+    setStoryRedoStack,
+    setSelectedStorySceneId,
+    setSelectedStoryBeatId,
     setHudBadges,
     setHudBadgesUndoStack,
     setHudBadgesRedoStack,
@@ -2849,6 +2935,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       if (themeSubTabRef.current === 'studio') handleUndoTheme();
       else handleUndoHudBadges();
     } else if (editorModeRef.current === 'frame') handleUndoFrame();
+    else if (editorModeRef.current === 'char') handleUndoChar();
+    else if (editorModeRef.current === 'story') handleUndoStory();
     else canvasActions.handleUndo();
   });
   undoHandlerRef.current = () => {
@@ -2857,6 +2945,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       if (themeSubTabRef.current === 'studio') handleUndoTheme();
       else handleUndoHudBadges();
     } else if (editorModeRef.current === 'frame') handleUndoFrame();
+    else if (editorModeRef.current === 'char') handleUndoChar();
+    else if (editorModeRef.current === 'story') handleUndoStory();
     else canvasActions.handleUndo();
   };
   const redoHandlerRef = useRef(() => {
@@ -2865,6 +2955,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       if (themeSubTabRef.current === 'studio') handleRedoTheme();
       else handleRedoHudBadges();
     } else if (editorModeRef.current === 'frame') handleRedoFrame();
+    else if (editorModeRef.current === 'char') handleRedoChar();
+    else if (editorModeRef.current === 'story') handleRedoStory();
     else canvasActions.handleRedo();
   });
   redoHandlerRef.current = () => {
@@ -2873,6 +2965,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       if (themeSubTabRef.current === 'studio') handleRedoTheme();
       else handleRedoHudBadges();
     } else if (editorModeRef.current === 'frame') handleRedoFrame();
+    else if (editorModeRef.current === 'char') handleRedoChar();
+    else if (editorModeRef.current === 'story') handleRedoStory();
     else canvasActions.handleRedo();
   };
   const copyHandlerRef = useRef(() => canvasActions.handleCopyOrCutSelection(false));
@@ -4348,6 +4442,98 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
     });
   };
 
+  const handleUpdateCharacterCreator = (
+    updater: (draft: CharacterCreatorConfig) => CharacterCreatorConfig
+  ) => {
+    const prev = cloneCharacterCreatorConfig(characterCreatorRef.current);
+    setCharacterCreator((curr) => {
+      const cloned = cloneCharacterCreatorConfig(curr) ?? createDefaultCharacterCreatorConfig();
+      const next = updater(cloned);
+      if (prev) {
+        setCharUndoStack((u) => [...u.slice(-39), prev]);
+        setCharRedoStack([]);
+      }
+      return next;
+    });
+  };
+
+  const handleUndoChar = () => {
+    setCharUndoStack((u) => {
+      if (u.length === 0) return u;
+      const prevCfg = u[u.length - 1];
+      const curSnap = cloneCharacterCreatorConfig(characterCreatorRef.current);
+      if (curSnap) setCharRedoStack((r) => [...r, curSnap]);
+      setCharacterCreator(prevCfg);
+      setStatusMessage('Undid Character Creator edit.');
+      return u.slice(0, -1);
+    });
+  };
+
+  const handleRedoChar = () => {
+    setCharRedoStack((r) => {
+      if (r.length === 0) return r;
+      const nextCfg = r[r.length - 1];
+      const curSnap = cloneCharacterCreatorConfig(characterCreatorRef.current);
+      if (curSnap) setCharUndoStack((u) => [...u, curSnap]);
+      setCharacterCreator(nextCfg);
+      setStatusMessage('Redid Character Creator edit.');
+      return r.slice(0, -1);
+    });
+  };
+
+  const handleRandomizeCharPreview = () => {
+    setCharPreviewAppearance((prev) =>
+      randomizeAppearance(characterCreatorRef.current, { ...prev, rigId: selectedCharRigId })
+    );
+  };
+
+  const handleUpdateStoryLibrary = (updater: (draft: StoryLibrary) => StoryLibrary) => {
+    const prev = cloneStoryLibrary(storyLibraryRef.current);
+    setStoryLibrary((curr) => {
+      const cloned = cloneStoryLibrary(curr) ?? createDefaultStoryLibrary();
+      const next = updater(cloned);
+      if (prev) {
+        setStoryUndoStack((u) => [...u.slice(-39), prev]);
+        setStoryRedoStack([]);
+      }
+      return next;
+    });
+  };
+
+  const handleUpdateStoryScene = (
+    sceneId: string,
+    updater: (scene: StorySceneDef) => StorySceneDef
+  ) => {
+    handleUpdateStoryLibrary((lib) => ({
+      ...lib,
+      scenes: lib.scenes.map((s) => (s.id === sceneId ? updater(s) : s)),
+    }));
+  };
+
+  const handleUndoStory = () => {
+    setStoryUndoStack((u) => {
+      if (u.length === 0) return u;
+      const prevLib = u[u.length - 1];
+      const curSnap = cloneStoryLibrary(storyLibraryRef.current);
+      if (curSnap) setStoryRedoStack((r) => [...r, curSnap]);
+      setStoryLibrary(prevLib);
+      setStatusMessage('Undid Story scene edit.');
+      return u.slice(0, -1);
+    });
+  };
+
+  const handleRedoStory = () => {
+    setStoryRedoStack((r) => {
+      if (r.length === 0) return r;
+      const nextLib = r[r.length - 1];
+      const curSnap = cloneStoryLibrary(storyLibraryRef.current);
+      if (curSnap) setStoryUndoStack((u) => [...u, curSnap]);
+      setStoryLibrary(nextLib);
+      setStatusMessage('Redid Story scene edit.');
+      return r.slice(0, -1);
+    });
+  };
+
   const triggerFrameAudioKey = (audioKey: string) => {
     if (!audioKey) return;
     if (audioKey.startsWith('sample:')) {
@@ -5096,6 +5282,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
               { id: 'add' as const, label: 'Insert Keyframe', icon: <Plus size={16} /> },
               { id: 'eraser' as const, label: 'Erase Keyframe', icon: <Eraser size={16} /> },
             ]
+        : editorMode === 'char' || editorMode === 'story'
+          ? [{ id: 'select' as const, label: 'Select', icon: <MousePointer2 size={16} /> }]
         : editorMode === 'tiles'
           ? [
               { id: 'select' as const, label: 'Select', icon: <MousePointer2 size={16} /> },
@@ -5227,11 +5415,15 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             ? midiUndoStack.length > 0
             : editorMode === 'frame'
               ? frameUndoStack.length > 0
-              : editorMode === 'image'
-                ? imageUndoStack.length > 0
-                : editorMode === 'atlas'
-                  ? atlasUndoStack.length > 0
-                  : undoStack.length > 0;
+              : editorMode === 'char'
+                ? charUndoStack.length > 0
+                : editorMode === 'story'
+                  ? storyUndoStack.length > 0
+                  : editorMode === 'image'
+                    ? imageUndoStack.length > 0
+                    : editorMode === 'atlas'
+                      ? atlasUndoStack.length > 0
+                      : undoStack.length > 0;
   const canRedo =
     editorMode === 'script'
       ? scriptHistoryStatus.canRedo
@@ -5245,11 +5437,15 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             ? midiRedoStack.length > 0
             : editorMode === 'frame'
               ? frameRedoStack.length > 0
-              : editorMode === 'image'
-                ? imageRedoStack.length > 0
-                : editorMode === 'atlas'
-                  ? atlasRedoStack.length > 0
-                  : redoStack.length > 0;
+              : editorMode === 'char'
+                ? charRedoStack.length > 0
+                : editorMode === 'story'
+                  ? storyRedoStack.length > 0
+                  : editorMode === 'image'
+                    ? imageRedoStack.length > 0
+                    : editorMode === 'atlas'
+                      ? atlasRedoStack.length > 0
+                      : redoStack.length > 0;
 
   const downloadBlobFile = (blob: Blob, fileName: string) => {
     const url = URL.createObjectURL(blob);
@@ -5578,6 +5774,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       audioSamples,
       soundtrack,
       frameAnimations,
+      characterCreator,
+      storyScenes: storyLibrary,
       hudBadges,
       theme: themeConfig,
       scripts: gameScripts,
@@ -5663,6 +5861,8 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
         audioSamples,
         soundtrack,
         frameAnimations,
+        characterCreator,
+        storyScenes: storyLibrary,
         hudBadges,
         theme: themeConfig,
         scripts: gameScripts,
@@ -5795,6 +5995,14 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
               handleUndoFrame();
               return;
             }
+            if (editorMode === 'char') {
+              handleUndoChar();
+              return;
+            }
+            if (editorMode === 'story') {
+              handleUndoStory();
+              return;
+            }
             canvasActions.handleUndo();
           }}
           onRedo={() => {
@@ -5817,6 +6025,14 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             }
             if (editorMode === 'frame') {
               handleRedoFrame();
+              return;
+            }
+            if (editorMode === 'char') {
+              handleRedoChar();
+              return;
+            }
+            if (editorMode === 'story') {
+              handleRedoStory();
               return;
             }
             canvasActions.handleRedo();
@@ -6192,6 +6408,23 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             onDeleteFrameKeyframe={handleDeleteFrameKeyframe}
             onCommitFrameStageOffset={handleCommitFrameStageOffset}
             onPushFrameUndoSnapshot={pushFrameUndoSnapshot}
+            characterCreatorConfig={characterCreator}
+            selectedCharRigId={selectedCharRigId}
+            selectedCharSlotId={selectedCharSlotId}
+            charPreviewAppearance={charPreviewAppearance}
+            onSelectCharSlot={setSelectedCharSlotId}
+            onUpdateCharacterCreator={handleUpdateCharacterCreator}
+            onUpdateCharPreview={setCharPreviewAppearance}
+            onRandomizeCharPreview={handleRandomizeCharPreview}
+            onZoomIn={() => setZoomIndexForCurrentMode((z) => z + 1)}
+            onZoomOut={() => setZoomIndexForCurrentMode((z) => z - 1)}
+            onZoomReset={() => setZoomIndexForCurrentMode(2)}
+            storyLibrary={storyLibrary}
+            selectedStorySceneId={selectedStorySceneId}
+            selectedStoryBeatId={selectedStoryBeatId}
+            onSelectStoryScene={setSelectedStorySceneId}
+            onSelectStoryBeat={setSelectedStoryBeatId}
+            onUpdateStoryScene={handleUpdateStoryScene}
           />
 
           <EditorSidebar
@@ -6703,6 +6936,33 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             onDuplicateFrameKeyframe={handleDuplicateFrameKeyframe}
             onDeleteFrameKeyframe={handleDeleteFrameKeyframe}
             onAuditionFrameAudioEvent={triggerFrameAudioKey}
+            characterCreatorConfig={characterCreator}
+            selectedCharRigId={selectedCharRigId}
+            selectedCharSlotId={selectedCharSlotId}
+            charPreviewAppearance={charPreviewAppearance}
+            onSelectCharRig={(rigId) => {
+              setSelectedCharRigId(rigId);
+              const rig = characterCreator.rigs.find((r) => r.id === rigId);
+              setSelectedCharSlotId(rig?.slots[0]?.id ?? '');
+              setCharPreviewAppearance((prev) => ({
+                ...createDefaultAppearance(characterCreator, rigId),
+                name: prev.name,
+              }));
+            }}
+            onSelectCharSlot={setSelectedCharSlotId}
+            onUpdateCharacterCreator={handleUpdateCharacterCreator}
+            onUpdateCharPreview={setCharPreviewAppearance}
+            onRandomizeCharPreview={handleRandomizeCharPreview}
+            storyLibrary={storyLibrary}
+            selectedStorySceneId={selectedStorySceneId}
+            selectedStoryBeatId={selectedStoryBeatId}
+            onSelectStoryScene={(sceneId) => {
+              setSelectedStorySceneId(sceneId);
+              const scene = storyLibrary.scenes.find((s) => s.id === sceneId);
+              setSelectedStoryBeatId(scene?.beats[0]?.id ?? '');
+            }}
+            onSelectStoryBeat={setSelectedStoryBeatId}
+            onUpdateStoryLibrary={handleUpdateStoryLibrary}
           />
         </div>
 

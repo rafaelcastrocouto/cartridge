@@ -1,7 +1,7 @@
 {
   "version": 2,
   "sheetWidth": 378,
-  "sheetHeight": 372,
+  "sheetHeight": 468,
   "grid": {
     "cols": 8,
     "cellW": 32,
@@ -110,6 +110,18 @@
       "row": 3,
       "spanCols": 6,
       "spanRows": 3
+    },
+    {
+      "key": "cartridge_glasses",
+      "category": "accessories",
+      "x": 12,
+      "y": 384,
+      "w": 64,
+      "h": 72,
+      "col": 0,
+      "row": 6,
+      "spanCols": 2,
+      "spanRows": 2
     }
   ]
 }

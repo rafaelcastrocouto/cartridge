@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2027-01-01
+
+### Added
+- Added a welcome animation dialog (`empty_welcome`) to the Empty Starter game using the customized `$player` Cartie portrait, automatic first-play intro, a **Welcome** replay HUD button, and a gentle floating idle bob on the hero sprite.
+- Added smooth entrance fade/slide and `motion` (`hop` / `shake`) beat transitions to `StoryCutsceneOverlay` (respecting `prefers-reduced-motion`).
+
+### Fixed
+- Restored the `data:application/zip;base64,` prefix on `scriptsZip` in Empty Starter and Sunny Life, added loader diagnostics in `src/app/gameScriptsZip.ts`, and guarded `StoryCutsceneOverlay` trigger beats against duplicate firing.
+
 ## [0.2.2] - 2026-12-31
 
 ### Changed

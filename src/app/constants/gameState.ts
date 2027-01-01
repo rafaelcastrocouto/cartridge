@@ -448,6 +448,12 @@ export function applyGameData(next: GameData): void {
   GAME_DATA.frameAnimations = next.frameAnimations
     ? (JSON.parse(JSON.stringify(next.frameAnimations)) as GameData['frameAnimations'])
     : undefined;
+  GAME_DATA.characterCreator = next.characterCreator
+    ? (JSON.parse(JSON.stringify(next.characterCreator)) as GameData['characterCreator'])
+    : undefined;
+  GAME_DATA.storyScenes = next.storyScenes
+    ? (JSON.parse(JSON.stringify(next.storyScenes)) as GameData['storyScenes'])
+    : undefined;
   GAME_DATA.hudBadges = next.hudBadges
     ? (JSON.parse(JSON.stringify(next.hudBadges)) as GameData['hudBadges'])
     : undefined;

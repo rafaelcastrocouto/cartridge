@@ -27,6 +27,18 @@ import {
   createDefaultThemeConfig,
   type GameThemeConfig,
 } from '../../../app/gameTheme';
+import {
+  cloneCharacterCreatorConfig,
+  createDefaultAppearance,
+  createDefaultCharacterCreatorConfig,
+  type CharacterCreatorConfig,
+  type SavedCharacterAppearance,
+} from '../../../app/characterCreator';
+import {
+  cloneStoryLibrary,
+  createDefaultStoryLibrary,
+  type StoryLibrary,
+} from '../../../app/storyScenes';
 import type { GameHudBadgesConfig } from '../../../app/types';
 import type { HudBadgeSelection } from '../hudBadges';
 import { cloneControlBindings } from '../../../app/keybindings';
@@ -92,6 +104,8 @@ interface UseGamePersistenceParams {
   audioSamples: AudioSample[];
   soundtrack: GameSoundtrack;
   frameAnimations: FrameAnimationLibrary;
+  characterCreator: CharacterCreatorConfig;
+  storyScenes: StoryLibrary;
   hudBadges: GameHudBadgesConfig;
   themeConfig: GameThemeConfig;
   gameScripts: Record<string, string>;
@@ -153,6 +167,17 @@ interface UseGamePersistenceParams {
   setSelectedFrameAnimationId: React.Dispatch<React.SetStateAction<string>>;
   setSelectedFrameTrackId: React.Dispatch<React.SetStateAction<string | null>>;
   setSelectedFrameKeyframeId: React.Dispatch<React.SetStateAction<string | null>>;
+  setCharacterCreator: React.Dispatch<React.SetStateAction<CharacterCreatorConfig>>;
+  setCharUndoStack: React.Dispatch<React.SetStateAction<CharacterCreatorConfig[]>>;
+  setCharRedoStack: React.Dispatch<React.SetStateAction<CharacterCreatorConfig[]>>;
+  setSelectedCharRigId: React.Dispatch<React.SetStateAction<string>>;
+  setSelectedCharSlotId: React.Dispatch<React.SetStateAction<string>>;
+  setCharPreviewAppearance: React.Dispatch<React.SetStateAction<SavedCharacterAppearance>>;
+  setStoryLibrary: React.Dispatch<React.SetStateAction<StoryLibrary>>;
+  setStoryUndoStack: React.Dispatch<React.SetStateAction<StoryLibrary[]>>;
+  setStoryRedoStack: React.Dispatch<React.SetStateAction<StoryLibrary[]>>;
+  setSelectedStorySceneId: React.Dispatch<React.SetStateAction<string>>;
+  setSelectedStoryBeatId: React.Dispatch<React.SetStateAction<string>>;
   setHudBadges: React.Dispatch<React.SetStateAction<GameHudBadgesConfig>>;
   setHudBadgesUndoStack: React.Dispatch<React.SetStateAction<GameHudBadgesConfig[]>>;
   setHudBadgesRedoStack: React.Dispatch<React.SetStateAction<GameHudBadgesConfig[]>>;
@@ -200,6 +225,8 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     audioSamples,
     soundtrack,
     frameAnimations,
+    characterCreator,
+    storyScenes,
     hudBadges,
     themeConfig,
     gameScripts,
@@ -259,6 +286,17 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     setSelectedFrameAnimationId,
     setSelectedFrameTrackId,
     setSelectedFrameKeyframeId,
+    setCharacterCreator,
+    setCharUndoStack,
+    setCharRedoStack,
+    setSelectedCharRigId,
+    setSelectedCharSlotId,
+    setCharPreviewAppearance,
+    setStoryLibrary,
+    setStoryUndoStack,
+    setStoryRedoStack,
+    setSelectedStorySceneId,
+    setSelectedStoryBeatId,
     setHudBadges,
     setHudBadgesUndoStack,
     setHudBadgesRedoStack,
@@ -306,6 +344,8 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
       audioSamples,
       soundtrack,
       frameAnimations,
+      characterCreator,
+      storyScenes,
       hudBadges,
       theme: themeConfig,
       scripts: gameScripts,
@@ -432,6 +472,27 @@ export function useGamePersistence(params: UseGamePersistenceParams) {
     setSelectedFrameAnimationId(initialFrameAnim?.id ?? '');
     setSelectedFrameTrackId(initialFrameAnim?.tracks[0]?.id ?? null);
     setSelectedFrameKeyframeId(initialFrameAnim?.tracks[0]?.keyframes[0]?.id ?? null);
+    const loadedCharCreator = hydrated.characterCreator
+      ? cloneCharacterCreatorConfig(hydrated.characterCreator)
+      : createDefaultCharacterCreatorConfig();
+    setCharacterCreator(loadedCharCreator);
+    setCharUndoStack([]);
+    setCharRedoStack([]);
+    const initialRig =
+      loadedCharCreator.rigs.find((r) => r.id === loadedCharCreator.defaultRigId) ??
+      loadedCharCreator.rigs[0];
+    setSelectedCharRigId(initialRig?.id ?? '');
+    setSelectedCharSlotId(initialRig?.slots[0]?.id ?? '');
+    setCharPreviewAppearance(createDefaultAppearance(loadedCharCreator, initialRig?.id));
+    const loadedStoryLibrary = hydrated.storyScenes
+      ? cloneStoryLibrary(hydrated.storyScenes)
+      : createDefaultStoryLibrary();
+    setStoryLibrary(loadedStoryLibrary);
+    setStoryUndoStack([]);
+    setStoryRedoStack([]);
+    const initialScene = loadedStoryLibrary.scenes[0];
+    setSelectedStorySceneId(initialScene?.id ?? '');
+    setSelectedStoryBeatId(initialScene?.beats[0]?.id ?? '');
     const loadedHudBadges =
       cloneGameHudBadgesConfig(hydrated.hudBadges) ?? createEmptyHudBadgesConfig();
     setHudBadges(loadedHudBadges);

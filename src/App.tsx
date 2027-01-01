@@ -9,6 +9,14 @@ import { ScreenTransitionOverlay } from './components/ScreenTransitionOverlay';
 import { ScriptScreenHost } from './components/ScriptScreenHost';
 import { ScriptTrustModal } from './components/ScriptTrustModal';
 import { StartMenu } from './components/StartMenu';
+import { CharacterCreatorOverlay } from './components/CharacterCreatorOverlay';
+import { StoryCutsceneOverlay } from './components/StoryCutsceneOverlay';
+import {
+  runtimeOverlays,
+  type OpenCreatorRequest,
+  type PlayStoryRequest,
+} from './app/runtimeOverlays';
+import type { SavedCharacterAppearance } from './app/characterCreator';
 import { compileScopedThemeCss, createDefaultThemeConfig } from './app/gameTheme';
 import { trustGameScripts } from './app/scriptTrust';
 import {
@@ -273,8 +281,10 @@ export default function App() {
   const [resolvedUiTheme, setResolvedUiTheme] = useState<ResolvedUiTheme>(() =>
     resolveUiTheme(optionsPrefs.uiTheme)
   );
-  const [, setSpriteRevision] = useState(0);
+  const [spriteRevision, setSpriteRevision] = useState(0);
   const [hud, setHud] = useState<HudSnapshot>(() => buildHudSnapshot(engineRef.current!));
+  const [activeCreatorReq, setActiveCreatorReq] = useState<OpenCreatorRequest | null>(null);
+  const [activeStoryReq, setActiveStoryReq] = useState<PlayStoryRequest | null>(null);
   const [pendingScriptApproval, setPendingScriptApproval] = useState<{
     gameData: GameData;
     scriptNames: string[];
@@ -323,6 +333,19 @@ export default function App() {
 
   useEffect(() => {
     return subscribeSpritesUpdated(() => setSpriteRevision((r) => r + 1));
+  }, []);
+
+  useEffect(() => {
+    runtimeOverlays.setListener({
+      onOpenCreator: (req) => setActiveCreatorReq(req),
+      onCloseCreator: () => setActiveCreatorReq(null),
+      onPlayStory: (req) => setActiveStoryReq(req),
+      onStopStory: () => setActiveStoryReq(null),
+    });
+    return () => {
+      runtimeOverlays.setListener(null);
+      runtimeOverlays.setStoryPlaying(false);
+    };
   }, []);
 
   const customOptionDefs = optionsModalNode?.customOptions ?? [];
@@ -1251,6 +1274,24 @@ export default function App() {
         options_modal: {
           open_options: () => setOptionsOpen(true),
           close_options: () => setOptionsOpen(false),
+        },
+        character_creator: {
+          open_creator: () => {
+            const eng = engineRef.current;
+            const current =
+              (eng?.scriptState.__savedCharacter as SavedCharacterAppearance | undefined) ?? null;
+            runtimeOverlays.openCreator({
+              initial: current,
+              allowCancel: true,
+              onComplete: (appearance) => {
+                if (eng) eng.scriptState.__savedCharacter = appearance;
+                uiSignalBus.emit('character_creator', 'look_confirmed', { appearance });
+              },
+              onCancel: () => {
+                uiSignalBus.emit('character_creator', 'look_cancelled');
+              },
+            });
+          },
         },
         gamepad_simulator: {
           toggle_overlay: () => {
@@ -3066,6 +3107,52 @@ export default function App() {
           }}
           onDeny={() => {
             setPendingScriptApproval(null);
+          }}
+        />
+      )}
+
+      {activeCreatorReq && activeGameData.characterCreator && (
+        <CharacterCreatorOverlay
+          config={activeGameData.characterCreator}
+          rigId={activeCreatorReq.rigId}
+          initialAppearance={activeCreatorReq.initial}
+          allowCancel={activeCreatorReq.allowCancel}
+          title={activeCreatorReq.title}
+          subtitle={activeCreatorReq.subtitle}
+          confirmLabel={activeCreatorReq.confirmLabel}
+          spriteRevision={spriteRevision}
+          onConfirm={(appearance) => {
+            const req = activeCreatorReq;
+            setActiveCreatorReq(null);
+            req.onComplete?.(appearance);
+          }}
+          onCancel={() => {
+            const req = activeCreatorReq;
+            setActiveCreatorReq(null);
+            req.onCancel?.();
+          }}
+        />
+      )}
+
+      {activeStoryReq && activeGameData.storyScenes && (
+        <StoryCutsceneOverlay
+          library={activeGameData.storyScenes}
+          sceneId={activeStoryReq.sceneId}
+          initialFlags={activeStoryReq.flags}
+          characterConfig={activeGameData.characterCreator}
+          playerAppearance={
+            (engineRef.current?.scriptState.__savedCharacter as SavedCharacterAppearance | undefined) ??
+            null
+          }
+          spriteRevision={spriteRevision}
+          onTrigger={(trigger) => {
+            activeStoryReq.onTrigger?.(trigger);
+          }}
+          onComplete={(finalFlags, skipped) => {
+            const req = activeStoryReq;
+            runtimeOverlays.setStoryPlaying(false);
+            setActiveStoryReq(null);
+            req.onComplete?.(finalFlags, skipped);
           }}
         />
       )}

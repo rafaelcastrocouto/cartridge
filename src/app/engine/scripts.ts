@@ -17,6 +17,12 @@ import type { TriggerType } from '../gameActions';
 import { clamp, dist } from '../pathfinding';
 import { sfx } from '../sound';
 import { getSpriteCanvas } from '../sprites';
+import {
+  compositeCharacterCanvas,
+  type SavedCharacterAppearance,
+} from '../characterCreator';
+import { runtimeOverlays, type OpenCreatorRequest, type PlayStoryRequest } from '../runtimeOverlays';
+import type { StoryFlagValue } from '../storyScenes';
 import type {
   AbilityKey,
   CombatEntity,
@@ -383,6 +389,27 @@ export interface GameScriptApi {
   viewW: number;
   viewH: number;
   claimGamepadMove: () => void;
+  openCharacterCreator: (options?: OpenCreatorRequest) => boolean;
+  getSavedCharacter: () => SavedCharacterAppearance | null;
+  setSavedCharacter: (appearance: SavedCharacterAppearance | null) => void;
+  drawCharacter: (
+    ctx: CanvasRenderingContext2D,
+    appearance: SavedCharacterAppearance | null | undefined,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    expression?: string,
+    centered?: boolean
+  ) => boolean;
+  playStoryScene: (
+    sceneId: string,
+    options?: Omit<PlayStoryRequest, 'sceneId'>
+  ) => boolean;
+  stopStoryScene: () => void;
+  isStoryPlaying: () => boolean;
+  getStoryFlag: (id: string) => StoryFlagValue | undefined;
+  setStoryFlag: (id: string, value: StoryFlagValue) => void;
 }
 
 function buildScriptApi(engine: EngineInternals): GameScriptApi {
@@ -510,6 +537,80 @@ function buildScriptApi(engine: EngineInternals): GameScriptApi {
     },
     claimGamepadMove: () => {
       engine.scriptClaimedGamepadMove = true;
+    },
+    openCharacterCreator: (options?: OpenCreatorRequest) => {
+      const storage = createGameStorage(GAME_DATA.id);
+      const current =
+        (engine.scriptState.__savedCharacter as SavedCharacterAppearance | undefined) ??
+        storage.get<SavedCharacterAppearance>('character_appearance') ??
+        null;
+      return runtimeOverlays.openCreator({
+        initial: current,
+        ...(options ?? {}),
+        onComplete: (appearance) => {
+          engine.scriptState.__savedCharacter = appearance;
+          storage.set('character_appearance', appearance);
+          options?.onComplete?.(appearance);
+        },
+      });
+    },
+    getSavedCharacter: () => {
+      const storage = createGameStorage(GAME_DATA.id);
+      return (
+        (engine.scriptState.__savedCharacter as SavedCharacterAppearance | undefined) ??
+        storage.get<SavedCharacterAppearance>('character_appearance') ??
+        null
+      );
+    },
+    setSavedCharacter: (appearance) => {
+      const storage = createGameStorage(GAME_DATA.id);
+      if (appearance) {
+        engine.scriptState.__savedCharacter = appearance;
+        storage.set('character_appearance', appearance);
+      } else {
+        delete engine.scriptState.__savedCharacter;
+        storage.remove('character_appearance');
+      }
+    },
+    drawCharacter: (ctx, appearance, x, y, w, h, expression = 'neutral', centered = true) => {
+      const cfg = GAME_DATA.characterCreator;
+      if (!cfg || !appearance) return false;
+      const comp = compositeCharacterCanvas(cfg, appearance, getSpriteCanvas, { expression });
+      if (!comp) return false;
+      ctx.imageSmoothingEnabled = false;
+      if (centered) ctx.drawImage(comp, Math.round(x - w / 2), Math.round(y - h / 2), w, h);
+      else ctx.drawImage(comp, Math.round(x), Math.round(y), w, h);
+      return true;
+    },
+    playStoryScene: (sceneId, options) => {
+      const flagsMap = (engine.scriptState.__storyFlags ?? {}) as Record<string, StoryFlagValue>;
+      return runtimeOverlays.playStory({
+        sceneId,
+        flags: options?.flags ?? flagsMap,
+        onTrigger: (trigger) => {
+          if (trigger.kind === 'play_sfx' && trigger.target) {
+            const fn = (sfx as unknown as Record<string, unknown>)[trigger.target];
+            if (typeof fn === 'function') fn();
+          }
+          options?.onTrigger?.(trigger);
+        },
+        onComplete: (finalFlags, skipped) => {
+          engine.scriptState.__storyFlags = { ...flagsMap, ...finalFlags };
+          options?.onComplete?.(finalFlags, skipped);
+        },
+      });
+    },
+    stopStoryScene: () => {
+      runtimeOverlays.stopStory();
+    },
+    isStoryPlaying: () => runtimeOverlays.isStoryPlaying(),
+    getStoryFlag: (id) => {
+      const flagsMap = (engine.scriptState.__storyFlags ?? {}) as Record<string, StoryFlagValue>;
+      return flagsMap[id];
+    },
+    setStoryFlag: (id, value) => {
+      const prev = (engine.scriptState.__storyFlags ?? {}) as Record<string, StoryFlagValue>;
+      engine.scriptState.__storyFlags = { ...prev, [id]: value };
     },
   };
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AudioLines,
   Box,
+  Clapperboard,
   ClipboardPaste,
   Code2,
   Copy,
@@ -22,6 +23,7 @@ import {
   Sliders,
   Sun,
   Trees,
+  UserRound,
   Workflow,
 } from 'lucide-react';
 import { GameData } from '../../../app/constants';
@@ -271,9 +273,11 @@ export const EditorHeaderToolbar: React.FC<EditorHeaderToolbarProps> = ({
             ['image', 'Image', <ImageIcon size={15} />],
             ['atlas', 'Atlas', <Grid3X3 size={15} />],
             ['frame', 'Frame', <Film size={15} />],
+            ['char', 'Char', <UserRound size={15} />],
             ['tiles', 'Tiles', <Box size={15} />],
             ['paths', 'Path', <Route size={15} />],
             ['objects', 'Object', <Trees size={15} />],
+            ['story', 'Story', <Clapperboard size={15} />],
             ['actions', 'Rules', <Workflow size={15} />],
             ['sample', 'Sample', <AudioLines size={15} />],
             ['midi', 'MIDI', <Music size={15} />],

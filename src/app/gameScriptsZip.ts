@@ -364,11 +364,19 @@ export function unzipScriptsDataUrlSync(
   if (cached) return cloneGameScripts(cached);
 
   const payload = extractBase64Payload(scriptsZip);
-  if (!payload) return undefined;
+  if (!payload) {
+    console.warn(
+      '[scriptsZip] Ignoring scriptsZip without valid "data:application/zip;base64," prefix.'
+    );
+    return undefined;
+  }
 
   try {
     const bytes = base64ToBytes(payload);
-    if (bytes.length < 22) return undefined;
+    if (bytes.length < 22) {
+      console.warn('[scriptsZip] Ignoring truncated scriptsZip payload (< 22 bytes).');
+      return undefined;
+    }
 
     // Locate End of Central Directory (PK\x05\x06)
     const minOffset = Math.max(0, bytes.length - 65557);
@@ -384,7 +392,10 @@ export function unzipScriptsDataUrlSync(
         break;
       }
     }
-    if (eocdPos === -1) return undefined;
+    if (eocdPos === -1) {
+      console.warn('[scriptsZip] Could not locate ZIP End of Central Directory record.');
+      return undefined;
+    }
 
     const totalEntries = readUint16LE(bytes, eocdPos + 10);
     const cdSize = readUint32LE(bytes, eocdPos + 12);
@@ -452,7 +463,8 @@ export function unzipScriptsDataUrlSync(
       return cloneGameScripts(normalized);
     }
     return undefined;
-  } catch {
+  } catch (err) {
+    console.warn('[scriptsZip] Failed to unpack scriptsZip bundle:', err);
     return undefined;
   }
 }

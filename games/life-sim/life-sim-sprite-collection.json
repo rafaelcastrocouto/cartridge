@@ -1,7 +1,7 @@
 {
   "version": 2,
   "sheetWidth": 640,
-  "sheetHeight": 524,
+  "sheetHeight": 792,
   "grid": {
     "cols": 10,
     "cellW": 64,
@@ -1586,6 +1586,318 @@
       "row": 13,
       "spanCols": 1,
       "spanRows": 1
+    },
+    {
+      "key": "char_body_classic",
+      "category": "unit",
+      "x": 10,
+      "y": 526,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_body_tunic",
+      "category": "unit",
+      "x": 60,
+      "y": 526,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_body_sporty",
+      "category": "unit",
+      "x": 110,
+      "y": 526,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_outfit_tee",
+      "category": "unit",
+      "x": 160,
+      "y": 526,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_outfit_tunic",
+      "category": "unit",
+      "x": 210,
+      "y": 526,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_outfit_hoodie",
+      "category": "unit",
+      "x": 260,
+      "y": 526,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_eyes_neutral",
+      "category": "unit",
+      "x": 310,
+      "y": 526,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_eyes_blink",
+      "category": "unit",
+      "x": 360,
+      "y": 526,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_eyes_happy",
+      "category": "unit",
+      "x": 410,
+      "y": 526,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_eyes_sparkle",
+      "category": "unit",
+      "x": 460,
+      "y": 526,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_eyes_sleepy",
+      "category": "unit",
+      "x": 510,
+      "y": 526,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_eyes_wink",
+      "category": "unit",
+      "x": 560,
+      "y": 526,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_eyes_surprised",
+      "category": "unit",
+      "x": 10,
+      "y": 592,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_mouth_smile",
+      "category": "unit",
+      "x": 60,
+      "y": 592,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_mouth_grin",
+      "category": "unit",
+      "x": 110,
+      "y": 592,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_mouth_neutral",
+      "category": "unit",
+      "x": 160,
+      "y": 592,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_mouth_shy",
+      "category": "unit",
+      "x": 210,
+      "y": 592,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_mouth_surprised",
+      "category": "unit",
+      "x": 260,
+      "y": 592,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_mouth_cat",
+      "category": "unit",
+      "x": 310,
+      "y": 592,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_hair_bob_back",
+      "category": "unit",
+      "x": 360,
+      "y": 592,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_hair_bob_front",
+      "category": "unit",
+      "x": 410,
+      "y": 592,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_hair_spiky",
+      "category": "unit",
+      "x": 460,
+      "y": 592,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_hair_twintails_back",
+      "category": "unit",
+      "x": 510,
+      "y": 592,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_hair_twintails_front",
+      "category": "unit",
+      "x": 560,
+      "y": 592,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_hair_curly",
+      "category": "unit",
+      "x": 10,
+      "y": 658,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_hair_sidepart",
+      "category": "unit",
+      "x": 60,
+      "y": 658,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_hair_bun_back",
+      "category": "unit",
+      "x": 110,
+      "y": 658,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_hair_bun_front",
+      "category": "unit",
+      "x": 160,
+      "y": 658,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_hat_beret",
+      "category": "unit",
+      "x": 210,
+      "y": 658,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_hat_headphones",
+      "category": "unit",
+      "x": 260,
+      "y": 658,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_hat_strawribbon",
+      "category": "unit",
+      "x": 310,
+      "y": 658,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_hat_flower",
+      "category": "unit",
+      "x": 360,
+      "y": 658,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_glasses_round",
+      "category": "unit",
+      "x": 410,
+      "y": 658,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_glasses_heart",
+      "category": "unit",
+      "x": 460,
+      "y": 658,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_glasses_square",
+      "category": "unit",
+      "x": 510,
+      "y": 658,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_acc_blush",
+      "category": "unit",
+      "x": 560,
+      "y": 658,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_acc_bandaid",
+      "category": "unit",
+      "x": 10,
+      "y": 724,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_acc_bowtie",
+      "category": "unit",
+      "x": 60,
+      "y": 724,
+      "w": 48,
+      "h": 64
+    },
+    {
+      "key": "char_acc_earrings",
+      "category": "unit",
+      "x": 110,
+      "y": 724,
+      "w": 48,
+      "h": 64
     }
   ]
 }

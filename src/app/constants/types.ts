@@ -14,6 +14,8 @@ import type {
 } from '../types';
 import type { UiFlowGraph } from '../uiFlow';
 import type { GameThemeConfig } from '../gameTheme';
+import type { CharacterCreatorConfig } from '../characterCreator';
+import type { StoryLibrary } from '../storyScenes';
 
 export type KeyBindingGroup = 'Character Movement' | 'Combat & Abilities' | 'Interface';
 export type GamepadBindingGroup =
@@ -503,6 +505,8 @@ export interface GameData {
   audioSamples?: AudioSample[];
   soundtrack?: GameSoundtrack;
   frameAnimations?: FrameAnimationLibrary;
+  characterCreator?: CharacterCreatorConfig;
+  storyScenes?: StoryLibrary;
   hudBadges?: GameHudBadgesConfig;
   theme?: GameThemeConfig;
   scriptsZip?: string;

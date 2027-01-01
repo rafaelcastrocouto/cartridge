@@ -34,6 +34,13 @@ import {
   FrameKeyframeInspector,
   FramePropertiesSection,
 } from '../frame';
+import { CharSidebarPanels } from '../char';
+import { StorySidebarPanels } from '../story';
+import type {
+  CharacterCreatorConfig,
+  SavedCharacterAppearance,
+} from '../../../app/characterCreator';
+import type { StoryLibrary } from '../../../app/storyScenes';
 import {
   HudBadgesLayerOptions,
   HudBadgesListPanel,
@@ -551,6 +558,21 @@ interface EditorSidebarProps {
   onDuplicateFrameKeyframe: (trackId: string, keyframeId: string) => void;
   onDeleteFrameKeyframe: (trackId: string, keyframeId: string) => void;
   onAuditionFrameAudioEvent: (audioKey: string) => void;
+  characterCreatorConfig: CharacterCreatorConfig;
+  selectedCharRigId: string;
+  selectedCharSlotId: string;
+  charPreviewAppearance: SavedCharacterAppearance;
+  onSelectCharRig: (rigId: string) => void;
+  onSelectCharSlot: (slotId: string) => void;
+  onUpdateCharacterCreator: (updater: (draft: CharacterCreatorConfig) => CharacterCreatorConfig) => void;
+  onUpdateCharPreview: (next: SavedCharacterAppearance) => void;
+  onRandomizeCharPreview: () => void;
+  storyLibrary: StoryLibrary;
+  selectedStorySceneId: string;
+  selectedStoryBeatId: string;
+  onSelectStoryScene: (sceneId: string) => void;
+  onSelectStoryBeat: (beatId: string) => void;
+  onUpdateStoryLibrary: (updater: (draft: StoryLibrary) => StoryLibrary) => void;
 }
 
 export const EditorSidebar: React.FC<EditorSidebarProps> = ({
@@ -883,6 +905,21 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   onDuplicateFrameKeyframe,
   onDeleteFrameKeyframe,
   onAuditionFrameAudioEvent,
+  characterCreatorConfig,
+  selectedCharRigId,
+  selectedCharSlotId,
+  charPreviewAppearance,
+  onSelectCharRig,
+  onSelectCharSlot,
+  onUpdateCharacterCreator,
+  onUpdateCharPreview,
+  onRandomizeCharPreview,
+  storyLibrary,
+  selectedStorySceneId,
+  selectedStoryBeatId,
+  onSelectStoryScene,
+  onSelectStoryBeat,
+  onUpdateStoryLibrary,
 }) => {
   const selectedUiScreen =
     uiFlow.screens.find((s) => s.id === selectedUiScreenId) ?? null;
@@ -904,6 +941,50 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   const sidebarScrollRef = usePersistedScroll<HTMLElement>(
     editorMode === 'theme' ? `sidebar::theme::${themeSubTab}` : `sidebar::${editorMode}`
   );
+
+  if (editorMode === 'char') {
+    return (
+      <aside
+        key="sidebar::char"
+        ref={sidebarScrollRef}
+        className="col-span-2 lg:col-span-1 flex flex-col gap-3 min-h-[540px] lg:min-h-0 lg:h-full overflow-y-auto overflow-x-hidden pr-0.5"
+      >
+        <CharSidebarPanels
+          config={characterCreatorConfig}
+          selectedRigId={selectedCharRigId}
+          selectedSlotId={selectedCharSlotId}
+          previewAppearance={charPreviewAppearance}
+          availableSprites={scopedAtlasSprites}
+          onSelectRig={onSelectCharRig}
+          onSelectSlot={onSelectCharSlot}
+          onUpdateConfig={onUpdateCharacterCreator}
+          onUpdatePreview={onUpdateCharPreview}
+          onRandomizePreview={onRandomizeCharPreview}
+        />
+      </aside>
+    );
+  }
+
+  if (editorMode === 'story') {
+    return (
+      <aside
+        key="sidebar::story"
+        ref={sidebarScrollRef}
+        className="col-span-2 lg:col-span-1 flex flex-col gap-3 min-h-[540px] lg:min-h-0 lg:h-full overflow-y-auto overflow-x-hidden pr-0.5"
+      >
+        <StorySidebarPanels
+          library={storyLibrary}
+          characterConfig={characterCreatorConfig}
+          availableSprites={scopedAtlasSprites}
+          selectedSceneId={selectedStorySceneId}
+          selectedBeatId={selectedStoryBeatId}
+          onSelectScene={onSelectStoryScene}
+          onSelectBeat={onSelectStoryBeat}
+          onUpdateLibrary={onUpdateStoryLibrary}
+        />
+      </aside>
+    );
+  }
 
   if (editorMode === 'theme') {
     return (
