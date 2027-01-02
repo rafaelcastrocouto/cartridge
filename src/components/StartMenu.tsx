@@ -24,18 +24,16 @@ interface StartMenuProps {
 const DEFAULT_WYSIWYG_TITLE_CLASS =
   'font-rpg-title text-[36px] tracking-[3px] text-[#ffe9b3] m-0 drop-shadow-[0_3px_2px_rgba(12,9,16,0.95)]';
 
-const PixelSparkle: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 7 7"
-    className={`start-menu-crt-sparkle ${className}`}
-    shapeRendering="crispEdges"
-  >
-    <rect x="3" y="0" width="1" height="7" fill="#ffe699" />
-    <rect x="0" y="3" width="7" height="1" fill="#ffe699" />
-    <rect x="3" y="3" width="1" height="1" fill="#fffaf0" />
-  </svg>
-);
+const PixelSparkle: React.FC<{ src: string; className?: string }> = ({ src, className = '' }) =>
+  src ? (
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className={`pixel-img start-menu-crt-sparkle ${className}`}
+    />
+  ) : null;
 
 export const StartMenu: React.FC<StartMenuProps> = ({
   screenNode,
@@ -115,6 +113,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({
   const githubIconUrl = getSpriteDataUrl(githubEl.spriteKey ?? 'ui_icon_github');
   const discordIconUrl = getSpriteDataUrl(discordEl.spriteKey ?? 'ui_icon_discord');
   const handPointerUrl = getSpriteDataUrl('ui_hand_pointer');
+  const yellowStarUrl = getSpriteDataUrl('particle_star_yellow');
 
   const screenEmitter = screenNode?.particleEmitter ?? DEFAULT_MENU_PARTICLE_EMITTER;
   const screenEmitterKey = getParticleTargetKey('uiScreen', screenNode?.id ?? 'start_menu');
@@ -200,10 +199,10 @@ export const StartMenu: React.FC<StartMenuProps> = ({
 
           {showTitleBanner && titleEl.visible && (
             <div className="start-menu-crt-logo-wrap">
-              <PixelSparkle className="start-menu-crt-sparkle-tl" />
-              <PixelSparkle className="start-menu-crt-sparkle-tr" />
-              <PixelSparkle className="start-menu-crt-sparkle-bl" />
-              <PixelSparkle className="start-menu-crt-sparkle-br" />
+              <PixelSparkle src={yellowStarUrl} className="start-menu-crt-sparkle-tl" />
+              <PixelSparkle src={yellowStarUrl} className="start-menu-crt-sparkle-tr" />
+              <PixelSparkle src={yellowStarUrl} className="start-menu-crt-sparkle-bl" />
+              <PixelSparkle src={yellowStarUrl} className="start-menu-crt-sparkle-br" />
               {useCustomTitleRender ? (
                 <h1 className={titleEl.className}>{titleEl.text}</h1>
               ) : (

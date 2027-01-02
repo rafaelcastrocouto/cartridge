@@ -440,7 +440,7 @@ export const UiScreenWysiwygEditor: React.FC<UiScreenWysiwygEditorProps> = ({
             className="inline-flex items-center justify-center relative cursor-pointer"
           >
             {overlayControls}
-            <img src={spriteUrl} alt={el.label ?? el.id} className={mergedClassName} />
+            <img src={spriteUrl} alt={el.label ?? el.id} className={`pixel-img ${mergedClassName}`} />
           </span>
         );
       }
@@ -450,7 +450,7 @@ export const UiScreenWysiwygEditor: React.FC<UiScreenWysiwygEditorProps> = ({
           src={spriteUrl}
           alt={el.label ?? el.id}
           onClick={handleClick}
-          className={`${mergedClassName} cursor-pointer`}
+          className={`pixel-img ${mergedClassName} cursor-pointer`}
         />
       );
     }
@@ -908,7 +908,7 @@ export const UiScreenWysiwygEditor: React.FC<UiScreenWysiwygEditorProps> = ({
         >
           <div
             data-stage-inner="true"
-            className="relative flex items-center justify-center overflow-hidden rounded border border-[#4d3c2b]/70 shadow-2xl"
+            className="pixel-img relative flex items-center justify-center overflow-hidden rounded border border-[#4d3c2b]/70 shadow-2xl"
             style={{
               width: stageSize.w,
               height: stageSize.h,

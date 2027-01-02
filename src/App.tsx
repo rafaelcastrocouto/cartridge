@@ -2692,7 +2692,7 @@ export default function App() {
       {showMenuBackdrop && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none fixed inset-0 z-10 overflow-hidden bg-[#14101a] ${
+          className={`pixel-img pointer-events-none fixed inset-0 z-10 overflow-hidden bg-[#14101a] ${
             useEmbeddedMenuBackdrop
               ? 'bg-[image:var(--cartridge-menu-bg)] bg-cover bg-center bg-no-repeat'
               : ''
@@ -2702,7 +2702,7 @@ export default function App() {
             <img
               src={menuBackdropUrl}
               alt=""
-              className="block h-full w-full object-cover object-center"
+              className="pixel-img block h-full w-full object-cover object-center"
             />
           )}
         </div>

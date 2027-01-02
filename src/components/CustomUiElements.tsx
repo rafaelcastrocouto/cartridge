@@ -102,7 +102,7 @@ const renderCustomNode = (el: UiDomElementDef, screenId: string): React.ReactNod
             <img
               src={spriteUrl}
               alt={el.label ?? ''}
-              className={`${el.className} relative z-10`}
+              className={`pixel-img ${el.className} relative z-10`}
               onClick={handleTrigger}
             />
           </span>
@@ -111,7 +111,7 @@ const renderCustomNode = (el: UiDomElementDef, screenId: string): React.ReactNod
             key={el.id}
             src={spriteUrl}
             alt={el.label ?? ''}
-            className={el.className}
+            className={`pixel-img ${el.className}`}
             onClick={handleTrigger}
           />
         )
