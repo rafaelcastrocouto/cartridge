@@ -14,7 +14,7 @@ import { MenuNavDir, pollMenuGamepadState } from './gamepadInput';
 const FOCUSABLE_SELECTOR =
   'button:not(:disabled), input[type="range"]:not(:disabled), input[type="checkbox"]:not(:disabled), [data-gamepad-focusable="true"]';
 
-const SCOPE_ORDER = ['options', 'shop', 'modal', 'screen', 'buyback'] as const;
+const SCOPE_ORDER = ['options', 'shop', 'modal', 'screen', 'stage-select', 'chess-setup', 'buyback'] as const;
 
 function isElementVisible(el: HTMLElement): boolean {
   if (el.closest('[data-gamepad-ignore="true"]')) return false;
