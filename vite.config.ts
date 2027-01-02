@@ -20,16 +20,20 @@ function injectVersionMeta(html: string): string {
   return html.replace('</head>', () => `    ${metaTag}\n  </head>`);
 }
 
-function readMenuBackgroundDataUrl(): string {
-  const bgPath = path.resolve(rootDir, 'assets/menu-background.jpg');
+function readMenuBackgroundDataUrl(filename = 'assets/menu-background.jpg'): string {
+  const bgPath = path.resolve(rootDir, filename);
   if (!fs.existsSync(bgPath)) {
-    throw new Error('Missing assets/menu-background.jpg required for initial HTML backdrop.');
+    throw new Error(`Missing ${filename} required for initial HTML backdrop.`);
   }
   return `data:image/jpeg;base64,${fs.readFileSync(bgPath).toString('base64')}`;
 }
 
-function injectMenuBackgroundStyle(html: string, bgDataUrl: string): string {
-  const styleTag = `<style id="cartridge-menu-bg-style">:root{--cartridge-menu-bg:url("${bgDataUrl}");}</style>`;
+function buildMenuBackgroundStyleTag(nightDataUrl: string, dayDataUrl: string): string {
+  return `<style id="cartridge-menu-bg-style">:root{--cartridge-menu-bg-night:url("${nightDataUrl}");--cartridge-menu-bg-day:url("${dayDataUrl}");--cartridge-menu-bg:var(--cartridge-menu-bg-night);}:root[data-ui-theme="light"]{--cartridge-menu-bg:var(--cartridge-menu-bg-day);}</style>`;
+}
+
+function injectMenuBackgroundStyle(html: string, nightDataUrl: string, dayDataUrl: string): string {
+  const styleTag = buildMenuBackgroundStyleTag(nightDataUrl, dayDataUrl);
   if (/<style\s+id=["']cartridge-menu-bg-style["'][^>]*>[\s\S]*?<\/style>/i.test(html)) {
     return html.replace(
       /<style\s+id=["']cartridge-menu-bg-style["'][^>]*>[\s\S]*?<\/style>/i,
@@ -109,7 +113,7 @@ function collectProjectTextFiles(): Array<{ zipPath: string; content: string }> 
   return files;
 }
 
-function buildBootHtml(zipBase64: string, menuBgDataUrl: string): string {
+function buildBootHtml(zipBase64: string, menuBgDataUrl: string, menuBgDayDataUrl: string): string {
   const wrappedDataUrl = `data:application/zip;base64,\n${wrapBase64(zipBase64)}`;
   const bootScript = `(() => {
   const bootEl = document.getElementById('cartridge-boot');
@@ -414,7 +418,7 @@ function buildBootHtml(zipBase64: string, menuBgDataUrl: string): string {
         } catch {}
       })();
     </script>
-    <style id="cartridge-menu-bg-style">:root{--cartridge-menu-bg:url("${menuBgDataUrl}");}</style>
+    ${buildMenuBackgroundStyleTag(menuBgDataUrl, menuBgDayDataUrl)}
     <style>
       html, body {
         margin: 0;
@@ -634,8 +638,9 @@ function singleFileDevPlugin(): Plugin {
         if ((url === '/' || url === '/index.html') && fs.existsSync(srcHtmlPath)) {
           try {
             const rawHtml = fs.readFileSync(srcHtmlPath, 'utf8');
-            const bgDataUrl = readMenuBackgroundDataUrl();
-            const withMeta = injectMenuBackgroundStyle(injectVersionMeta(rawHtml), bgDataUrl);
+            const bgDataUrl = readMenuBackgroundDataUrl('assets/menu-background.jpg');
+            const bgDayDataUrl = readMenuBackgroundDataUrl('assets/menu-background-day.jpg');
+            const withMeta = injectMenuBackgroundStyle(injectVersionMeta(rawHtml), bgDataUrl, bgDayDataUrl);
             const transformed = await server.transformIndexHtml(req.url || '/', withMeta);
             res.statusCode = 200;
             res.setHeader('Content-Type', 'text/html');
@@ -733,8 +738,9 @@ function singleFileBuildPlugin(): Plugin {
           compressionOptions: { level: 9 },
         });
         const zipBase64 = zipBuf.toString('base64');
-        const menuBgDataUrl = readMenuBackgroundDataUrl();
-        const html = injectVersionMeta(buildBootHtml(zipBase64, menuBgDataUrl));
+        const menuBgDataUrl = readMenuBackgroundDataUrl('assets/menu-background.jpg');
+        const menuBgDayDataUrl = readMenuBackgroundDataUrl('assets/menu-background-day.jpg');
+        const html = injectVersionMeta(buildBootHtml(zipBase64, menuBgDataUrl, menuBgDayDataUrl));
 
         // Verify outer shell is strictly ASCII and free of HTML-sensitive sequences inside executable script tags
         for (let i = 0; i < html.length; i++) {
@@ -754,7 +760,7 @@ function singleFileBuildPlugin(): Plugin {
         const fmtMb = (n: number) => `${(n / (1024 * 1024)).toFixed(2)} MB`;
         const fmtKb = (n: number) => `${(n / 1024).toFixed(1)} KB`;
         console.log(
-          `[single-file-zip] app.js=${fmtMb(Buffer.byteLength(appJs, 'utf8'))}, app.css=${fmtMb(Buffer.byteLength(cleanedCss, 'utf8'))}, menuBg=${fmtKb(Buffer.byteLength(menuBgDataUrl, 'utf8'))}, project=${projectFiles.length} files, zip=${fmtMb(zipBuf.length)}, index.html=${fmtMb(Buffer.byteLength(html, 'utf8'))}`
+          `[single-file-zip] app.js=${fmtMb(Buffer.byteLength(appJs, 'utf8'))}, app.css=${fmtMb(Buffer.byteLength(cleanedCss, 'utf8'))}, menuBg=${fmtKb(Buffer.byteLength(menuBgDataUrl, 'utf8'))}, menuBgDay=${fmtKb(Buffer.byteLength(menuBgDayDataUrl, 'utf8'))}, project=${projectFiles.length} files, zip=${fmtMb(zipBuf.length)}, index.html=${fmtMb(Buffer.byteLength(html, 'utf8'))}`
         );
       },
     },

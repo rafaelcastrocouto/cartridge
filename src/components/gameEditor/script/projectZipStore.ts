@@ -22,18 +22,20 @@ const BINARY_ASSET_URLS = import.meta.glob<string>(
   [
     '/assets/*.{png,jpg,jpeg,webp,ico,svg}',
     '!/assets/menu-background.jpg',
+    '!/assets/menu-background-day.jpg',
     '/games/*/*.{png,jpg,jpeg,webp,ico,svg}',
   ],
   { eager: true, import: 'default' }
 );
 
-const MENU_BACKGROUND_PATH = 'assets/menu-background.jpg';
+const EMBEDDED_MENU_BACKGROUNDS: Array<{ cssVar: string; zipPath: string }> = [
+  { cssVar: '--cartridge-menu-bg-night', zipPath: 'assets/menu-background.jpg' },
+  { cssVar: '--cartridge-menu-bg-day', zipPath: 'assets/menu-background-day.jpg' },
+];
 
-function getEmbeddedMenuBackgroundUrl(): string {
+function getEmbeddedMenuBackgroundUrl(cssVar: string): string {
   if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return '';
-  const raw = getComputedStyle(document.documentElement)
-    .getPropertyValue('--cartridge-menu-bg')
-    .trim();
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim();
   const match = /^url\(\s*['"]?(data:image\/[^'"\s)]+)['"]?\s*\)$/i.exec(raw);
   return match ? match[1] : '';
 }
@@ -196,8 +198,10 @@ export class ProjectZipStore {
         this.binaryPaths.add(clean);
       }
     }
-    if (getEmbeddedMenuBackgroundUrl()) {
-      this.binaryPaths.add(MENU_BACKGROUND_PATH);
+    for (const { cssVar, zipPath } of EMBEDDED_MENU_BACKGROUNDS) {
+      if (getEmbeddedMenuBackgroundUrl(cssVar)) {
+        this.binaryPaths.add(zipPath);
+      }
     }
   }
 
@@ -368,16 +372,18 @@ export class ProjectZipStore {
       }
     }
 
-    const menuBgUrl = getEmbeddedMenuBackgroundUrl();
-    if (menuBgUrl && !outZip.file(MENU_BACKGROUND_PATH)) {
-      try {
-        const response = await fetch(menuBgUrl);
-        if (response.ok) {
-          const buf = await response.arrayBuffer();
-          outZip.file(MENU_BACKGROUND_PATH, buf);
+    for (const { cssVar, zipPath } of EMBEDDED_MENU_BACKGROUNDS) {
+      const menuBgUrl = getEmbeddedMenuBackgroundUrl(cssVar);
+      if (menuBgUrl && !outZip.file(zipPath)) {
+        try {
+          const response = await fetch(menuBgUrl);
+          if (response.ok) {
+            const buf = await response.arrayBuffer();
+            outZip.file(zipPath, buf);
+          }
+        } catch {
+          // Ignore unreachable embedded backdrop
         }
-      } catch {
-        // Ignore unreachable embedded backdrop
       }
     }
 

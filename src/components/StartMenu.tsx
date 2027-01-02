@@ -195,8 +195,6 @@ export const StartMenu: React.FC<StartMenuProps> = ({
           data-gamepad-scope="screen"
           className={windowEl.className}
         >
-          <div className="start-menu-crt-scanlines" aria-hidden="true" />
-
           {showTitleBanner && titleEl.visible && (
             <div className="start-menu-crt-logo-wrap">
               <PixelSparkle src={yellowStarUrl} className="start-menu-crt-sparkle-tl" />
