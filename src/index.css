@@ -138,7 +138,7 @@ svg image,
   zoom: var(--ui-scale, 1);
 }
 
-:root[data-ui-theme="light"] .rpg-window {
+:root[data-ui-theme="light"] .rpg-window:not([data-game-theme-preset="light"] *):not([data-game-theme-preset="wood"] *) {
   border-width: 8px;
   border-color: #6d4c2c;
   border-image-source: var(--ui-window-frame-light);
@@ -234,7 +234,7 @@ svg image,
   border-image-repeat: stretch;
 }
 
-:root[data-ui-theme="light"] .rpg-panel {
+:root[data-ui-theme="light"] .rpg-panel:not([data-game-theme-preset="light"] *):not([data-game-theme-preset="wood"] *) {
   border-width: 4px;
   border-color: #8c6943;
   border-image-source: var(--ui-panel-frame-light);
@@ -254,7 +254,7 @@ svg image,
   border-image-repeat: stretch;
 }
 
-:root[data-ui-theme="light"] .rpg-well {
+:root[data-ui-theme="light"] .rpg-well:not([data-game-theme-preset="light"] *):not([data-game-theme-preset="wood"] *) {
   border-width: 2px;
   border-image-source: none;
   border-color: #9c7a52;
@@ -608,7 +608,7 @@ svg image,
   transition: transform 0.08s ease, filter 0.12s ease;
 }
 
-:root[data-ui-theme="light"] .rpg-btn {
+:root[data-ui-theme="light"] .rpg-btn:not([data-game-theme-preset="light"] *):not([data-game-theme-preset="wood"] *) {
   border-width: 3px;
   border-color: #785634;
   border-image-source: var(--ui-btn-normal-light);
@@ -644,7 +644,7 @@ svg image,
   border-image-repeat: stretch;
 }
 
-:root[data-ui-theme="light"] .rpg-btn-gold {
+:root[data-ui-theme="light"] .rpg-btn-gold:not([data-game-theme-preset="light"] *):not([data-game-theme-preset="wood"] *) {
   border-image-source: var(--ui-btn-gold);
   border-image-slice: 4 fill;
   border-image-repeat: stretch;
@@ -660,7 +660,7 @@ svg image,
   border-image-repeat: stretch;
 }
 
-:root[data-ui-theme="light"] .rpg-btn-active {
+:root[data-ui-theme="light"] .rpg-btn-active:not([data-game-theme-preset="light"] *):not([data-game-theme-preset="wood"] *) {
   border-image-source: var(--ui-btn-gold);
   border-image-slice: 4 fill;
   border-image-repeat: stretch;
@@ -913,65 +913,46 @@ svg image,
 }
 
 /* Light-mode semantic contrast adaptation for legacy Tailwind arbitrary colors */
-:root[data-ui-theme="light"] .rpg-window :is(.text-\[\#fff5db\], .text-\[\#ffe9b3\], .text-\[\#fff6dc\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-panel :is(.text-\[\#fff5db\], .text-\[\#ffe9b3\], .text-\[\#fff6dc\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-well :is(.text-\[\#fff5db\], .text-\[\#ffe9b3\], .text-\[\#fff6dc\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-btn :is(.text-\[\#fff5db\], .text-\[\#ffe9b3\], .text-\[\#fff6dc\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *) {
+:root[data-ui-theme="light"] :is(.rpg-window, .rpg-panel, .rpg-well, .rpg-btn, .hud-minimal-bar) :is(.text-\[\#fff5db\], .text-\[\#ffe9b3\], .text-\[\#fff6dc\], .text-\[\#fff8e6\], .text-\[\#fff4d4\], .text-\[\#fff6df\], .text-\[\#eef6ff\], .text-\[\#f5e7cb\], .text-\[\#f5ebd6\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *):not([data-game-theme-preset="light"] *) {
   color: #24160c;
 }
 
-:root[data-ui-theme="light"] .rpg-window :is(.text-\[\#fde08a\], .text-\[\#fae39c\], .text-\[\#e4ba67\], .text-\[\#e6b85f\], .text-\[\#c7a76b\], .text-\[\#d5b268\], .text-\[\#fbbf24\], .text-\[\#fde68a\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-panel :is(.text-\[\#fde08a\], .text-\[\#fae39c\], .text-\[\#e4ba67\], .text-\[\#e6b85f\], .text-\[\#c7a76b\], .text-\[\#d5b268\], .text-\[\#fbbf24\], .text-\[\#fde68a\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-well :is(.text-\[\#fde08a\], .text-\[\#fae39c\], .text-\[\#e4ba67\], .text-\[\#e6b85f\], .text-\[\#c7a76b\], .text-\[\#d5b268\], .text-\[\#fbbf24\], .text-\[\#fde68a\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-btn :is(.text-\[\#fde08a\], .text-\[\#fae39c\], .text-\[\#e4ba67\], .text-\[\#e6b85f\], .text-\[\#c7a76b\], .text-\[\#d5b268\], .text-\[\#fbbf24\], .text-\[\#fde68a\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *) {
+:root[data-ui-theme="light"] :is(.rpg-window, .rpg-panel, .rpg-well, .rpg-btn, .hud-minimal-bar) :is(.text-\[\#fde08a\], .text-\[\#fae39c\], .text-\[\#e4ba67\], .text-\[\#e6b85f\], .text-\[\#c7a76b\], .text-\[\#d5b268\], .text-\[\#fbbf24\], .text-\[\#fde68a\], .text-\[\#ffe17c\], .text-\[\#e8c882\], .text-\[\#d4a44c\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *):not([data-game-theme-preset="light"] *) {
   color: #7a4208;
 }
 
-:root[data-ui-theme="light"] .rpg-btn-gold :is(.text-\[\#fde08a\], .text-\[\#ffe9b3\], .text-\[\#fff5db\]),
-:root[data-ui-theme="light"] .rpg-btn-active :is(.text-\[\#fde08a\], .text-\[\#ffe9b3\], .text-\[\#fff5db\]) {
+:root[data-ui-theme="light"] .rpg-btn-gold :is(.text-\[\#fde08a\], .text-\[\#ffe9b3\], .text-\[\#fff5db\], .text-\[\#f5e7cb\], .text-\[\#fff8e6\]),
+:root[data-ui-theme="light"] .rpg-btn-active :is(.text-\[\#fde08a\], .text-\[\#ffe9b3\], .text-\[\#fff5db\], .text-\[\#f5e7cb\], .text-\[\#fff8e6\]) {
   color: #1a1218;
 }
 
-:root[data-ui-theme="light"] .rpg-window :is(.text-\[\#f5ebd1\], .text-\[\#f3ead3\], .text-\[\#efe2c6\], .text-\[\#e6dccb\], .text-\[\#d6cab7\], .text-\[\#d4c3a2\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-panel :is(.text-\[\#f5ebd1\], .text-\[\#f3ead3\], .text-\[\#efe2c6\], .text-\[\#e6dccb\], .text-\[\#d6cab7\], .text-\[\#d4c3a2\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-well :is(.text-\[\#f5ebd1\], .text-\[\#f3ead3\], .text-\[\#efe2c6\], .text-\[\#e6dccb\], .text-\[\#d6cab7\], .text-\[\#d4c3a2\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-btn :is(.text-\[\#f5ebd1\], .text-\[\#f3ead3\], .text-\[\#efe2c6\], .text-\[\#e6dccb\], .text-\[\#d6cab7\], .text-\[\#d4c3a2\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *) {
+:root[data-ui-theme="light"] :is(.rpg-window, .rpg-panel, .rpg-well, .rpg-btn, .hud-minimal-bar) :is(.text-\[\#f5ebd1\], .text-\[\#f3ead3\], .text-\[\#efe2c6\], .text-\[\#e6dccb\], .text-\[\#d6cab7\], .text-\[\#d4c3a2\], .text-\[\#f1e5c8\], .text-\[\#e5dcc6\], .text-\[\#e3d7c3\], .text-\[\#d6c8b2\], .text-\[\#d5c5a7\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *):not([data-game-theme-preset="light"] *) {
   color: #382515;
 }
 
-:root[data-ui-theme="light"] .rpg-window :is(.text-\[\#c7baaa\], .text-\[\#c6b99c\], .text-\[\#beb2a2\], .text-\[\#bdb1a0\], .text-\[\#b7ab9a\], .text-\[\#9b8b77\], .text-\[\#8d7d6a\], .text-\[\#94a3b8\], .text-\[\#8f7d68\], .text-\[\#9b8b78\], .text-\[\#6f6153\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-panel :is(.text-\[\#c7baaa\], .text-\[\#c6b99c\], .text-\[\#beb2a2\], .text-\[\#bdb1a0\], .text-\[\#b7ab9a\], .text-\[\#9b8b77\], .text-\[\#8d7d6a\], .text-\[\#94a3b8\], .text-\[\#8f7d68\], .text-\[\#9b8b78\], .text-\[\#6f6153\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-well :is(.text-\[\#c7baaa\], .text-\[\#c6b99c\], .text-\[\#beb2a2\], .text-\[\#bdb1a0\], .text-\[\#b7ab9a\], .text-\[\#9b8b77\], .text-\[\#8d7d6a\], .text-\[\#94a3b8\], .text-\[\#8f7d68\], .text-\[\#9b8b78\], .text-\[\#6f6153\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-btn :is(.text-\[\#c7baaa\], .text-\[\#c6b99c\], .text-\[\#beb2a2\], .text-\[\#bdb1a0\], .text-\[\#b7ab9a\], .text-\[\#9b8b77\], .text-\[\#8d7d6a\], .text-\[\#94a3b8\], .text-\[\#8f7d68\], .text-\[\#9b8b78\], .text-\[\#6f6153\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *) {
+:root[data-ui-theme="light"] :is(.rpg-window, .rpg-panel, .rpg-well, .rpg-btn, .hud-minimal-bar) :is(.text-\[\#c7baaa\], .text-\[\#c6b99c\], .text-\[\#beb2a2\], .text-\[\#bdb1a0\], .text-\[\#b7ab9a\], .text-\[\#9b8b77\], .text-\[\#8d7d6a\], .text-\[\#94a3b8\], .text-\[\#8f7d68\], .text-\[\#9b8b78\], .text-\[\#6f6153\], .text-\[\#cbbda4\], .text-\[\#cbb391\], .text-\[\#b4a796\], .text-\[\#8f8376\], .text-\[\#5b4d3e\], .text-\[\#c5b593\], .text-\[\#b9a282\], .text-\[\#a89882\], .text-\[\#9b8d79\], .text-\[\#9b8d7e\], .text-\[\#9ca3af\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *):not([data-game-theme-preset="light"] *) {
   color: #5c4632;
 }
 
-:root[data-ui-theme="light"] .rpg-window :is(.text-\[\#fca5a5\], .text-\[\#ef9a9a\], .text-\[\#f87171\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-panel :is(.text-\[\#fca5a5\], .text-\[\#ef9a9a\], .text-\[\#f87171\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-well :is(.text-\[\#fca5a5\], .text-\[\#ef9a9a\], .text-\[\#f87171\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *) {
+:root[data-ui-theme="light"] :is(.rpg-window, .rpg-panel, .rpg-well, .rpg-btn, .hud-minimal-bar) :is(.text-\[\#fca5a5\], .text-\[\#ef9a9a\], .text-\[\#f87171\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *):not([data-game-theme-preset="light"] *),
+:root[data-ui-theme="light"] .rpg-btn:is(.text-\[\#fca5a5\], .text-\[\#ef9a9a\], .text-\[\#f87171\]) {
   color: #b91c1c;
 }
 
-:root[data-ui-theme="light"] .rpg-window :is(.text-\[\#86efac\], .text-\[\#bbf7d0\], .text-\[\#4ade80\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-panel :is(.text-\[\#86efac\], .text-\[\#bbf7d0\], .text-\[\#4ade80\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-well :is(.text-\[\#86efac\], .text-\[\#bbf7d0\], .text-\[\#4ade80\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *) {
+:root[data-ui-theme="light"] :is(.rpg-window, .rpg-panel, .rpg-well, .hud-minimal-bar) :is(.text-\[\#86efac\], .text-\[\#bbf7d0\], .text-\[\#4ade80\], .text-\[\#7ae582\], .text-\[\#6ee7b7\], .text-\[\#b7d68b\], .text-\[\#bef264\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *):not([data-game-theme-preset="light"] *) {
   color: #15803d;
 }
 
-:root[data-ui-theme="light"] .rpg-window :is(.text-\[\#7dd3fc\], .text-\[\#93c5fd\], .text-\[\#60a5fa\], .text-\[\#bfdbfe\], .text-\[\#e0f2fe\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-panel :is(.text-\[\#7dd3fc\], .text-\[\#93c5fd\], .text-\[\#60a5fa\], .text-\[\#bfdbfe\], .text-\[\#e0f2fe\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-well :is(.text-\[\#7dd3fc\], .text-\[\#93c5fd\], .text-\[\#60a5fa\], .text-\[\#bfdbfe\], .text-\[\#e0f2fe\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *) {
+:root[data-ui-theme="light"] :is(.rpg-window, .rpg-panel, .rpg-well, .hud-minimal-bar) :is(.text-\[\#7dd3fc\], .text-\[\#93c5fd\], .text-\[\#60a5fa\], .text-\[\#bfdbfe\], .text-\[\#e0f2fe\], .text-\[\#bae6fd\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *):not([data-game-theme-preset="light"] *) {
   color: #0369a1;
 }
 
-:root[data-ui-theme="light"] .rpg-window :is(.text-\[\#fde047\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-panel :is(.text-\[\#fde047\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *),
-:root[data-ui-theme="light"] .rpg-well :is(.text-\[\#fde047\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *) {
+:root[data-ui-theme="light"] :is(.rpg-window, .rpg-panel, .rpg-well, .hud-minimal-bar) :is(.text-\[\#fde047\], .text-\[\#f59e0b\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *):not([data-game-theme-preset="light"] *) {
   color: #a16207;
 }
 
 /* Preserve light text inside intentionally dark HUD badges, skill buttons, bars, and dark overlays */
-:root[data-ui-theme="light"] .rpg-bar-track .hud-bar-text {
+:root[data-ui-theme="light"] .rpg-bar-track :is(.hud-bar-text, .text-\[\#fff6df\], .text-\[\#eef6ff\]) {
   color: #f5ebd1;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
 }
@@ -990,16 +971,24 @@ svg image,
 }
 
 /* Light-mode surfaces for inner editor & modal cards */
-:root[data-ui-theme="light"] .rpg-window :is(.bg-\[\#140e19\], .bg-\[\#140f19\], .bg-\[\#130e17\], .bg-\[\#120d17\], .bg-\[\#16101b\], .bg-\[\#16101c\], .bg-\[\#17111a\], .bg-\[\#17111c\], .bg-\[\#17121b\], .bg-\[\#17121d\], .bg-\[\#18111d\], .bg-\[\#18121c\], .bg-\[\#18121e\], .bg-\[\#18121f\], .bg-\[\#1a1218\], .bg-\[\#1a1320\], .bg-\[\#1a1322\], .bg-\[\#1b1321\], .bg-\[\#1b1421\], .bg-\[\#1b1420\]\/90, .bg-\[\#1c1524\], .bg-\[\#1e1625\], .bg-\[\#1e1824\], .bg-\[\#23192e\], .bg-\[\#241926\], .bg-\[\#120f1a\], .bg-\[\#0e0a15\], .bg-\[\#0e0b12\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *) {
+:root[data-ui-theme="light"] .rpg-window :is(.bg-\[\#140e19\], .bg-\[\#140e1a\], .bg-\[\#140e1c\], .bg-\[\#140f19\], .bg-\[\#130e17\], .bg-\[\#120d17\], .bg-\[\#16101b\], .bg-\[\#16101c\], .bg-\[\#17111a\], .bg-\[\#17111c\], .bg-\[\#17121b\], .bg-\[\#17121d\], .bg-\[\#18111d\], .bg-\[\#18121c\], .bg-\[\#18121e\], .bg-\[\#18121f\], .bg-\[\#1a1218\], .bg-\[\#1a1320\], .bg-\[\#1a1322\], .bg-\[\#1b131e\], .bg-\[\#1b1321\], .bg-\[\#1b1421\], .bg-\[\#1b1420\]\/90, .bg-\[\#1c140e\], .bg-\[\#1c1524\], .bg-\[\#1d1422\], .bg-\[\#1d1522\], .bg-\[\#1e1625\], .bg-\[\#1e1712\], .bg-\[\#1e1824\], .bg-\[\#23192e\], .bg-\[\#241926\], .bg-\[\#2a1a11\], .bg-\[\#2b1f2e\], .bg-\[\#2c221b\], .bg-\[\#3f2d22\], .bg-\[\#120f1a\], .bg-\[\#0e0a15\], .bg-\[\#0e0b12\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *):not([data-game-theme-preset="light"] *) {
   background-color: #ead8b5;
 }
 
-:root[data-ui-theme="light"] .rpg-window :is(.bg-\[\#2e2038\], .bg-\[\#2c1f36\], .bg-\[\#2a1f31\], .bg-\[\#271d30\], .bg-\[\#251b2b\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *) {
+:root[data-ui-theme="light"] .rpg-window :is(.bg-\[\#2e2038\], .bg-\[\#2c1f36\], .bg-\[\#2a1f31\], .bg-\[\#271d30\], .bg-\[\#251b2b\], .bg-\[\#34263a\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *):not([data-game-theme-preset="light"] *) {
   background-color: #e2c58a;
 }
 
-:root[data-ui-theme="light"] .rpg-window :is(.bg-\[\#2a3b2e\], .bg-\[\#142923\], .bg-\[\#2a3b1a\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *) {
+:root[data-ui-theme="light"] .rpg-window .bg-\[\#15283a\]:not([data-dark-surface="true"]):not([data-dark-surface="true"] *):not([data-game-theme-preset="light"] *) {
+  background-color: #d6e7f5;
+}
+
+:root[data-ui-theme="light"] .rpg-window :is(.bg-\[\#2a3b2e\], .bg-\[\#142923\], .bg-\[\#2a3b1a\]):not([data-dark-surface="true"]):not([data-dark-surface="true"] *):not([data-game-theme-preset="light"] *) {
   background-color: #d7e4c5;
+}
+
+:root[data-ui-theme="light"] .rpg-window .bg-\[\#3f3045\]:not([data-dark-surface="true"]):not([data-dark-surface="true"] *) {
+  background-color: #cbb48d;
 }
 
 :root[data-ui-theme="light"] .rpg-window .bg-\[\#151c10\] {
@@ -1020,8 +1009,340 @@ svg image,
   color: #140e19;
 }
 
-:root[data-ui-theme="light"] .rpg-window :is(.border-\[\#4d3c2b\], .border-\[\#4c3d32\], .border-\[\#6d4d38\], .border-\[\#5e3f2b\], .border-\[\#3b2d22\], .border-\[\#33273a\], .border-\[\#2e231c\], .border-\[\#4d3c2b\]\/60) {
+:root[data-ui-theme="light"] :is(.rpg-window, .hud-minimal-bar) :is(.border-\[\#4d3c2b\], .border-\[\#4c3d32\], .border-\[\#6d4d38\], .border-\[\#6e4c2e\], .border-\[\#5e3f2b\], .border-\[\#3b2d22\], .border-\[\#3d2e22\], .border-\[\#3d2f23\], .border-\[\#3f3124\], .border-\[\#3a2832\], .border-\[\#33273a\], .border-\[\#403044\], .border-\[\#1a1218\], .border-\[\#2e231c\], .border-\[\#a98b5b\], .border-\[\#4d3c2b\]\/60):not([data-dark-surface="true"]):not([data-dark-surface="true"] *):not([data-game-theme-preset="light"] *) {
   border-color: #b49368;
+}
+
+:root[data-ui-theme="light"] .rpg-window .border-\[\#4b88c9\]:not([data-dark-surface="true"]):not([data-dark-surface="true"] *) {
+  border-color: #2563eb;
+}
+
+/* Minimal Top HUD Bar (Chess and tabletop modes) */
+.hud-minimal-bar {
+  background: rgba(38, 24, 16, 0.94);
+  border-color: rgba(184, 137, 60, 0.85);
+  color: #f5ebd6;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+}
+
+:root[data-ui-theme="light"] .hud-minimal-bar {
+  background: rgba(247, 236, 214, 0.95);
+  border-color: #8a6035;
+  color: #2e1d10;
+  box-shadow: 0 8px 22px rgba(46, 29, 16, 0.22);
+}
+
+:root[data-ui-theme="light"] .hud-minimal-bar .text-\[\#6e4c2e\] {
+  color: #9c7448;
+}
+
+/* Cozy Evening Dark Mode for Character Creator Overlay (Light mode stays sunny cream) */
+:root[data-ui-theme="dark"] .cc-modal {
+  background: #23192f;
+  border-color: #8f6b99;
+  color: #f5e9dc;
+  box-shadow: 0 18px 44px rgba(6, 3, 14, 0.72);
+}
+
+:root[data-ui-theme="dark"] .cc-header,
+:root[data-ui-theme="dark"] .cc-footer {
+  background: #312340;
+  border-color: #8f6b99;
+}
+
+:root[data-ui-theme="dark"] .cc-title {
+  color: #ffe8c8;
+}
+
+:root[data-ui-theme="dark"] .cc-muted {
+  color: #d6bcd6;
+}
+
+:root[data-ui-theme="dark"] .cc-stage-col {
+  background: #2a1e38;
+  border-color: #5c456e;
+}
+
+:root[data-ui-theme="dark"] .cc-portrait-frame {
+  background: radial-gradient(circle at 50% 75%, #433258 0%, #2a2140 62%, #1d1832 100%);
+  border-color: #8f6b99;
+}
+
+:root[data-ui-theme="dark"] .cc-right-col {
+  background: #20172b;
+}
+
+:root[data-ui-theme="dark"] .cc-tabs {
+  background: #2a1f38;
+  border-color: #5c456e;
+}
+
+:root[data-ui-theme="dark"] .cc-input {
+  background: #171122;
+  border-color: #7c5c8c;
+  color: #f5e9dc;
+}
+
+:root[data-ui-theme="dark"] .cc-btn-soft {
+  background: #473259;
+  border-color: #9e78ab;
+  color: #fff0e0;
+}
+
+:root[data-ui-theme="dark"] .cc-btn-soft:hover {
+  background: #5a406e;
+}
+
+:root[data-ui-theme="dark"] .cc-chip {
+  background: #362747;
+  border-color: #735785;
+  color: #f0dfcf;
+}
+
+:root[data-ui-theme="dark"] .cc-chip:hover {
+  background: #49355c;
+}
+
+:root[data-ui-theme="dark"] .cc-tab-active {
+  background: #d97790;
+  border-color: #ffd0db;
+  color: #1f1020;
+  box-shadow: 0 2px 0 #5b263d;
+}
+
+:root[data-ui-theme="dark"] .cc-card {
+  background: #2f2240;
+  border-color: #6a507c;
+  color: #efe1d1;
+}
+
+:root[data-ui-theme="dark"] .cc-card:hover {
+  background: #3d2c52;
+}
+
+:root[data-ui-theme="dark"] .cc-card-selected {
+  background: #613d5d;
+  border-color: #ffb4c8;
+  color: #fff2e8;
+  box-shadow: 0 2px 0 #2c1428;
+}
+
+/* Cozy Evening Dark Mode for Story Cutscene Dialog Card */
+:root[data-ui-theme="dark"] .story-dialog-card {
+  background: rgba(34, 24, 46, 0.96);
+  border-color: #9c78a6;
+  color: #f5e9dc;
+  box-shadow: 0 12px 32px rgba(5, 2, 14, 0.65);
+}
+
+:root[data-ui-theme="dark"] .story-dialog-portrait {
+  background: #2d2240;
+  border-color: #8f6b99;
+}
+
+:root[data-ui-theme="dark"] .story-dialog-text {
+  color: #f6eadc;
+}
+
+:root[data-ui-theme="dark"] .story-dialog-next {
+  background: #e57b93;
+  border-color: #ffd2dd;
+  color: #1f1020;
+}
+
+:root[data-ui-theme="dark"] .story-dialog-next:hover {
+  background: #f28ea6;
+}
+
+/* Dual-theme styles for Tetro Setup Modal (Paper-Arcade Light / Slate Arcade Dark) */
+.tetro-setup-overlay {
+  background: rgba(10, 12, 17, 0.72);
+  color: #e6ebf2;
+}
+
+.tetro-setup-card {
+  background: #1a1f27;
+  border-color: #4a5364;
+  color: #e6ebf2;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+}
+
+.tetro-setup-header {
+  border-bottom-color: #343b46;
+}
+
+.tetro-setup-title {
+  color: #f0d67f;
+}
+
+.tetro-setup-sub {
+  color: #a5b0c0;
+}
+
+.tetro-setup-panel {
+  background: #202630;
+  border-color: #3d4554;
+}
+
+.tetro-setup-label {
+  color: #c9d1dc;
+}
+
+.tetro-setup-value {
+  color: #f5f2e8;
+}
+
+.tetro-setup-btn {
+  background: #252b35;
+  border-color: #4a5364;
+  color: #dce2eb;
+}
+
+.tetro-setup-btn:hover {
+  background: #303846;
+}
+
+.tetro-setup-btn-active-gold {
+  background: #3a321e;
+  border-color: #d9b44a;
+  color: #f0d67f;
+}
+
+.tetro-setup-btn-active-cyan {
+  background: #284052;
+  border-color: #5ec2c6;
+  color: #9ae2e4;
+}
+
+.tetro-setup-btn-active-purple {
+  background: #352740;
+  border-color: #9b6bb5;
+  color: #c89fde;
+}
+
+.tetro-setup-btn-active-green {
+  background: #1f3320;
+  border-color: #5fa85b;
+  color: #90cf8b;
+}
+
+.tetro-setup-start-btn {
+  background: #4f8f4b;
+  border-color: #90cf8b;
+  color: #0f1610;
+}
+
+.tetro-setup-start-btn:hover {
+  filter: brightness(1.08);
+}
+
+.tetro-setup-back-btn {
+  background: #252b35;
+  border-color: #525c6e;
+  color: #dce2eb;
+}
+
+.tetro-setup-slider {
+  accent-color: #d9b44a;
+}
+
+.tetro-setup-kbd {
+  background: #151920;
+  border-color: #3d4554;
+  color: #e6ebf2;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-overlay {
+  background: rgba(235, 229, 216, 0.72);
+  color: #1f2937;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-card {
+  background: #faf6ee;
+  border-color: #8c7b60;
+  color: #1f2937;
+  box-shadow: 0 16px 40px rgba(42, 34, 22, 0.22);
+}
+
+:root[data-ui-theme="light"] .tetro-setup-header {
+  border-bottom-color: #d8ccb6;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-title {
+  color: #8c5a08;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-sub {
+  color: #5f5340;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-panel {
+  background: #f0e8d8;
+  border-color: #c8b89d;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-label {
+  color: #4b4133;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-value {
+  color: #1d1812;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-btn {
+  background: #fbf8f2;
+  border-color: #b7a588;
+  color: #2f271e;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-btn:hover {
+  background: #efe5d2;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-btn-active-gold {
+  background: #f9e8b8;
+  border-color: #b87e14;
+  color: #5a3803;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-btn-active-cyan {
+  background: #d5f0f2;
+  border-color: #278085;
+  color: #12484c;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-btn-active-purple {
+  background: #ebdcf5;
+  border-color: #774891;
+  color: #421f57;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-btn-active-green {
+  background: #d8eed6;
+  border-color: #3b7d37;
+  color: #1d4a1b;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-start-btn {
+  background: #408a3b;
+  border-color: #245721;
+  color: #ffffff;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-back-btn {
+  background: #e9dfd0;
+  border-color: #9e8c70;
+  color: #2d2419;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-slider {
+  accent-color: #b87e14;
+}
+
+:root[data-ui-theme="light"] .tetro-setup-kbd {
+  background: #ffffff;
+  border-color: #b9a78c;
+  color: #2a2219;
 }
 
 /* Compact the status box and use a two-row skill layout on narrow screens. */

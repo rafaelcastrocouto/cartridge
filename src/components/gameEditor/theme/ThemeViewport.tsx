@@ -231,6 +231,7 @@ export const ThemeViewport: React.FC<ThemeViewportProps> = ({
         <div
           data-game-theme-scope="true"
           data-theme-preview-scope="true"
+          data-game-theme-preset={config.preset}
           {...inspectAttrs('root')}
           className={`mx-auto grid max-w-5xl grid-cols-1 gap-4 lg:grid-cols-12 ${activeHighlight('root')}`}
         >

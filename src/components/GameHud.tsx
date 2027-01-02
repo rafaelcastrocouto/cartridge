@@ -298,6 +298,21 @@ export const GameHud: React.FC<GameHudProps> = ({
   // When the game defines an Editor Theme, let scoped theme CSS control surfaces/borders/radii
   // instead of clobbering it with hardcoded inline styles from legacy script themes.
   const activeHudTheme = hasCustomTheme ? undefined : rawHudTheme;
+  const isHudThemeDark = (() => {
+    if (!activeHudTheme?.windowBg) return Boolean(activeHudTheme);
+    const hex = activeHudTheme.windowBg.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})/i);
+    if (!hex) {
+      const rgb = activeHudTheme.windowBg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+      if (!rgb) return true;
+      const lum = (Number(rgb[1]) * 299 + Number(rgb[2]) * 587 + Number(rgb[3]) * 114) / 1000;
+      return lum < 140;
+    }
+    const raw = hex[1].length === 3 ? hex[1].split('').map((c) => c + c).join('') : hex[1];
+    const r = parseInt(raw.slice(0, 2), 16);
+    const g = parseInt(raw.slice(2, 4), 16);
+    const b = parseInt(raw.slice(4, 6), 16);
+    return (r * 299 + g * 587 + b * 114) / 1000 < 140;
+  })();
   const globalTransparentBoxes = Boolean(rawHudTheme?.transparentBoxes);
   const globalButtonShape = rawHudTheme?.buttonShape;
   const themedWindowStyle: React.CSSProperties | undefined = activeHudTheme
@@ -405,7 +420,7 @@ export const GameHud: React.FC<GameHudProps> = ({
     return (
       <div
         key={box.id}
-        data-dark-surface={activeHudTheme && !isTransparent ? 'true' : undefined}
+        data-dark-surface={activeHudTheme && isHudThemeDark && !isTransparent ? 'true' : undefined}
         data-hud-transparent={isTransparent ? 'true' : undefined}
         style={windowStyle}
         className={`rpg-window pointer-events-auto flex flex-col gap-1.5 shrink-0 ${
@@ -596,7 +611,7 @@ export const GameHud: React.FC<GameHudProps> = ({
     return (
       <div
         data-gamepad-scope={side === 'left' ? 'hud-controls-left' : 'hud-controls-right'}
-        data-dark-surface={activeHudTheme && !isTransparent ? 'true' : undefined}
+        data-dark-surface={activeHudTheme && isHudThemeDark && !isTransparent ? 'true' : undefined}
         data-hud-transparent={isTransparent ? 'true' : undefined}
         style={boxWindowStyle}
         className={`rpg-window pointer-events-auto absolute flex flex-col gap-1.5 shrink-0 ${
@@ -914,7 +929,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         ) : !hud.hasHero && hud.scriptHud?.minimalHud ? (
           <div
             data-gamepad-scope="hud-top"
-            className="pointer-events-auto absolute top-2.5 left-1/2 -translate-x-1/2 w-fit max-w-[calc(100vw-20px)] rounded border border-[#b8893c]/85 bg-[#261810]/94 shadow-[0_8px_24px_rgba(0,0,0,0.48)] px-2.5 sm:px-3.5 py-1.5 flex items-center gap-2.5 sm:gap-3.5 whitespace-nowrap overflow-x-auto"
+            className="hud-minimal-bar pointer-events-auto absolute top-2.5 left-1/2 -translate-x-1/2 w-fit max-w-[calc(100vw-20px)] rounded border-2 px-2.5 sm:px-3.5 py-1.5 flex items-center gap-2.5 sm:gap-3.5 whitespace-nowrap overflow-x-auto"
             onMouseDown={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
           >
@@ -1110,7 +1125,10 @@ export const GameHud: React.FC<GameHudProps> = ({
                   className="pixel-img hud-portrait-img w-[60px] h-[60px]"
                 />
               )}
-              <span className="font-rpg-num absolute -bottom-1 -right-1 bg-[#1a1218] border border-[#d5b470] text-[#fde08a] text-[9px] px-1 leading-tight">
+              <span
+                data-dark-surface="true"
+                className="font-rpg-num absolute -bottom-1 -right-1 bg-[#1a1218] border border-[#d5b470] text-[#fde08a] text-[9px] px-1 leading-tight"
+              >
                 Lv{hud.level}
               </span>
             </div>
@@ -2014,7 +2032,7 @@ export const GameHud: React.FC<GameHudProps> = ({
       {hud.phase === 'PAUSED' && pauseModalNode?.visible !== false && (
         <div data-gamepad-scope="modal" className="fixed inset-0 z-30 flex items-center justify-center bg-[#0c0910]/75 p-3 sm:p-4 overflow-y-auto">
           <div
-            data-dark-surface={activeHudTheme ? 'true' : undefined}
+            data-dark-surface={activeHudTheme && isHudThemeDark ? 'true' : undefined}
             style={themedWindowStyle}
             className={pauseWindowCtrl.className}
           >
@@ -2121,7 +2139,7 @@ export const GameHud: React.FC<GameHudProps> = ({
       {hud.phase === 'GAME_OVER' && gameOverModalNode?.visible !== false && (
         <div data-gamepad-scope="modal" className="fixed inset-0 z-30 flex items-center justify-center bg-[#0c0910]/75 p-3 sm:p-4 overflow-y-auto">
           <div
-            data-dark-surface={activeHudTheme ? 'true' : undefined}
+            data-dark-surface={activeHudTheme && isHudThemeDark ? 'true' : undefined}
             style={themedWindowStyle}
             className={gameOverWindowCtrl.className}
           >
@@ -2287,9 +2305,9 @@ export const GameHud: React.FC<GameHudProps> = ({
           onTouchStart={(e) => e.stopPropagation()}
         >
           <div
-            data-dark-surface={activeHudTheme ? 'true' : undefined}
+            data-dark-surface={activeHudTheme && isHudThemeDark ? 'true' : undefined}
             style={themedWindowStyle}
-            className="w-full max-w-[380px] max-h-[calc(100dvh-24px)] overflow-y-auto my-auto rounded-lg border-2 border-[#b8893c] bg-[#2a1a11] p-5 shadow-[0_20px_50px_rgba(0,0,0,0.72)] flex flex-col gap-3"
+            className="rpg-window w-full max-w-[380px] max-h-[calc(100dvh-24px)] overflow-y-auto my-auto rounded-lg p-5 shadow-[0_20px_50px_rgba(0,0,0,0.45)] flex flex-col gap-3"
           >
             <div style={themedDividerStyle} className="text-center border-b border-[#6e4c2e] pb-2.5">
               <div

@@ -849,8 +849,107 @@ export function compileScopedThemeCss(
   const isWood = config.preset === 'wood';
   const isLight = config.preset === 'light';
 
+  const lightModeTokenOverrides: Record<string, string> = isWood
+    ? {
+        '--gt-root-bg': '#efe3c8',
+        '--gt-text': '#2e1d10',
+        '--gt-text-muted': '#6a4c30',
+        '--gt-window-bg': '#f4e8ce',
+        '--gt-window-border': '#8a6035',
+        '--gt-panel-bg': '#ebdac0',
+        '--gt-panel-border': '#a37748',
+        '--gt-panel-selected-bg': '#f7e0ad',
+        '--gt-well-bg': '#e2cfa9',
+        '--gt-well-border': '#8f6940',
+        '--gt-btn-bg': '#ead4ae',
+        '--gt-btn-text': '#2e1d10',
+        '--gt-btn-border': '#8a6035',
+        '--gt-btn-gold-bg': '#c98a2c',
+        '--gt-btn-gold-text': '#fffaf0',
+        '--gt-btn-active-bg': '#dba34a',
+        '--gt-btn-active-text': '#1f130a',
+        '--gt-accent': '#b87618',
+        '--gt-modal-scrim': 'rgba(46, 29, 16, 0.42)',
+        '--gt-bar-track': '#d6c096',
+        '--gt-tooltip-bg': '#f7ecd6',
+        '--gt-shadow-window': '0 14px 32px rgba(46, 29, 16, 0.24), inset 0 1px 0 rgba(255, 250, 238, 0.72)',
+        '--gt-shadow-btn': '0 2px 0 rgba(105, 68, 32, 0.35), inset 0 1px 0 rgba(255, 250, 238, 0.6)',
+      }
+    : isLight
+      ? {}
+      : {
+          '--gt-root-bg': '#e9dcc3',
+          '--gt-text': '#2a1b10',
+          '--gt-text-muted': '#5c4632',
+          '--gt-window-bg': '#f6ebd4',
+          '--gt-window-border': '#6d4c2c',
+          '--gt-panel-bg': '#efe0c2',
+          '--gt-panel-border': '#8c6943',
+          '--gt-panel-selected-bg': '#f9e3ad',
+          '--gt-well-bg': '#e4d2ae',
+          '--gt-well-border': '#9c7a52',
+          '--gt-btn-bg': '#ead6b1',
+          '--gt-btn-text': '#2a1b10',
+          '--gt-btn-border': '#785634',
+          '--gt-btn-gold-bg': '#dba33c',
+          '--gt-btn-gold-text': '#1a1218',
+          '--gt-btn-active-bg': '#d29d3f',
+          '--gt-btn-active-text': '#1a1218',
+          '--gt-accent': '#9a5b13',
+          '--gt-modal-scrim': 'rgba(34, 22, 12, 0.46)',
+          '--gt-bar-track': '#c9b38c',
+          '--gt-tooltip-bg': '#f6ebd4',
+          '--gt-shadow-window': '0 12px 28px rgba(42, 27, 15, 0.24)',
+          '--gt-shadow-btn': '0 2px 0 rgba(92, 66, 40, 0.28)',
+        };
+
+  const darkModeTokenOverrides: Record<string, string> = isLight
+    ? {
+        '--gt-root-bg': 'rgba(26, 20, 38, 0.28)',
+        '--gt-text': '#f6e8d5',
+        '--gt-text-muted': '#cab2c4',
+        '--gt-window-bg': 'rgba(38, 28, 52, 0.88)',
+        '--gt-window-border': '#9d7aa6',
+        '--gt-panel-bg': 'rgba(52, 38, 70, 0.78)',
+        '--gt-panel-border': '#7c5d88',
+        '--gt-panel-selected-bg': 'rgba(130, 74, 108, 0.65)',
+        '--gt-well-bg': 'rgba(26, 18, 36, 0.68)',
+        '--gt-well-border': '#72557d',
+        '--gt-btn-bg': 'rgba(64, 46, 82, 0.88)',
+        '--gt-btn-text': '#f6e8d5',
+        '--gt-btn-border': '#9a78a4',
+        '--gt-btn-gold-bg': '#e57b93',
+        '--gt-btn-gold-text': '#1f1320',
+        '--gt-btn-active-bg': '#ff8fa3',
+        '--gt-btn-active-text': '#1f1320',
+        '--gt-accent': '#ff9cb0',
+        '--gt-danger': '#fb7185',
+        '--gt-success': '#4ade80',
+        '--gt-warning': '#fbbf24',
+        '--gt-modal-scrim': 'rgba(16, 10, 26, 0.56)',
+        '--gt-bar-track': 'rgba(246, 232, 213, 0.16)',
+        '--gt-tooltip-bg': 'rgba(36, 26, 48, 0.96)',
+        '--gt-shadow-window': '0 14px 32px rgba(8, 5, 16, 0.52), 0 3px 0 rgba(157, 122, 166, 0.28)',
+        '--gt-shadow-btn': '0 2px 0 rgba(12, 7, 20, 0.55)',
+      }
+    : {};
+
   const presetSpecificRules: string[] = [
     `${scope} {\n${tokenLines.join('\n')}\n  color: var(--gt-text);\n  font-family: var(--gt-font-body);\n  font-weight: var(--gt-fw-body);\n  font-variation-settings: var(--gt-fvs-body);\n  font-size: var(--gt-font-size-base);\n  line-height: var(--gt-line-height);\n  letter-spacing: var(--gt-letter-spacing);\n}`,
+    ...(Object.keys(lightModeTokenOverrides).length > 0
+      ? [
+          `:root[data-ui-theme="light"] ${scope} {\n${Object.entries(lightModeTokenOverrides)
+            .map(([k, v]) => `  ${k}: ${v};`)
+            .join('\n')}\n}`,
+        ]
+      : []),
+    ...(Object.keys(darkModeTokenOverrides).length > 0
+      ? [
+          `:root[data-ui-theme="dark"] ${scope} {\n${Object.entries(darkModeTokenOverrides)
+            .map(([k, v]) => `  ${k}: ${v};`)
+            .join('\n')}\n}`,
+        ]
+      : []),
     `${scope} .font-rpg-title {\n  font-family: var(--gt-font-title);\n  font-weight: var(--gt-fw-title);\n  font-variation-settings: var(--gt-fvs-title);\n}`,
     `${scope} .font-rpg-num {\n  font-family: var(--gt-font-numeric);\n  font-weight: var(--gt-fw-numeric);\n  font-variation-settings: var(--gt-fvs-numeric);\n  font-variant-numeric: tabular-nums;\n}`,
     `${scope} .rpg-window {\n  background: ${
@@ -877,6 +976,27 @@ export function compileScopedThemeCss(
           : 'var(--gt-btn-gold-bg)'
     };\n  color: var(--gt-btn-gold-text);\n  border-color: ${isWood ? '#6e4c2e' : isLight ? '#5f2238' : '#1a1218'};\n  border-image-source: ${isWood || isLight ? 'none' : 'var(--ui-btn-gold)'};\n}`,
     `${scope} .rpg-btn-active {\n  background: var(--gt-btn-active-bg);\n  color: var(--gt-btn-active-text);\n  border-color: ${isWood ? '#f3d89a' : isLight ? '#5f2238' : 'var(--gt-accent)'};\n  border-image-source: ${isWood || isLight ? 'none' : 'var(--ui-btn-active)'};\n}`,
+    // Light-mode frame & surface overrides for solid and wood presets
+    ...(isWood
+      ? [
+          `:root[data-ui-theme="light"] ${scope} .rpg-window {\n  background: repeating-linear-gradient(92deg, rgba(138,96,53,0.04) 0px, rgba(138,96,53,0.04) 2px, transparent 2px, transparent 9px), linear-gradient(180deg, #faf1de 0%, var(--gt-window-bg) 52%, #e6d4b0 100%);\n}`,
+          `:root[data-ui-theme="light"] ${scope} .rpg-panel {\n  background: linear-gradient(180deg, #f3e6cb 0%, var(--gt-panel-bg) 100%);\n}`,
+          `:root[data-ui-theme="light"] ${scope} .rpg-btn {\n  background: linear-gradient(180deg, #f7ecd6 0%, var(--gt-btn-bg) 100%);\n}`,
+          `:root[data-ui-theme="light"] ${scope} .rpg-btn-gold {\n  background: linear-gradient(180deg, #e0a64b 0%, var(--gt-btn-gold-bg) 100%);\n  border-color: #8a5a18;\n  color: #fffaf0;\n}`,
+          `:root[data-ui-theme="light"] ${scope} .rpg-btn-active {\n  background: linear-gradient(180deg, #ecc06c 0%, var(--gt-btn-active-bg) 100%);\n  border-color: #8a5a18;\n  color: #1f130a;\n}`,
+        ]
+      : !isLight
+        ? [
+            `:root[data-ui-theme="light"] ${scope} .rpg-window {\n  border-image-source: var(--ui-window-frame-light);\n  border-image-slice: 8;\n  border-image-repeat: stretch;\n}`,
+            `:root[data-ui-theme="light"] ${scope} .rpg-panel {\n  border-image-source: var(--ui-panel-frame-light);\n  border-image-slice: 4;\n  border-image-repeat: stretch;\n}`,
+            `:root[data-ui-theme="light"] ${scope} .rpg-well {\n  border-image-source: none;\n}`,
+            `:root[data-ui-theme="light"] ${scope} .rpg-btn {\n  border-image-source: var(--ui-btn-normal-light);\n  border-image-slice: 3;\n  border-image-repeat: stretch;\n}`,
+            `:root[data-ui-theme="light"] ${scope} .rpg-btn-gold,\n:root[data-ui-theme="light"] ${scope} .rpg-btn-active {\n  border-image-source: var(--ui-btn-gold);\n  border-image-slice: 4 fill;\n  border-image-repeat: stretch;\n  color: #1a1218;\n}`,
+          ]
+        : [
+            `:root[data-ui-theme="dark"] ${scope} .rpg-btn-gold {\n  background: linear-gradient(180deg, #f095a9 0%, var(--gt-btn-gold-bg) 100%);\n  border-color: #c2809b;\n  color: #1f1320;\n}`,
+            `:root[data-ui-theme="dark"] ${scope} .rpg-btn-active {\n  border-color: #ffb2c3;\n  color: #1f1320;\n}`,
+          ]),
     `${scope} .rpg-bar-track {\n  background: var(--gt-bar-track);\n  border-radius: ${isLight ? '999px' : isWood ? '3px' : '0px'};\n}`,
     `${scope} .hud-bar-hp {\n  background-color: var(--gt-bar-hp);\n  background-image: ${isLight || isWood ? 'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 48%, rgba(0,0,0,0.18) 100%)' : 'var(--ui-bar-hp)'};\n  background-size: 100% 100%;\n  image-rendering: pixelated;\n  border-radius: ${isLight ? '999px' : isWood ? '2px' : '0px'};\n}`,
     `${scope} .hud-bar-mp {\n  background-color: var(--gt-bar-mp);\n  background-image: ${isLight || isWood ? 'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 48%, rgba(0,0,0,0.18) 100%)' : 'var(--ui-bar-mp)'};\n  background-size: 100% 100%;\n  image-rendering: pixelated;\n  border-radius: ${isLight ? '999px' : isWood ? '2px' : '0px'};\n}`,

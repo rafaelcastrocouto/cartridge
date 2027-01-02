@@ -2801,6 +2801,7 @@ export default function App() {
 
       <div
         data-game-theme-scope={isActiveGameThemePhase ? 'true' : undefined}
+        data-game-theme-preset={isActiveGameThemePhase ? (activeGameData.theme?.preset ?? 'solid') : undefined}
         className="contents"
       >
       {phase === 'HERO_SELECT' && engineRef.current && (

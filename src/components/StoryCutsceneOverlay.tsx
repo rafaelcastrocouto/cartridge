@@ -343,14 +343,14 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
           >
             <div
               onClick={beat.kind === 'dialog' ? handleDialogAdvance : undefined}
-              className={`relative flex items-end gap-3 sm:gap-4 rounded-md border-[3px] border-[#6b4423] bg-[#fff5e1]/97 text-[#3a2618] p-3 sm:p-4 shadow-[0_10px_28px_rgba(0,0,0,0.45)] ${
+              className={`story-dialog-card relative flex items-end gap-3 sm:gap-4 rounded-md border-[3px] border-[#6b4423] bg-[#fff5e1]/97 text-[#3a2618] p-3 sm:p-4 shadow-[0_10px_28px_rgba(0,0,0,0.45)] ${
                 isRight ? 'flex-row-reverse' : 'flex-row'
               } ${beat.kind === 'dialog' ? 'cursor-pointer' : ''}`}
             >
               {/* Portrait */}
               {portraitUrl && (
                 <div
-                  className={`w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-md border-2 border-[#a87c4f] bg-[#e9f5fc] flex items-center justify-center overflow-hidden shadow-inner transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                  className={`story-dialog-portrait w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-md border-2 border-[#a87c4f] bg-[#e9f5fc] flex items-center justify-center overflow-hidden shadow-inner transition-transform duration-200 ease-out motion-reduce:transition-none ${
                     activeMotion === 'hop'
                       ? '-translate-y-2'
                       : activeMotion === 'shake'
@@ -382,7 +382,7 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
                   </div>
                 )}
 
-                <p className="text-[14px] sm:text-[15px] leading-snug font-medium text-[#3a2618] min-h-[44px] m-0">
+                <p className="story-dialog-text text-[14px] sm:text-[15px] leading-snug font-medium text-[#3a2618] min-h-[44px] m-0">
                   {activeText.slice(0, revealedChars)}
                 </p>
 
@@ -395,7 +395,7 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
                         e.stopPropagation();
                         handleDialogAdvance();
                       }}
-                      className="min-h-[38px] px-3 rounded border-2 border-[#6b4423] bg-[#ffe19c] hover:bg-[#ffd270] text-[#4a2b13] text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="story-dialog-next min-h-[38px] px-3 rounded border-2 border-[#6b4423] bg-[#ffe19c] hover:bg-[#ffd270] text-[#4a2b13] text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <span>{revealedChars < activeText.length ? 'More' : 'Next'}</span>
                       <ChevronRight size={15} />
