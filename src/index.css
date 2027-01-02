@@ -678,8 +678,11 @@ svg image,
   outline: 3px solid var(--ui-gamepad-focus) !important;
   outline-offset: 2px;
   filter: brightness(1.12);
-  position: relative;
   z-index: 2;
+}
+
+.gamepad-focus:not(.absolute):not(.fixed):not(.sticky) {
+  position: relative;
 }
 
 .hero-card {
