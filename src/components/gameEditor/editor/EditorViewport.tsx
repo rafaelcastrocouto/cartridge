@@ -1,5 +1,5 @@
 import React from 'react';
-import { Archive, Disc3, FileCode2, FilePlus2, FlipHorizontal2, Grid3X3, Mic, Play, Square, Upload, X } from 'lucide-react';
+import { Archive, Crosshair, Disc3, FileCode2, FilePlus2, FlipHorizontal2, Grid3X3, Mic, Play, Square, Upload, X } from 'lucide-react';
 import { AutotileSetDef, SpriteCollectionManifest, SpriteSheetEntry } from '../../../app/atlas';
 import {
   CustomTileLayerDef,
@@ -35,7 +35,7 @@ import type {
   CharacterCreatorConfig,
   SavedCharacterAppearance,
 } from '../../../app/characterCreator';
-import type { StoryLibrary, StorySceneDef } from '../../../app/storyScenes';
+import type { StoryFlagValue, StoryLibrary, StorySceneDef } from '../../../app/storyScenes';
 import { HudBadgesViewport, type HeroFilterOption, type HudBadgeSelection } from '../hudBadges';
 import { ThemeViewport, type ThemeSubTab } from '../theme';
 import type { GameThemeConfig, ThemePresetId } from '../../../app/gameTheme';
@@ -403,12 +403,18 @@ interface EditorViewportProps {
   ) => void;
   onUpdateCharPreview: (next: SavedCharacterAppearance) => void;
   onRandomizeCharPreview: () => void;
-  onZoomIn?: () => void;
-  onZoomOut?: () => void;
-  onZoomReset?: () => void;
   storyLibrary: StoryLibrary;
   selectedStorySceneId: string;
   selectedStoryBeatId: string;
+  storyShowGuides?: boolean;
+  onToggleStoryGuides?: () => void;
+  storyPreviewFlags?: Record<string, StoryFlagValue>;
+  onChangeStoryPreviewFlags?: (
+    updater:
+      | Record<string, StoryFlagValue>
+      | ((prev: Record<string, StoryFlagValue>) => Record<string, StoryFlagValue>)
+  ) => void;
+  onResetStoryPreviewFlags?: () => void;
   onSelectStoryScene?: (sceneId: string) => void;
   onSelectStoryBeat: (beatId: string) => void;
   onUpdateStoryScene: (sceneId: string, updater: (scene: StorySceneDef) => StorySceneDef) => void;
@@ -701,16 +707,19 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
   onUpdateCharacterCreator,
   onUpdateCharPreview,
   onRandomizeCharPreview,
-  onZoomIn,
-  onZoomOut,
-  onZoomReset,
   storyLibrary,
   selectedStorySceneId,
   selectedStoryBeatId,
+  storyShowGuides,
+  onToggleStoryGuides,
+  storyPreviewFlags,
+  onChangeStoryPreviewFlags,
+  onResetStoryPreviewFlags,
   onSelectStoryScene,
   onSelectStoryBeat,
   onUpdateStoryScene,
 }) => {
+  const [charShowCrosshair, setCharShowCrosshair] = React.useState(false);
   const helperText =
     editorMode === 'script'
       ? activeScriptPath
@@ -1009,6 +1018,62 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
           </>
         )}
 
+        {editorMode === 'char' && (
+          <>
+            <div className="w-6 border-t border-[#4d3c2b] my-0.5" />
+            <button
+              type="button"
+              onClick={onToggleGrid}
+              title="Toggle pixel grid"
+              aria-label="Toggle pixel grid"
+              aria-pressed={showGrid}
+              className={`rpg-btn w-9 h-9 p-0 flex items-center justify-center shrink-0 ${
+                showGrid ? 'rpg-btn-active' : ''
+              }`}
+            >
+              {gridIcon ? (
+                <img src={gridIcon} alt="" className="pixel-img w-4 h-4 object-contain" />
+              ) : (
+                <Grid3X3 size={15} />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCharShowCrosshair((v) => !v)}
+              title="Toggle center crosshair"
+              aria-label="Toggle center crosshair"
+              aria-pressed={charShowCrosshair}
+              className={`rpg-btn w-9 h-9 p-0 flex items-center justify-center shrink-0 ${
+                charShowCrosshair ? 'rpg-btn-active' : ''
+              }`}
+            >
+              <Crosshair size={15} />
+            </button>
+          </>
+        )}
+
+        {editorMode === 'story' && (
+          <>
+            <div className="w-6 border-t border-[#4d3c2b] my-0.5" />
+            <button
+              type="button"
+              onClick={onToggleStoryGuides}
+              title="Toggle stage safe-area guides"
+              aria-label="Toggle stage safe-area guides"
+              aria-pressed={Boolean(storyShowGuides)}
+              className={`rpg-btn w-9 h-9 p-0 flex items-center justify-center shrink-0 ${
+                storyShowGuides ? 'rpg-btn-active' : ''
+              }`}
+            >
+              {gridIcon ? (
+                <img src={gridIcon} alt="" className="pixel-img w-4 h-4 object-contain" />
+              ) : (
+                <Grid3X3 size={15} />
+              )}
+            </button>
+          </>
+        )}
+
         {editorMode === 'script' && (
           <>
             <div className="w-6 border-t border-[#4d3c2b] my-0.5" />
@@ -1289,10 +1354,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                 spriteRevision={spriteRevision}
                 zoom={zoom}
                 showGrid={showGrid}
-                onToggleGrid={onToggleGrid}
-                onZoomIn={onZoomIn}
-                onZoomOut={onZoomOut}
-                onZoomReset={onZoomReset}
+                showCrosshair={charShowCrosshair}
                 onSelectSlot={onSelectCharSlot}
                 onUpdateConfig={onUpdateCharacterCreator}
                 onUpdatePreview={onUpdateCharPreview}
@@ -1300,7 +1362,7 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
               />
             </div>
           ) : editorMode === 'story' ? (
-            <div className="absolute inset-0 flex flex-col overflow-hidden">
+            <div className="absolute inset-0 flex flex-col overflow-y-auto overflow-x-hidden">
               <StoryViewport
                 library={storyLibrary}
                 characterConfig={characterCreatorConfig}
@@ -1308,9 +1370,10 @@ export const EditorViewport: React.FC<EditorViewportProps> = ({
                 selectedBeatId={selectedStoryBeatId}
                 spriteRevision={spriteRevision}
                 zoom={zoom}
-                onZoomIn={onZoomIn}
-                onZoomOut={onZoomOut}
-                onZoomReset={onZoomReset}
+                showGuides={storyShowGuides}
+                previewFlags={storyPreviewFlags}
+                onChangePreviewFlags={onChangeStoryPreviewFlags}
+                onResetPreviewFlags={onResetStoryPreviewFlags}
                 onSelectScene={onSelectStoryScene}
                 onSelectBeat={onSelectStoryBeat}
                 onUpdateScene={onUpdateStoryScene}

@@ -74,8 +74,10 @@ import {
   type SavedCharacterAppearance,
 } from '../../../app/characterCreator';
 import {
+  buildInitialStoryFlags,
   cloneStoryLibrary,
   createDefaultStoryLibrary,
+  type StoryFlagValue,
   type StoryLibrary,
   type StorySceneDef,
 } from '../../../app/storyScenes';
@@ -536,6 +538,27 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
       : createDefaultStoryLibrary();
     return lib.scenes[0]?.beats[0]?.id ?? '';
   });
+  const [storyShowGuides, setStoryShowGuides] = useState(false);
+  const [storyShowFlagsBar, setStoryShowFlagsBar] = useState(false);
+  const [storyPreviewFlags, setStoryPreviewFlags] = useState<Record<string, StoryFlagValue>>(() =>
+    buildInitialStoryFlags(
+      initialMap?.storyScenes
+        ? cloneStoryLibrary(initialMap.storyScenes)
+        : createDefaultStoryLibrary()
+    )
+  );
+  useEffect(() => {
+    setStoryPreviewFlags((prev) => {
+      const defaults = buildInitialStoryFlags(storyLibrary);
+      const next: Record<string, StoryFlagValue> = { ...defaults };
+      for (const flag of storyLibrary.flags) {
+        if (Object.prototype.hasOwnProperty.call(prev, flag.id)) {
+          next[flag.id] = prev[flag.id];
+        }
+      }
+      return next;
+    });
+  }, [storyLibrary.flags]);
   const [isFramePlaying, setIsFramePlaying] = useState(false);
   const [framePlayDirection, setFramePlayDirection] = useState<1 | -1>(1);
   const [framePlayheadSec, setFramePlayheadSec] = useState(0);
@@ -6416,12 +6439,16 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             onUpdateCharacterCreator={handleUpdateCharacterCreator}
             onUpdateCharPreview={setCharPreviewAppearance}
             onRandomizeCharPreview={handleRandomizeCharPreview}
-            onZoomIn={() => setZoomIndexForCurrentMode((z) => z + 1)}
-            onZoomOut={() => setZoomIndexForCurrentMode((z) => z - 1)}
-            onZoomReset={() => setZoomIndexForCurrentMode(2)}
             storyLibrary={storyLibrary}
             selectedStorySceneId={selectedStorySceneId}
             selectedStoryBeatId={selectedStoryBeatId}
+            storyShowGuides={storyShowGuides}
+            onToggleStoryGuides={() => setStoryShowGuides((g) => !g)}
+            storyPreviewFlags={storyPreviewFlags}
+            onChangeStoryPreviewFlags={setStoryPreviewFlags}
+            onResetStoryPreviewFlags={() =>
+              setStoryPreviewFlags(buildInitialStoryFlags(storyLibrary))
+            }
             onSelectStoryScene={setSelectedStorySceneId}
             onSelectStoryBeat={setSelectedStoryBeatId}
             onUpdateStoryScene={handleUpdateStoryScene}
@@ -6956,6 +6983,21 @@ export const GameEditorMenu: React.FC<GameEditorMenuProps> = ({
             storyLibrary={storyLibrary}
             selectedStorySceneId={selectedStorySceneId}
             selectedStoryBeatId={selectedStoryBeatId}
+            storyShowFlagsBar={storyShowFlagsBar}
+            onToggleStoryFlagsBar={() => setStoryShowFlagsBar((f) => !f)}
+            storyPreviewFlags={storyPreviewFlags}
+            onToggleStoryPreviewFlag={(flagId) =>
+              setStoryPreviewFlags((prev) => {
+                const current =
+                  prev[flagId] ??
+                  storyLibrary.flags.find((f) => f.id === flagId)?.defaultValue ??
+                  false;
+                return { ...prev, [flagId]: !current };
+              })
+            }
+            onResetStoryPreviewFlags={() =>
+              setStoryPreviewFlags(buildInitialStoryFlags(storyLibrary))
+            }
             onSelectStoryScene={(sceneId) => {
               setSelectedStorySceneId(sceneId);
               const scene = storyLibrary.scenes.find((s) => s.id === sceneId);

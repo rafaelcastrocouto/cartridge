@@ -40,7 +40,7 @@ import type {
   CharacterCreatorConfig,
   SavedCharacterAppearance,
 } from '../../../app/characterCreator';
-import type { StoryLibrary } from '../../../app/storyScenes';
+import type { StoryFlagValue, StoryLibrary } from '../../../app/storyScenes';
 import {
   HudBadgesLayerOptions,
   HudBadgesListPanel,
@@ -570,6 +570,11 @@ interface EditorSidebarProps {
   storyLibrary: StoryLibrary;
   selectedStorySceneId: string;
   selectedStoryBeatId: string;
+  storyShowFlagsBar?: boolean;
+  onToggleStoryFlagsBar?: () => void;
+  storyPreviewFlags?: Record<string, StoryFlagValue>;
+  onToggleStoryPreviewFlag?: (flagId: string) => void;
+  onResetStoryPreviewFlags?: () => void;
   onSelectStoryScene: (sceneId: string) => void;
   onSelectStoryBeat: (beatId: string) => void;
   onUpdateStoryLibrary: (updater: (draft: StoryLibrary) => StoryLibrary) => void;
@@ -917,6 +922,11 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   storyLibrary,
   selectedStorySceneId,
   selectedStoryBeatId,
+  storyShowFlagsBar,
+  onToggleStoryFlagsBar,
+  storyPreviewFlags,
+  onToggleStoryPreviewFlag,
+  onResetStoryPreviewFlags,
   onSelectStoryScene,
   onSelectStoryBeat,
   onUpdateStoryLibrary,
@@ -978,6 +988,11 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
           availableSprites={scopedAtlasSprites}
           selectedSceneId={selectedStorySceneId}
           selectedBeatId={selectedStoryBeatId}
+          showFlagsBar={storyShowFlagsBar}
+          onToggleFlagsBar={onToggleStoryFlagsBar}
+          previewFlags={storyPreviewFlags}
+          onTogglePreviewFlag={onToggleStoryPreviewFlag}
+          onResetPreviewFlags={onResetStoryPreviewFlags}
           onSelectScene={onSelectStoryScene}
           onSelectBeat={onSelectStoryBeat}
           onUpdateLibrary={onUpdateStoryLibrary}

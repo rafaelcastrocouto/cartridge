@@ -4,6 +4,7 @@ import {
   Copy,
   Flag,
   Plus,
+  RotateCcw,
   Trash2,
   UserRound,
 } from 'lucide-react';
@@ -29,6 +30,11 @@ interface StorySidebarProps {
   availableSprites: SpriteSheetEntry[];
   selectedSceneId: string;
   selectedBeatId: string;
+  showFlagsBar?: boolean;
+  onToggleFlagsBar?: () => void;
+  previewFlags?: Record<string, StoryFlagValue>;
+  onTogglePreviewFlag?: (flagId: string) => void;
+  onResetPreviewFlags?: () => void;
   onSelectScene: (sceneId: string) => void;
   onSelectBeat: (beatId: string) => void;
   onUpdateLibrary: (updater: (draft: StoryLibrary) => StoryLibrary) => void;
@@ -52,6 +58,11 @@ export const StorySidebarPanels: React.FC<StorySidebarProps> = ({
   availableSprites,
   selectedSceneId,
   selectedBeatId,
+  showFlagsBar = false,
+  onToggleFlagsBar,
+  previewFlags = {},
+  onTogglePreviewFlag,
+  onResetPreviewFlags,
   onSelectScene,
   onSelectBeat,
   onUpdateLibrary,
@@ -845,6 +856,75 @@ export const StorySidebarPanels: React.FC<StorySidebarProps> = ({
                 </label>
               )}
             </>
+          )}
+        </section>
+      )}
+
+      {/* PREVIEW FLAGS BOX (after Beat Inspector / Camera Beat) */}
+      {activeTab === 'beat' && (onToggleFlagsBar || library.flags.length > 0) && (
+        <section className="rpg-panel p-2.5 flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-[#ffe9b3] inline-flex items-center gap-1.5">
+              <Flag size={12} />
+              <span>Preview Flags</span>
+            </span>
+            <div className="flex items-center gap-1">
+              {onResetPreviewFlags && showFlagsBar && library.flags.length > 0 && (
+                <button
+                  type="button"
+                  title="Reset preview flags to defaults"
+                  onClick={onResetPreviewFlags}
+                  className="rpg-btn px-1.5 py-0.5 text-[10px] inline-flex items-center gap-1"
+                >
+                  <RotateCcw size={10} />
+                </button>
+              )}
+              {onToggleFlagsBar && (
+                <button
+                  type="button"
+                  title="Toggle preview flags"
+                  aria-pressed={showFlagsBar}
+                  onClick={onToggleFlagsBar}
+                  className={`rpg-btn px-2 py-0.5 text-[10px] inline-flex items-center gap-1 ${
+                    showFlagsBar ? 'rpg-btn-active' : ''
+                  }`}
+                >
+                  <span>{showFlagsBar ? 'On' : 'Off'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {showFlagsBar && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+              {library.flags.length === 0 ? (
+                <span className="text-[#b9a282] opacity-75">No story flags defined yet.</span>
+              ) : (
+                library.flags.map((f) => {
+                  const val = previewFlags[f.id] ?? f.defaultValue;
+                  const isBool = typeof val === 'boolean';
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      title={
+                        isBool ? 'Click to toggle flag for preview' : `${f.id} = ${String(val)}`
+                      }
+                      onClick={() => {
+                        if (isBool && onTogglePreviewFlag) {
+                          onTogglePreviewFlag(f.id);
+                        }
+                      }}
+                      className={`rpg-btn px-2 py-0.5 text-[10px] tabular-nums ${
+                        val ? 'rpg-btn-active' : 'opacity-75'
+                      }`}
+                    >
+                      {f.id}: {String(val)}
+                    </button>
+                  );
+                })
+              )}
+            </div>
           )}
         </section>
       )}

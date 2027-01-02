@@ -3,15 +3,11 @@ import {
   ArrowLeft,
   ArrowRight,
   Copy,
-  Flag,
-  Grid3X3,
   Pause,
   Play,
   Plus,
   RotateCcw,
   Trash2,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide-react';
 import {
   createDefaultAppearance,
@@ -37,9 +33,14 @@ interface StoryViewportProps {
   selectedBeatId: string;
   spriteRevision?: number;
   zoom?: number;
-  onZoomIn?: () => void;
-  onZoomOut?: () => void;
-  onZoomReset?: () => void;
+  showGuides?: boolean;
+  previewFlags?: Record<string, StoryFlagValue>;
+  onChangePreviewFlags?: (
+    updater:
+      | Record<string, StoryFlagValue>
+      | ((prev: Record<string, StoryFlagValue>) => Record<string, StoryFlagValue>)
+  ) => void;
+  onResetPreviewFlags?: () => void;
   onSelectScene?: (sceneId: string) => void;
   onSelectBeat: (beatId: string) => void;
   onUpdateScene: (sceneId: string, fn: (scene: StorySceneDef) => StorySceneDef) => void;
@@ -97,29 +98,33 @@ export const StoryViewport: React.FC<StoryViewportProps> = ({
   selectedBeatId,
   spriteRevision = 0,
   zoom = 1,
-  onZoomIn,
-  onZoomOut,
-  onZoomReset,
+  showGuides = false,
+  previewFlags: externalPreviewFlags,
+  onChangePreviewFlags,
+  onResetPreviewFlags,
   onSelectScene,
   onSelectBeat,
   onUpdateScene,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [previewFlags, setPreviewFlags] = useState<Record<string, StoryFlagValue>>(() =>
+  const [localPreviewFlags, setLocalPreviewFlags] = useState<Record<string, StoryFlagValue>>(() =>
     buildInitialStoryFlags(library)
   );
   const [typedLen, setTypedLen] = useState(999);
   const [lastLog, setLastLog] = useState('');
-  const [showGuides, setShowGuides] = useState(false);
-  const [showFlagsBar, setShowFlagsBar] = useState(false);
   const [shakeTick, setShakeTick] = useState(0);
+
+  const previewFlags = externalPreviewFlags ?? localPreviewFlags;
+  const setPreviewFlags = onChangePreviewFlags ?? setLocalPreviewFlags;
 
   const scene = library.scenes.find((s) => s.id === selectedSceneId) ?? library.scenes[0];
   const beatIndex = scene ? Math.max(0, scene.beats.findIndex((b) => b.id === selectedBeatId)) : -1;
   const activeBeat = scene && beatIndex >= 0 ? scene.beats[beatIndex] : undefined;
 
   useEffect(() => {
-    setPreviewFlags(buildInitialStoryFlags(library));
+    if (!externalPreviewFlags) {
+      setLocalPreviewFlags(buildInitialStoryFlags(library));
+    }
     setLastLog('');
   }, [library.flags]);
 
@@ -317,7 +322,7 @@ export const StoryViewport: React.FC<StoryViewportProps> = ({
       : {};
 
   return (
-    <div className="flex flex-col h-full w-full p-3 gap-2.5 text-[#efe2c6] min-h-0">
+    <div className="flex flex-col min-h-full w-full p-3 gap-2.5 text-[#efe2c6]">
       {/* Playback & Zoom Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#4d3c2b]/60 shrink-0">
         <div className="flex items-center gap-1.5">
@@ -358,7 +363,8 @@ export const StoryViewport: React.FC<StoryViewportProps> = ({
             type="button"
             onClick={() => {
               setIsPlaying(false);
-              setPreviewFlags(buildInitialStoryFlags(library));
+              if (onResetPreviewFlags) onResetPreviewFlags();
+              else setLocalPreviewFlags(buildInitialStoryFlags(library));
               setLastLog('');
               if (scene.beats[0]) onSelectBeat(scene.beats[0].id);
             }}
@@ -367,46 +373,9 @@ export const StoryViewport: React.FC<StoryViewportProps> = ({
             <RotateCcw size={12} />
             <span>Reset</span>
           </button>
-          <div className="w-px h-5 bg-[#4d3c2b]/70 mx-0.5" />
-          <button
-            type="button"
-            title="Toggle stage safe-area guides"
-            aria-pressed={showGuides}
-            onClick={() => setShowGuides((g) => !g)}
-            className={`rpg-btn px-1.5 py-1 ${showGuides ? 'rpg-btn-active' : ''}`}
-          >
-            <Grid3X3 size={12} />
-          </button>
-          <button
-            type="button"
-            title="Toggle preview flags bar"
-            aria-pressed={showFlagsBar}
-            onClick={() => setShowFlagsBar((f) => !f)}
-            className={`rpg-btn px-1.5 py-1 ${showFlagsBar ? 'rpg-btn-active' : ''}`}
-          >
-            <Flag size={12} />
-          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#b9a282] tabular-nums">
-          {(onZoomOut || onZoomIn) && (
-            <div className="inline-flex items-center gap-0.5">
-              <button type="button" title="Zoom out" onClick={onZoomOut} className="rpg-btn px-1.5 py-1">
-                <ZoomOut size={12} />
-              </button>
-              <button
-                type="button"
-                title="Reset zoom"
-                onClick={onZoomReset}
-                className="rpg-btn px-1.5 py-0.5 min-w-[44px]"
-              >
-                {Math.round(zoom * 100)}%
-              </button>
-              <button type="button" title="Zoom in" onClick={onZoomIn} className="rpg-btn px-1.5 py-1">
-                <ZoomIn size={12} />
-              </button>
-            </div>
-          )}
           <span>
             {scene.name} · Beat {beatIndex + 1}/{scene.beats.length}
           </span>
@@ -414,40 +383,8 @@ export const StoryViewport: React.FC<StoryViewportProps> = ({
         </div>
       </div>
 
-      {/* Optional Interactive Preview Flags Bar */}
-      {showFlagsBar && (
-        <div className="flex flex-wrap items-center gap-1.5 px-2 py-1.5 rpg-well text-[10px] shrink-0">
-          <span className="text-[#b9a282] mr-1">Preview Flags:</span>
-          {library.flags.length === 0 ? (
-            <span className="opacity-65">No story flags defined yet.</span>
-          ) : (
-            library.flags.map((f) => {
-              const val = previewFlags[f.id] ?? f.defaultValue;
-              const isBool = typeof val === 'boolean';
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  title={isBool ? 'Click to toggle flag for preview' : `${f.id} = ${String(val)}`}
-                  onClick={() => {
-                    if (isBool) {
-                      setPreviewFlags((prev) => ({ ...prev, [f.id]: !val }));
-                    }
-                  }}
-                  className={`rpg-btn px-2 py-0.5 text-[9px] tabular-nums ${
-                    val ? 'rpg-btn-active' : 'opacity-75'
-                  }`}
-                >
-                  {f.id}: {String(val)}
-                </button>
-              );
-            })
-          )}
-        </div>
-      )}
-
       {/* Zoomable Cutscene Stage Preview */}
-      <div className="flex-1 min-h-[220px] overflow-auto rpg-well p-3 flex items-center justify-center">
+      <div className="grow shrink-0 basis-auto min-h-[220px] overflow-x-auto rpg-well p-3 flex items-center justify-center">
         <div
           style={{
             width: Math.round(760 * stageScale),

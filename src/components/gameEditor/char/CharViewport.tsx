@@ -1,15 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Crosshair,
   Download,
   Eye,
   EyeOff,
   Grid3X3,
-  Layers,
   MonitorSmartphone,
   Shuffle,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide-react';
 import {
   getCompositedCharacterDataUrl,
@@ -29,10 +25,7 @@ interface CharViewportProps {
   spriteRevision?: number;
   zoom: number;
   showGrid: boolean;
-  onToggleGrid?: () => void;
-  onZoomIn?: () => void;
-  onZoomOut?: () => void;
-  onZoomReset?: () => void;
+  showCrosshair?: boolean;
   onSelectSlot?: (slotId: string) => void;
   onUpdateConfig?: (updater: (draft: CharacterCreatorConfig) => CharacterCreatorConfig) => void;
   onUpdatePreview: (next: SavedCharacterAppearance) => void;
@@ -66,10 +59,7 @@ export const CharViewport: React.FC<CharViewportProps> = ({
   spriteRevision = 0,
   zoom,
   showGrid,
-  onToggleGrid,
-  onZoomIn,
-  onZoomOut,
-  onZoomReset,
+  showCrosshair = false,
   onSelectSlot,
   onUpdateConfig,
   onUpdatePreview,
@@ -80,16 +70,9 @@ export const CharViewport: React.FC<CharViewportProps> = ({
   const [autoBlink, setAutoBlink] = useState(true);
   const [isBlinking, setIsBlinking] = useState(false);
   const [backdrop, setBackdrop] = useState<BackdropKind>('sky');
-  const [showCrosshair, setShowCrosshair] = useState(false);
-  const [showLayerStrip, setShowLayerStrip] = useState(true);
   const [activeCatSlotId, setActiveCatSlotId] = useState<string>('');
-  const [localGrid, setLocalGrid] = useState(showGrid);
 
-  useEffect(() => {
-    setLocalGrid(showGrid);
-  }, [showGrid]);
-
-  const effectiveGrid = onToggleGrid ? showGrid : localGrid;
+  const effectiveGrid = showGrid;
 
   const rig = getRigById(config, selectedRigId);
   const effectiveExpression = isBlinking ? 'blink' : expression;
@@ -207,65 +190,9 @@ export const CharViewport: React.FC<CharViewportProps> = ({
             <MonitorSmartphone size={13} />
             <span>Screen Preview</span>
           </button>
-          <div className="w-px h-5 bg-[#4d3c2b]/70 mx-0.5" />
-          <button
-            type="button"
-            title="Toggle pixel grid"
-            aria-pressed={effectiveGrid}
-            onClick={() => (onToggleGrid ? onToggleGrid() : setLocalGrid((g) => !g))}
-            className={`rpg-btn px-1.5 py-1 ${effectiveGrid ? 'rpg-btn-active' : ''}`}
-          >
-            <Grid3X3 size={13} />
-          </button>
-          <button
-            type="button"
-            title="Toggle center crosshair"
-            aria-pressed={showCrosshair}
-            onClick={() => setShowCrosshair((c) => !c)}
-            className={`rpg-btn px-1.5 py-1 ${showCrosshair ? 'rpg-btn-active' : ''}`}
-          >
-            <Crosshair size={13} />
-          </button>
-          <button
-            type="button"
-            title="Toggle layer quick-bar"
-            aria-pressed={showLayerStrip}
-            onClick={() => setShowLayerStrip((v) => !v)}
-            className={`rpg-btn px-1.5 py-1 ${showLayerStrip ? 'rpg-btn-active' : ''}`}
-          >
-            <Layers size={13} />
-          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-          {(onZoomOut || onZoomIn) && (
-            <div className="inline-flex items-center gap-0.5 mr-1">
-              <button
-                type="button"
-                title="Zoom out"
-                onClick={onZoomOut}
-                className="rpg-btn px-1.5 py-1"
-              >
-                <ZoomOut size={12} />
-              </button>
-              <button
-                type="button"
-                title="Reset zoom"
-                onClick={onZoomReset}
-                className="rpg-btn px-1.5 py-0.5 tabular-nums min-w-[44px]"
-              >
-                {Math.round(zoom * 100)}%
-              </button>
-              <button
-                type="button"
-                title="Zoom in"
-                onClick={onZoomIn}
-                className="rpg-btn px-1.5 py-1"
-              >
-                <ZoomIn size={12} />
-              </button>
-            </div>
-          )}
 
           {viewMode === 'rig' && (
             <div className="inline-flex items-center gap-0.5" role="group" aria-label="Stage backdrop">
@@ -412,8 +339,8 @@ export const CharViewport: React.FC<CharViewportProps> = ({
             <span className="text-[9px] opacity-80">Ctrl/Cmd + Scroll or toolbar to zoom</span>
           </div>
 
-          {/* Layer Visibility Strip */}
-          {showLayerStrip && sortedSlots.length > 0 && (
+          {/* Layer Visibility Strip (always visible) */}
+          {sortedSlots.length > 0 && (
             <div className="flex flex-wrap items-center gap-1 pt-1.5 border-t border-[#4d3c2b]/60 shrink-0">
               <span className="text-[9px] text-[#b9a282] mr-1">Layers:</span>
               {sortedSlots.map((slot) => {
